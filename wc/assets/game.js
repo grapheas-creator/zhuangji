@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01435';
+const APP_BUILD='01436';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2531,21 +2531,29 @@ const SpriteVid=(function(){
   function mount(canvas,key,uri,poster){
     /* 视频下载或解码期间先显示静态立绘，WebGL 不可用时也能看见角色。 */
     canvas.style.background=poster?'url("'+poster+'") center bottom / contain no-repeat':'';
-    const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
+    // 按实际显示尺寸和像素密度渲染，避免给小立绘逐帧处理整张 1080p 画布。
+    const scale=Math.max(12,Math.min(120,Math.ceil((canvas.clientHeight||520)*(window.devicePixelRatio||1)/16)));
+    const W=9*scale,H=16*scale;
+    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+    const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});
     if(!gl)return null;
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const W=1080,H=1920;
-    /* 只有首次挂载才重设尺寸；换姿态时保留上一帧画面，避免中间闪一下空白。 */
-    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
-    const prog=gl.createProgram();gl.attachShader(prog,sh(gl,gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl,gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+    const prog=gl.createProgram();
+    for(const shader of [sh(gl,gl.VERTEX_SHADER,VS),sh(gl,gl.FRAGMENT_SHADER,FS)]){
+      gl.attachShader(prog,shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
+    gl.useProgram(prog);
     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'tex'),0);
-    gl.uniform2f(gl.getUniformLocation(prog,'px'),1/W,1/H);
+    gl.uniform2f(gl.getUniformLocation(prog,'px'),1/1080,1/1920);
     let v=(window.PORTRAIT_VIDS||{})[key];
     if(!v){
       v=document.createElement('video');
@@ -2553,18 +2561,42 @@ const SpriteVid=(function(){
       v.src=uri;window.PORTRAIT_VIDS[key]=v;
     }
     v.muted=true;v.loop=true;
-    let raf=0,dead=false,painted=false;
+    const videoFrames=typeof v.requestVideoFrameCallback==='function'&&typeof v.cancelVideoFrameCallback==='function';
+    let frame=null,dead=false,painted=false;
+    function schedule(){
+      frame=videoFrames?v.requestVideoFrameCallback(draw):requestAnimationFrame(draw);
+    }
     function draw(){
-      if(dead)return;
-      if(v.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
-        gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      frame=null;
+      if(dead||v.paused)return;
+      if(v.readyState>=2){
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
+        gl.viewport(0,0,W,H);
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
         if(!painted){painted=true;canvas.style.background='';}
       }
-      raf=requestAnimationFrame(draw);
+      schedule();
     }
-    const api={play(){const p=v.play();if(p&&p.catch)p.catch(()=>{});if(!raf)raf=requestAnimationFrame(draw);},
-      pause(){try{v.pause();}catch(e){} if(raf){cancelAnimationFrame(raf);raf=0;}},
-      destroy(){dead=true;api.pause();}};
+    const api={
+      play(){
+        if(dead||frame!==null)return;
+        const p=v.play();
+        if(p&&p.catch)p.catch(()=>{});
+        schedule();
+      },
+      pause(){
+        v.pause();
+        if(frame!==null){
+          if(videoFrames)v.cancelVideoFrameCallback(frame);else cancelAnimationFrame(frame);
+          frame=null;
+        }
+      },
+      destroy(){
+        dead=true;api.pause();
+        gl.deleteBuffer(buf);gl.deleteTexture(tex);gl.deleteProgram(prog);
+      }
+    };
     return api;
   }
   return {mount};
@@ -2784,20 +2816,21 @@ const PLOT_EVENTS={
     ],
     tip:'店规：技嘉的配件不进、不卖。上门推销的一律回绝。'}
 };
-/* ===== 场景状态机：剧情 / 微信 / 接单卡共用一套开闭与互斥 =====
-   playing=当前场景；chain=开场链是否在跑；seq=防双链序号。 */
+/* 剧情、聊天和接单卡共用一套开闭。连续场景交给 end 收尾，不依赖定时器猜下一幕。 */
 const Scene={
-  playing:null,chain:false,seq:0,
+  playing:null,chain:false,chainAt:0,
   chrome(on){document.body.classList.toggle('scene-mode',!on);if(on)try{renderAll();}catch(e){}},
-  enter(kind){this.playing=kind;this.chrome(false);try{coachHide();}catch(e){}
-    /* 加载页只由开局流程撤，场景层不碰它（否则顺序会被打乱） */},
-  exit(){this.playing=null;setTimeout(()=>{
-    if(!this.busy()&&document.body.classList.contains('scene-mode'))this.chrome(true);
-    /* 场景结束后补一次引导刷新，让被收起的框回来 */
-    try{if(typeof coachRefresh==='function')coachRefresh();}catch(e){}
-  },420);},
-  end(){this.chain=false;if(!this.playing&&document.body.classList.contains('scene-mode'))this.chrome(true);},
-  busy(){return !!this.playing||this.chain;}
+  begin(){this.chain=true;this.chainAt=Date.now();},
+  enter(kind){this.playing=kind;this.chrome(false);coachHide();},
+  exit(){this.playing=null;this.resume();},
+  end(){this.chain=false;this.resume();},
+  busy(){return !!this.playing||this.chain;},
+  resume(){
+    if(this.busy())return;
+    // 被抢到重开张的长剧情自己管理幕布，场景之间不能露出店铺。
+    if(!_storyChain)storyCurtain(false);
+    if(document.body.classList.contains('scene-mode'))this.chrome(true);
+  }
 };
 /* 剧情链幕布：整段剧情播放期间盖住游戏底页，场与场之间也不露出来 */
 let _curtainWatch=0,_storyChain=false;
@@ -2887,15 +2920,15 @@ function playPlotEvent(evId,onDone){
   const nameEl=ov.querySelector('#galName'),avEl=ov.querySelector('#galAv'),
         whoEl=ov.querySelector('#galWho'),textEl=ov.querySelector('#galText'),
         hint=ov.querySelector('#galHint');
-  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);Scene.exit();
+  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);
     if(vidPlayer){try{vidPlayer.destroy();}catch(e){}vidPlayer=null;}
-    ov.style.opacity='0';setTimeout(()=>{try{ov.remove();}catch(e){}
+    ov.style.opacity='0';
+    setTimeout(()=>{
+      ov.remove();
+      Scene.exit();
       if(typeof onDone==='function')onDone();
-      /* 单场剧情（不在零元购链里）：收完看一下，没有下一场就把幕布放了 */
-      if(!_storyChain)setTimeout(function(){
-        try{ if(!document.querySelector('#plotEvent,#chatPop,#storyPop,#mask.on'))storyCurtain(false); }catch(e){}
-      },420);
-      setTimeout(()=>{try{if(typeof coachRefresh==='function')coachRefresh();}catch(e){}},260);},260);};
+    },260);
+  };
   const parse=raw=>{
     if(/^我：/.test(raw))return{who:'我',txt:raw.slice(2)};
     if(/^[^：]{1,5}：/.test(raw))return{who:raw.split('：')[0],txt:raw.replace(/^[^：]+：/,'')};
@@ -9185,15 +9218,20 @@ function playStory(sd,j,onDone){
     </div></div>`;
   document.body.appendChild(ov);Scene.enter('story');
   requestAnimationFrame(()=>ov.classList.add('on'));
+  let closing=false;
   const close=(take)=>{
-    Scene.exit();
+    if(closing)return;
+    closing=true;
     state.story=state.story||{done:{},flags:{}};
     state.story.seen=state.story.seen||{};
     state.story.seen[j.storyId]=true;
     save();
-    const x=document.getElementById('storyPop');
-    if(x){x.classList.add('out');setTimeout(()=>{try{x.remove();}catch(e){}if(typeof onDone==='function')onDone();},240);}
-    else if(typeof onDone==='function')onDone();
+    ov.classList.add('out');
+    setTimeout(()=>{
+      ov.remove();
+      Scene.exit();
+      if(typeof onDone==='function')onDone();
+    },240);
     if(take&&j.status==='open')acceptJob(j.id);
     else renderAll();
   };
@@ -9300,27 +9338,27 @@ async function runBootIntro(){
   try{ window.__bootLoadDone=false; showBootLoad(); }catch(e){}
   await wait(120);
 
-  /* 1 开头剧情 */
-  if(state.day===1&&!S['plot_opening']){
-    /* 先把 CG 创建出来（它自己带奶油底、铺满屏幕），
-       等它画上屏之后再撤底图 —— 中间不留空隙 */
-    const ok=await _playScene(cb=>playPlotEvent('opening',cb));
-    if(ok){S['plot_opening']=1;state.story.flags.opening=true;try{save();}catch(e){}}
-  }
-  /* 2 剧情结束（加载页继续盖着，下面的留声机卡直接接上） */
-  await wait(60);
+  Scene.begin();
+  try{
+    /* 1 开头剧情 */
+    if(state.day===1&&!S['plot_opening']){
+      /* 先把 CG 创建出来（它自己带奶油底、铺满屏幕），
+         等它画上屏之后再撤底图 —— 中间不留空隙 */
+      const ok=await _playScene(cb=>playPlotEvent('opening',cb));
+      if(ok){S['plot_opening']=1;state.story.flags.opening=true;try{save();}catch(e){}}
+    }
+    /* 2 剧情结束（加载页继续盖着，下面的留声机卡直接接上） */
+    await wait(60);
 
-  /* 3 陈默微信 */
-  if(state.day===1&&!S['chat_chat_chenmo_d1']&&typeof CHAT_SCENES!=='undefined'&&CHAT_SCENES.chat_chenmo_d1){
-    const ok=await _playScene(cb=>playChatScene('chat_chenmo_d1',cb));
-    if(ok){S['chat_chat_chenmo_d1']=1;try{save();}catch(e){}}
+    /* 3 陈默微信 */
+    if(state.day===1&&!S['chat_chat_chenmo_d1']&&typeof CHAT_SCENES!=='undefined'&&CHAT_SCENES.chat_chenmo_d1){
+      const ok=await _playScene(cb=>playChatScene('chat_chenmo_d1',cb));
+      if(ok){S['chat_chat_chenmo_d1']=1;try{save();}catch(e){}}
+    }
+  }finally{
+    document.body.classList.remove('story-mode');
+    Scene.end();
   }
-  /* 3.5 开场（招牌/留声机/微信）全部结束。
-     这里**先不撤加载页**：把「欢迎」说明卡在加载页底下先摆好，
-     撤页那一刻看到的就是「店铺 + 说明卡」一整屏，
-     而不是先露店铺、过一会儿卡才弹出来。 */
-  try{document.body.classList.remove('story-mode');}catch(e){}
-  try{Scene.end();}catch(e){}
   try{if(typeof _openingSeq!=='undefined'){_openingSeq=true;_openingUntil=Date.now()+6000;}}catch(e){}
   try{if(typeof coachHide==='function')coachHide();}catch(e){}
   /* 等说明卡，但最多等 9 秒：这张卡如果被「点空白 / 被剧情顶掉 / 旧存档缺字段」
@@ -9362,7 +9400,7 @@ async function playStoryForToday(onDone){
   try{
     state.story=state.story||{done:{},flags:{}};
     state.story.seen=state.story.seen||{};
-    Scene.chain=true;
+    Scene.begin();
     var S=state.story;
 
     /* 1. 第 1 天开场（墨桀） */
@@ -9424,7 +9462,7 @@ async function playStoryForToday(onDone){
   }catch(e){
     console.error('[story]',e);
   }finally{
-    Scene.chain=false;
+    Scene.end();
     try{if(onDone)onDone();}catch(e){}
   }
 }
@@ -10227,214 +10265,6 @@ function showTitle(){
   watchModals();
 })();
 
-/* ================= 电脑端引导 v3（状态机，整块重写） ================= */
-(function(){
-  const DESKTOP = (function(){ try{ return !(typeof isMobile==='function' && isMobile()); }catch(e){ return true; } })();
-  const COACH = { state:'idle', key:null, el:null, timer:0, holdUntil:0, miss:0, first:null };
-
-  function $id(x){ return document.getElementById(x); }
-  function visible(el){
-    if(!el || el.nodeType!==1) return false;
-    const r = el.getBoundingClientRect();
-    if(!r.width || !r.height) return false;
-    if(el.offsetParent===null && el!==document.body) return false;
-    return true;
-  }
-  function scrollParent(el){
-    let n = el.parentElement;
-    while(n && n!==document.body && n!==document.documentElement){
-      let cs=null; try{ cs=getComputedStyle(n); }catch(e){}
-      if(cs && (cs.overflowY==='auto'||cs.overflowY==='scroll') && n.scrollHeight>n.clientHeight+2) return n;
-      n = n.parentElement;
-    }
-    return null;
-  }
-  function wantPage(step){
-    const k = step.k||'', cat = step.cat||null;
-    if(k.indexOf('install:')===0){
-      const has = (state.inv||[]).some(x=>x.cat===cat && !x.broken);
-      return {panel: has?'inv':'shop', cat:cat};
-    }
-    if(k.indexOf('buy:')===0 || k==='cpu_ig' || k==='cpu_slider') return {panel:'shop', cat:cat};
-    if(k==='accept' || k==='close') return {panel:'jobs', cat:null};
-    return null;
-  }
-  function paint(el, step){
-    const c=$id('coach'), hole=$id('coachHole'), tip=$id('coachTip');
-    if(!c||!hole||!tip) return false;
-    const r = el.getBoundingClientRect();
-    const vw = window.innerWidth||1280, vh = window.innerHeight||720, pad = 6;
-    const L = Math.max(0, r.left-pad), T = Math.max(0, r.top-pad);
-    const R = Math.min(vw, r.right+pad), B = Math.min(vh, r.bottom+pad);
-    hole.style.left = L+'px'; hole.style.top = T+'px';
-    hole.style.width = Math.max(0,R-L)+'px'; hole.style.height = Math.max(0,B-T)+'px';
-    hole.style.opacity = '1';
-    const sh = (id,l,t,w,h)=>{ const e=$id(id); if(!e) return;
-      e.style.left=l+'px'; e.style.top=t+'px';
-      e.style.width=Math.max(0,w)+'px'; e.style.height=Math.max(0,h)+'px'; };
-    sh('csT',0,0,vw,T); sh('csB',0,B,vw,vh-B);
-    sh('csL',0,T,L,Math.max(0,B-T)); sh('csR',R,T,vw-R,Math.max(0,B-T));
-    const tw = Math.min(360, vw-32); tip.style.maxWidth = tw+'px';
-    const th = tip.offsetHeight || 150;
-    let top = r.bottom+14;
-    if(top+th > vh-8) top = r.top-th-14;
-    if(top < 8) top = Math.max(8, Math.min(vh-th-8, r.bottom+10));
-    tip.style.left = Math.max(12, Math.min(r.left, vw-tw-12))+'px';
-    tip.style.top = top+'px';
-    const tt=$id('coachTitle'), tx=$id('coachText');
-    if(tt && tt.textContent!==step.title) tt.textContent=step.title;
-    if(tx && tx.textContent!==step.text) tx.textContent=step.text;
-    return true;
-  }
-  function show(step, el){
-    const c = $id('coach'); if(!c) return;
-    if(!paint(el, step)) return;
-    c.classList.add('fast');
-    c.classList.add('on');
-    COACH.state='show'; COACH.key=step.k; COACH.el=el; COACH.miss=0;
-    try{ _coachKey = step.k; }catch(e){}
-    const cn=$id('coachNext');
-    if(cn) cn.style.display = (step.k==='cpu_target')?'':'none';
-    if(COACH.first===null) COACH.first = step.k;
-    const cs=$id('coachSkip');
-    if(cs) cs.style.display = (COACH.first===step.k)?'':'none';
-    if(step.k==='cpu_target' && !(state.tut && state.tut.targetSeen)){
-      if(COACH.tgtT) clearTimeout(COACH.tgtT);
-      COACH.tgtT = setTimeout(function(){
-        COACH.tgtT=0;
-        try{ state.tut=state.tut||{}; state.tut.targetSeen=1; save(); }catch(e){}
-        COACH.state='idle'; COACH.key=null;
-        hideNow(); schedule(160);
-      }, 6000);
-    }
-  }
-  function hideNow(){
-    const c=$id('coach'); if(c) c.classList.remove('on');
-    COACH.state='idle';
-  }
-  function schedule(ms){
-    if(COACH.timer) clearTimeout(COACH.timer);
-    COACH.timer = setTimeout(function(){ COACH.timer=0; tick(); }, ms||40);
-  }
-  function tick(){
-    try{
-      const scr = $id('titleScr');
-      if(scr && !scr.classList.contains('hide')){ COACH.key=null; hideNow(); return; }
-      const t = state.tut||{};
-      if(t.guideOff){ COACH.key=null; hideNow(); return; }
-      const mask = $id('mask');
-      if(mask && mask.classList.contains('on')){ COACH.state='wait'; schedule(240); return; }
-      if(typeof _openingSeq!=='undefined' && _openingSeq){ schedule(240); return; }
-      if($id('storyPop')){ schedule(240); return; }
-
-      const step = (typeof coachStep==='function')? coachStep():null;
-      if(!step){ COACH.key=null; hideNow(); return; }
-
-      /* 步骤没变：只更新几何，绝不重播 */
-      if(COACH.key===step.k && COACH.state==='show'){
-        let el=null; try{ el = step.sel(); }catch(e){}
-        if(visible(el)){ paint(el, step); COACH.el=el; if(COACH.timer===0 && _coachAutoFollow) schedule(120); }
-        return;
-      }
-
-      /* 新步骤：先收起 → 切页 → 停 340ms → 再出现 */
-      if(COACH.key!==step.k){
-        hideNow();
-        COACH.key = step.k;
-        COACH.holdUntil = performance.now() + 340;
-        COACH.miss = 0;
-      }
-      /* 换步：先按写死的步骤表把视口/面板/分类/搜索词一次摆好，摆完再画 */
-      try{ if(tutEnter(step)){ schedule(160); return; } }catch(e){}
-      if(step.k==='cpu_ig' || step.k==='cpu_slider'){
-        let open=false; try{ open = shopFilterState(); }catch(e){}
-        if(!open){ try{ shopFilterOpen[_filterKey()]=true; }catch(e){} ; renderAll(); schedule(200); return; }
-      }
-      const need = wantPage(step);
-      if(need){
-        const wrongPanel = state.panel!==need.panel;
-        const wrongCat = !!need.cat && curCat!==need.cat && (need.panel==='shop'||need.panel==='inv');
-        if(wrongPanel || wrongCat){
-          hideNow();
-          state.panel = need.panel;
-          if(need.cat) curCat = need.cat;
-          if(need.panel==='shop') shopLimit = Math.max(shopLimit||40, 40);
-          renderAll();
-          schedule(220);
-          return;
-        }
-      }
-      if(performance.now() < COACH.holdUntil){ schedule(80); return; }
-
-      let el=null; try{ el = step.sel(); }catch(e){}
-      if(!visible(el)){
-        const h=$id('coachHole'); if(h) h.style.opacity='0';
-        COACH.miss++;
-        schedule(COACH.miss<8 ? 110 : 300);
-        return;
-      }
-      /* 一次性滚到位（不平滑、不分段），再拍上去 */
-      const box = scrollParent(el);
-      const vh = window.innerHeight||720, hi=110, lo=vh-150;
-      let r = el.getBoundingClientRect();
-      if(r.top<hi || r.bottom>lo){
-        const delta = (r.top+r.bottom)/2 - (hi+lo)/2;
-        try{ if(box) box.scrollTop += delta; else window.scrollBy(0, delta); }catch(e){}
-        try{ r = el.getBoundingClientRect(); }catch(e){}
-      }
-      show(step, el);
-    }catch(e){}
-  }
-
-  /* —— 对外只暴露这一组 —— */
-  window.__coachTick = tick;
-  window.__coachSchedule = schedule;
-
-  if(!DESKTOP) return;   /* 手机端完全不接管 */
-
-  coachRefresh = function(){ schedule(0); };
-  coachReposition = function(){ schedule(0); };
-  drawCoach = function(el, step){ if(el && step) show(step, el); };
-  positionCoach = function(el){ if(!el) return false; const st=coachStep(); return !!(st && paint(el, st)); };
-  coachScrollTo = function(el, dur, done){ try{ done && done(); }catch(e){} return true; };
-  coachWatchScroll = function(){
-    if(window.__coachScrollHook) return;
-    window.__coachScrollHook = 1;
-    const kick = function(){
-      const c=$id('coach');
-      if(c && c.classList.contains('on')) schedule(90);
-    };
-    window.addEventListener('scroll', kick, {passive:true, capture:true});
-    window.addEventListener('resize', function(){ schedule(120); }, {passive:true});
-  };
-  /* 外部（38 处）调用 coachHide：只做「请求」，真正隐藏由状态机在 tick 里判定，
-     避免和步骤切换互相打架（之前提示框弹两次就是两边抢着 hidn/show）。 */
-  coachHide = function(){
-    const step = (typeof coachStep==='function')? coachStep():null;
-    const scr = $id('titleScr');
-    /* 场景/弹窗/加载页开着时不能「排程」——必须立刻收，
-       否则会看到引导框压在剧情上面（排程那 60ms 里玩家就看到了）。 */
-    let _busy=false;
-    try{
-      const m=document.getElementById('mask');
-      _busy=!!((m&&m.classList.contains('on'))||
-        document.getElementById('startLoad')||document.getElementById('chatPop')||
-        document.getElementById('plotEvent')||document.getElementById('storyPop'));
-    }catch(e){}
-    if(_busy){
-      hideNow(); COACH.key=null;
-      /* 关键：被剧情/弹窗收起来的框，不算「画过」。
-         否则场景结束后 coachRefresh 看到步骤没变会直接返回，框永远回不来
-         ——首次进游戏「只有语音没有框」就是这么来的。 */
-      try{_coachKey=null;_coachDrawnKey=null;}catch(e){}
-      return;
-    }
-    if(!step || (scr && !scr.classList.contains('hide'))){ hideNow(); COACH.key=null; return; }
-    schedule(60);
-  };
-})();
-
-
 /* ==================== 留声机系统（GRAMO） ====================
    爸爸留下的留声机 + 三张碟：
      · 传奇碟片「0_0000%」—— 第 3 天神秘人上门兜售，¥1500
@@ -10966,6 +10796,7 @@ function showTitle(){
 
   /* ---- 内容更新通知：换了内容版本，进游戏弹一次游戏风弹窗 ---- */
   var BUILD_NOTES={
+    '01436':['修复第一天接单后商店被粉色幕布挡住的问题，剧情结束就能买主板','统一横竖屏引导，降低立绘渲染开销'],
     '01435':['客户端首次启动下载资源，后续更新复用已校验的文件','统一樱花粉界面，提高读档和操作按钮对比度'],
     '01434':['修复安卓启动卡在店门口的问题，图片和立绘按需加载，弱网可重试'],
     '01433':['批量单每天自动推进，跨天保留维修记录和工作台进度','修复内存套条重复拆装、读档和重新开张时的存档问题，避免游戏中自动刷新'],

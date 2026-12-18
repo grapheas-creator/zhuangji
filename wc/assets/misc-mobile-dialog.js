@@ -107,9 +107,10 @@ function playChatScene(id,onDone){
     const close=()=>{
       if(closed)return;closed=true;clearTimeout(timer);clearTimeout(autoT);
       try{state.story.seen=state.story.seen||{};state.story.seen['chat_'+id]=1;save();}catch(e){}
-      Scene.exit();
       ov.classList.remove('on');
-      setTimeout(()=>{try{ov.remove();}catch(e){}
+      setTimeout(()=>{
+        ov.remove();
+        Scene.exit();
         if(typeof onDone==='function')onDone();
         /* 剧情关掉之后把引导叫回来，不然玩家会「没有任何提示」地卡着 */
         setTimeout(()=>{try{if(typeof coachRefresh==='function')coachRefresh();}catch(e){}},260);

@@ -138,6 +138,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(page.evaluate("autoSaveData().state.cash"), 5432)
 
     def test_new_game_first_order(self):
+        self.p.set_viewport_size({"width": 360, "height": 800})
         self.p.locator("#tStart").click()
         self.p.locator("#plotEvent").wait_for()
         self.js("""()=>{
@@ -152,11 +153,45 @@ class GameTests(unittest.TestCase):
             await new Promise(resolve=>setTimeout(resolve,110));
           }
         }""")
+        self.p.locator("#mask.on #mYes").wait_for()
+        # The opening plot may be followed by chat and a dialog. It must release
+        # its curtain before the welcome card even when those overlays are open.
+        self.assertFalse(self.js("!!document.querySelector('#storyCurtain.on')"))
         self.p.locator("#mask.on #mYes").click()
         self.p.locator("#spTake").click()
         self.p.wait_for_function("state.activeId && job().status==='taken'")
         self.assertEqual(self.js("autoSaveData().state.activeId"), self.js("state.activeId"))
         self.assertEqual(self.js("state.day"), 1)
+
+        self.p.locator("#storyPop").wait_for(state="detached")
+        self.p.locator("#tutGal.on").wait_for(timeout=4000)
+        self.assertEqual(self.js("coachStep().k"), "buy:mb")
+        self.assertFalse(self.js("!!document.querySelector('#storyCurtain.on,body.scene-mode,body.story-curtain')"))
+        self.p.wait_for_function("""()=>{
+          const b=tutBuyEl('mb');
+          if(!b)return false;
+          const r=b.getBoundingClientRect();
+          return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;
+        }""",timeout=2000)
+        self.p.evaluate_handle("tutBuyEl('mb')").as_element().click(timeout=2500)
+        self.p.locator("#mask.buyConfirm.on").wait_for(timeout=2500)
+        self.p.locator("#mYes").click()
+        self.p.wait_for_function("coachStep().k==='install:mb' && state.panel==='inv'")
+        self.assertTrue(self.js("!!tutInvEl('mb')"))
+
+    def test_story_chain_keeps_its_curtain(self):
+        self.assertTrue(self.js("""()=>{
+          _storyChain=true;
+          storyCurtain(true);
+          Scene.begin();
+          Scene.enter('plot');
+          Scene.exit();
+          Scene.end();
+          const covered=!!document.querySelector('#storyCurtain.on');
+          _storyChain=false;
+          storyCurtain(false);
+          return covered && !document.querySelector('#storyCurtain.on,body.story-curtain');
+        }"""))
 
     def test_ram_and_machine_inventory(self):
         self.assertEqual(self.js("""()=>{

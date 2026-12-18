@@ -826,8 +826,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 690376,
-    "sha256": "e7285b839d91b95b5bebba4de12593726906625f8322eb1726b685e3205bae68"
+    "size": 681395,
+    "sha256": "a172c351fd32100c8f3a4c35e4538180c0f3f592d72d601cbb7e28ee8f95a63a"
   },
   {
     "path": "assets/misc-stats.js",
@@ -851,8 +851,8 @@
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 51576,
-    "sha256": "a64414750b7073dd95732bf99e16fceeb706488aae1e3f6a3955c36287a5ca3d"
+    "size": 51572,
+    "sha256": "d5c6a7d741e6549577981c29828f60e4d9ef67e66567732cd1c3ec3bb0ec2bd3"
   },
   {
     "path": "assets/art-sprites.js",
