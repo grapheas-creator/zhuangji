@@ -34,7 +34,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01433';
+const APP_BUILD='01434';
 window.__BOOT_OK=1;
 const APP_FULL=APP_VER+'.'+APP_BUILD;
 /* 水印上统一的写法：v0.12.0 · 01182 */
@@ -2548,36 +2548,8 @@ const PLOT_CG=__IMG8;
 /* 角色立绘（透明 WebP，去背自生成图）：墨桀 6 套 · 旺财 4 套 */
 
 
-/* ---------- 立绘视频预加载：启动后全部建 video、空闲时逐个预热解码 ---------- */
+/* 立绘只在角色登场时请求，避免启动时同时创建九个视频解码器。 */
 window.PORTRAIT_VIDS=window.PORTRAIT_VIDS||{};
-function preloadPortraits(){
-  try{
-    const V=window.PORTRAIT_VIDEO||{};
-    const seen=new Set();
-    const box=document.createElement('div');
-    box.id='portraitVids';box.style.cssText='position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none';
-    document.body.appendChild(box);
-    const byUri={};
-    Object.keys(V).forEach(k=>{
-      const uri=V[k];if(!uri)return;
-      if(byUri[uri]){PORTRAIT_VIDS[k]=byUri[uri];return;}
-      const v=document.createElement('video');
-      v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
-      v.src=uri;v.load();box.appendChild(v);byUri[uri]=v;PORTRAIT_VIDS[k]=v;
-    });
-    // 空闲时逐个播放 150ms 预热解码器，避免剧情第一次打开卡顿
-    const keys=Object.keys(PORTRAIT_VIDS);let i=0;
-    const warm=()=>{
-      if(i>=keys.length)return;
-      const v=PORTRAIT_VIDS[keys[i++]];
-      try{const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
-      setTimeout(()=>{try{v.pause();v.currentTime=0;}catch(e){}},150);
-      setTimeout(warm,420);
-    };
-    setTimeout(warm,1600);
-  }catch(e){}
-}
-try{setTimeout(preloadPortraits,800);}catch(e){}
 /* ---------- 视频立绘（Seedance 绿幕 → WebGL 抠像） ---------- */
 window.PORTRAIT_VIDEO=window.PORTRAIT_VIDEO||{};
 const SpriteVid=(function(){
@@ -2591,9 +2563,13 @@ const SpriteVid=(function(){
     a=clamp(mix(a,b,0.6),0.0,1.0);float ge=c.g-max(c.r,c.b);vec3 rgb=c.rgb;
     rgb.g=mix(rgb.g,max(rgb.r,rgb.b),clamp(ge*6.0,0.0,1.0));gl_FragColor=vec4(rgb*a,a);}`;
   function sh(gl,t,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;}
-  function mount(canvas,key,uri){
+  function mount(canvas,key,uri,poster){
+    /* 视频下载或解码期间先显示静态立绘，WebGL 不可用时也能看见角色。 */
+    canvas.style.background=poster?'url("'+poster+'") center bottom / contain no-repeat':'';
     const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
     if(!gl)return null;
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     const W=1080,H=1920;
     /* 只有首次挂载才重设尺寸；换姿态时保留上一帧画面，避免中间闪一下空白。 */
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
@@ -2606,13 +2582,19 @@ const SpriteVid=(function(){
     gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'tex'),0);
     gl.uniform2f(gl.getUniformLocation(prog,'px'),1/W,1/H);
     let v=(window.PORTRAIT_VIDS||{})[key];
-    if(!v){v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=uri;}
+    if(!v){
+      v=document.createElement('video');
+      v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');
+      v.src=uri;window.PORTRAIT_VIDS[key]=v;
+    }
     v.muted=true;v.loop=true;
-    let raf=0,dead=false;
+    let raf=0,dead=false,painted=false;
     function draw(){
       if(dead)return;
       if(v.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
-        gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+        gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        if(!painted){painted=true;canvas.style.background='';}
+      }
       raf=requestAnimationFrame(draw);
     }
     const api={play(){const p=v.play();if(p&&p.catch)p.catch(()=>{});if(!raf)raf=requestAnimationFrame(draw);},
@@ -2968,7 +2950,7 @@ function playPlotEvent(evId,onDone){
     if(vuri&&vidEl){
       spriteEl.style.display='none';
       vidEl.style.display='';vidEl.classList.toggle('left',side==='left');
-      if(vidKey!==key){if(vidPlayer){try{vidPlayer.destroy();}catch(e){}}vidKey=key;vidPlayer=SpriteVid.mount(vidEl,key,vuri);}
+      if(vidKey!==key){if(vidPlayer){try{vidPlayer.destroy();}catch(e){}}vidKey=key;vidPlayer=SpriteVid.mount(vidEl,key,vuri,src);}
       if(vidPlayer)vidPlayer.play();
       vidEl.classList.remove('show');void vidEl.offsetWidth;requestAnimationFrame(()=>{try{vidEl.classList.add('show');}catch(e){}});
       return;
@@ -6344,26 +6326,6 @@ let _coachHiddenAt=0;
 /* ---------- 旺财讲解员：立绘 + 语音 ---------- */
 let _coachVid=null,_coachVidKey='',_coachSpeakOn=true;
 let _tutVid=null,_tutMounted=false,_tutPose='';
-let _tutPreloaded=false;
-/* 预载三套姿态的视频，切换姿态时不再出现空白帧。 */
-function preloadTutPoses(){
-  if(_tutPreloaded)return;
-  _tutPreloaded=true;
-  try{
-    window.PORTRAIT_VIDS=window.PORTRAIT_VIDS||{};
-    ['default','work','serious'].forEach(pose=>{
-      const key='wangcai_'+pose;
-      if(window.PORTRAIT_VIDS[key])return;
-      const uri=window.PORTRAIT_VIDEO&&PORTRAIT_VIDEO[key];
-      if(!uri)return;
-      const v=document.createElement('video');
-      v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');
-      v.preload='auto';v.src=uri;
-      window.PORTRAIT_VIDS[key]=v;
-      try{v.load();}catch(e){}
-    });
-  }catch(e){}
-}
 /* 教程里的旺财姿态：买件/装件用工作装，检查/交付用认真脸，其余默认。 */
 function tutPoseForStep(step){
   const k=(step&&step.k)||'';
@@ -6375,7 +6337,6 @@ function tutPoseForStep(step){
 function tutMountPose(step){
   const vid=document.getElementById('tutVid');
   if(!vid)return;
-  preloadTutPoses();
   const pose=tutPoseForStep(step);
   vid.dataset.pose=pose;
   if(!_tutVid||_tutPose!==pose){
@@ -6383,7 +6344,7 @@ function tutMountPose(step){
     _tutVid=null;_tutPose=pose;
     const uri=window.PORTRAIT_VIDEO&&PORTRAIT_VIDEO['wangcai_'+pose];
     if(uri&&typeof SpriteVid!=='undefined'){
-      try{_tutVid=SpriteVid.mount(vid,'wangcai_'+pose,uri);}catch(e){_tutVid=null;}
+      try{_tutVid=SpriteVid.mount(vid,'wangcai_'+pose,uri,SPRITES.wangcai[pose]);}catch(e){_tutVid=null;}
     }
   }
   if(_tutVid)_tutVid.play();
@@ -8560,12 +8521,18 @@ const REQ_SLOTS=[
   ['disk',  '硬盘',  ()=>build.m2.some(Boolean)||build.sata.some(Boolean),   '缺少硬盘（没有存储装不了系统）']
 ];
 /* 部件图标：由 3D 引擎预渲染，随页面内联，离线可用 */
-let PART_PHOTO=(window.PART_PHOTO||{});
+/* 商品照片包约 11 MB，标题页可操作后再下载。未到达时使用分类图标。 */
+window.addEventListener('load',function(){
+  const photos=document.createElement('script');
+  photos.src='assets/art-extra-2.js?v=01433';
+  photos.fetchPriority='low';
+  document.head.appendChild(photos);
+},{once:true});
 /* 套条没有自己的实拍图：按型号退回同型号单条那张（"...16G×2 套条" → "...16G 单条"） */
 function photoOfModel(n){
   try{
     if(!n)return '';
-    const P=(typeof PART_PHOTO!=='undefined')?PART_PHOTO:null;
+    const P=window.PART_PHOTO;
     if(!P)return '';
     if(P[n])return P[n];
     const m=/^(.*?)(\d+)G×2 套条$/.exec(n);
@@ -11102,6 +11069,7 @@ function showTitle(){
 
   /* ---- 内容更新通知：换了内容版本，进游戏弹一次游戏风弹窗 ---- */
   var BUILD_NOTES={
+    '01434':['修复安卓启动卡在店门口的问题，图片和立绘按需加载，弱网可重试'],
     '01433':['批量单每天自动推进，跨天保留维修记录和工作台进度','修复内存套条重复拆装、读档和重新开张时的存档问题，避免游戏中自动刷新'],
     '01432':['不是阿妈头像（用户给的图，256×256 webp）'],
     '01431':['剧情开场前先盖幕布：第2天换天/加载、单场破案/刘警官/重开张都不再先闪一帧游戏底页'],

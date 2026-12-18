@@ -48,6 +48,33 @@ class GameTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def test_android_boot_retry_and_missing_art(self):
+        page = self.browser.new_page(
+            viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True,
+            user_agent="Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 "
+                       "Version/4.0 Chrome/118.0.0.0 Mobile Safari/537.36 WCShell/1238",
+        )
+        self.addCleanup(page.close)
+        page.set_default_timeout(15000)
+        page.add_init_script("window.WCBridge={shellVersion:()=>1238}")
+        page.route("**/assets/art-*.js*", lambda route: route.abort())
+        page.route("**/assets/game.js*", lambda route: route.abort(), times=1)
+        page.goto(self.url, wait_until="domcontentloaded")
+        page.locator("#bootRetry").wait_for()
+        page.evaluate("""localStorage.setItem('pcbs2_biz_v17', JSON.stringify({
+          v:3,state:{date:'2026-12-01',day:7,cash:5432,jobs:[],inv:[],tut:{done:{},guideOff:true}}
+        }))""")
+        page.on("pageerror", lambda err: self.errors.append(str(err)))
+        with page.expect_navigation(wait_until="domcontentloaded"):
+            page.locator("#bootRetry").tap()
+        page.locator("#bootStill").wait_for(state="detached")
+        self.assertEqual(page.evaluate("Object.keys(PORTRAIT_VIDS).length"), 0)
+        page.locator("#tLoad").tap()
+        page.locator("[data-load-auto]").tap()
+        page.locator("#mYes").tap()
+        page.wait_for_function("window.__inGame && state.day===7 && state.cash===5432")
+        self.assertEqual(page.evaluate("autoSaveData().state.cash"), 5432)
+
     def test_new_game_first_order(self):
         self.p.locator("#bootCinema").click()
         self.p.locator("#tStart").click()

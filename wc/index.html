@@ -4058,6 +4058,11 @@ html:not(.ready){background-image:none!important;background:#fdf1e6!important}
   background-image:var(--shopbg);background-size:cover;background-position:center 42%;
   background-repeat:no-repeat;opacity:0;transition:opacity .4s ease}
 #bootStill.on{opacity:1}
+#bootStatus{position:absolute;bottom:calc(7% + env(safe-area-inset-bottom,0px));left:50%;
+  transform:translateX(-50%);background:rgba(49,31,23,.84);color:#fff6de;border-radius:16px;
+  text-align:center;font-size:14px;line-height:1.6;padding:10px 18px;width:max-content;max-width:85%}
+#bootRetry{display:block;margin:8px auto 0;background:#ffd183;color:#382314;padding:9px 20px;border-radius:12px}
+#bootRetry[hidden]{display:none}
 </style>
 <style id="storyModeCss">
 /* 开场剧情期间：游戏页面先不显示（连布局都不出现），只留剧情画面 */
@@ -4146,15 +4151,131 @@ body.scene-mode #runModeBadge,body.story-curtain #runModeBadge{display:none!impo
 </head>
 </head>
 <body>
-<div id="bootStill" class="on"></div>
-<!-- 网页启动页已删除（只保留开局加载页） -->
+<div id="bootStill" class="on">
+  <div id="bootStatus" role="status">
+    <span id="bootMessage">正在打开旺财装机店…</span>
+    <button id="bootRetry" type="button" hidden>重新加载</button>
+  </div>
 </div>
-<script src="assets/art-portrait-video.js?v=01433"></script>
-<script src="assets/art-coach-full.js?v=01433"></script>
-<script src="assets/art-coach-voice.js?v=01433"></script>
-<script src="assets/art-extra-1.js?v=01433"></script>
-<script src="assets/art-bench.js?v=01433"></script>
-
+<script>
+/* 早于外部脚本运行。弱网时即使主程序没下载完，也能看到状态并重试。 */
+(function(){
+  var message=document.getElementById('bootMessage');
+  var retry=document.getElementById('bootRetry');
+  function offer(text){
+    if(window.__bootStillDone)return;
+    message.textContent=text;
+    retry.hidden=false;
+  }
+  var timer=setTimeout(function(){offer('加载时间较长，可以继续等待或重试');},12000);
+  window.addEventListener('error',function(e){
+    if(e.target && e.target.id==='gameScript' || /\/game\.js(?:\?|$)/.test(e.filename||'')){
+      clearTimeout(timer);
+      offer('游戏启动失败，请检查网络后重试');
+    }
+  },true);
+  retry.onclick=function(){
+    var u=new URL(location.href);
+    u.searchParams.set('retry',String(Date.now()));
+    location.replace(u.href);
+  };
+})();
+</script>
+<!-- 由 tools/prepare-boot-media.mjs 生成，只含相对路径。 -->
+<script id="bootMedia">
+/* 01208 图片资源：从 game.js 拆出 */
+const __IMG0='assets/media/84d98bc56e1e0d4f.webp';
+const __IMG1='assets/media/f8fe4998c54eef22.webp';
+const __IMG2='assets/media/05442abeae35d687.webp';
+const __IMG3='assets/media/5c5b9c0fa4fe3c7e.webp';
+const __IMG4='assets/media/2df62b07ddbf7f12.webp';
+const __IMG5='assets/media/243eeb5b5ed52691.webp';
+const __IMG6='assets/media/c2aa37e59ad2e593.webp';
+const __IMG7='assets/media/5873c733c3355c45.webp';
+const __IMG8='assets/media/0f53428d2962b07f.jpeg';
+const __IMG9='assets/media/32c82af96c6bd1dd.webp';
+const __IMG10='assets/media/0ff4c40e365c09a6.webp';
+const __IMG11='assets/media/288cad2618096028.webp';
+const __IMG12='assets/media/f68965323058d265.webp';
+const __IMG13='assets/media/915f0af0588bed91.webp';
+const __IMG14='assets/media/dbe30053df6afe63.webp';
+const __IMG15='assets/media/4760cba61d0a0156.webp';
+const __IMG16='assets/media/9d7b2879e74eb5c1.webp';
+const __IMG17='assets/media/3d08882bc2cf0ad4.webp';
+const __IMG18='assets/media/d89b03edd24ba9e5.webp';
+const __IMG19='assets/media/d835a764d34fea53.jpeg';
+const __IMG20='assets/media/7dab825c8229c8b5.jpeg';
+const __IMG21='assets/media/ce8ad146c9e5c1c7.jpeg';
+const __IMG22='assets/media/8cd0b24754cd1cc8.jpeg';
+const __IMG23='assets/media/1c6d0857de4dfa86.jpeg';
+const __IMG24="assets/media/98e945aae7fdfa0c.webp";
+const __IMG25="assets/media/f08e623c237b0492.webp";
+const __IMG26="assets/media/1b6a29e306d0d242.webp";
+const __IMG27="assets/media/1ba57988eddd0e37.webp";
+const __IMG28="assets/media/cec62b2f986203f6.webp";
+const __IMG29="assets/media/beefe02f936d7c8f.webp";
+const __IMG30="assets/media/2ce25d73a99819a3.webp";
+const __IMG31="assets/media/5dad293884160766.webp";
+const __IMG32="assets/media/d0f35fcd07dac3a6.webp";
+const __IMG33="assets/media/4115074cae57b826.webp";
+const __IMG34="assets/media/0c9ba65868b50490.webp";
+const __IMG35="assets/media/44a23d0faecc7e13.webp";
+const __IMG36="assets/media/0a7a319f0b0ad088.webp";
+const __IMG37="assets/media/f47371f77a7e8878.webp";
+const __IMG38="assets/media/d8f6d1a4e32542e8.webp";
+const __IMG39="assets/media/b06e72854afe4ae2.webp";
+const __IMG40="assets/media/fc153f3f417fb517.webp";
+const __IMG41="assets/media/efc7d52db6d5e244.webp";
+const __IMG42="assets/media/5a9921578a0b9d41.webp";
+const __IMG43="assets/media/35e1b6fef163f170.webp";
+const __IMG44="assets/media/ae50d5afa8c16f66.webp";
+const __IMG45="assets/media/50f264f626474f4f.webp";
+const __IMG46="assets/media/7f37a11b68feaeb1.webp";
+const __IMG47="assets/media/508e4fa84f4cccd4.webp";
+const __IMG48="assets/media/52f7d509c75fa8c3.webp";
+const __IMG49="assets/media/dbebb096ecf1b7fd.webp";
+const __IMG50="assets/media/3490eb58cdd860fc.webp";
+const __IMG51="assets/media/b4f2495d5358a885.webp";
+const __IMG52="assets/media/8c551e29e31b9f59.webp";
+const __IMG53="assets/media/bc1dc807abecf0cf.webp";
+const __IMG54="assets/media/e63d8fe481194f8a.webp";
+const __IMG55="assets/media/aa23b678549cce81.webp";
+const __IMG56="assets/media/2ee0a61b4766c95b.webp";
+const __IMG57="assets/media/018710b6797e4293.webp";
+const __IMG58="assets/media/11de6f8788985101.webp";
+const __IMG59="assets/media/fca86ddc94676845.webp";
+const __IMG60="assets/media/37e1a877b5fe3bf0.webp";
+const __IMG61="assets/media/f67880316ebce90e.webp";
+const __IMG62="assets/media/4086ab2c9e392170.webp";
+const __IMG63="assets/media/b53b13639c59d10e.webp";
+const __IMG64="assets/media/a479ed81d6ad959b.webp";
+const __IMG65="assets/media/9803056c1f990651.webp";
+const __IMG66="assets/media/6403f60b396c53b3.webp";
+const __IMG67="assets/media/dedb8efb40795b68.webp";
+const __IMG68="assets/media/05376d0150b5f250.webp";
+const __IMG69="assets/media/e0a60a4ad812cef8.webp";
+const __IMG70="assets/media/d051c0666c163f21.webp";
+const __IMG71="assets/media/2e38df5077eaac28.webp";
+const __IMG72="assets/media/aa44c1bb6fd0b1e7.webp";
+const __IMG73="assets/media/d5244db75299f6d1.webp";
+const __IMG74="assets/media/cadba36f1a43cd41.webp";
+const __IMG75="assets/media/c6f5e4a49c8073bd.webp";
+const __IMG76='assets/media/27e40ad87c1dc72b.png';
+const __IMG77='assets/media/6655cabda709361f.png';
+const __IMG78='assets/media/2d417785fe4ba199.png';
+const __IMG79='assets/media/fe425dd4877971d9.png';
+const __IMG80='assets/media/3dbdab29f6692fdb.png';
+const __IMG81='assets/media/367568dd5eb84e49.png';
+const __IMG82='assets/media/a3e4226f4b368430.png';
+const __IMG83='assets/media/400f8bc719e180dd.png';
+const __IMG84='assets/media/7432c0cd44741027.png';
+const __IMG85="assets/media/a3340eff361bf05e.webp";
+window.BENCH_IMG={"115x": {"empty": "assets/media/9ee8472541bc9ba2.webp", "cpu": "assets/media/872e2287d2f82e1a.webp", "ram1": "assets/media/f4b6135f5e9a8804.webp", "ram2": "assets/media/fd9b3e971bf5fc23.webp", "ram4": "assets/media/357413f7c0cfa4c8.webp", "cool": "assets/media/731b76ea5ca94c66.webp"}, "115x_2": {"empty": "assets/media/1864b50febb42ad2.webp", "cpu": "assets/media/f919f7888af94741.webp", "ram1": "assets/media/a32e402aa8efac88.webp", "ram2": "assets/media/3aecb993bd8f9919.webp", "cool": "assets/media/bdbeac93f6632c89.webp"}, "am3": {"empty": "assets/media/eabc0c8a9fd760c7.webp", "cpu": "assets/media/9666d46a00257b87.webp", "ram1": "assets/media/da340b374270020c.webp", "ram2": "assets/media/854d5b7c80e0a803.webp", "ram4": "assets/media/fd5a3d193e98bb95.webp", "cool": "assets/media/0c2d6844ec3c502e.webp"}, "am3_2": {"empty": "assets/media/545341ba39034288.webp", "cpu": "assets/media/177fda6212226e38.webp", "ram1": "assets/media/70f1c5ccc78994d8.webp", "ram2": "assets/media/3606ebb6650cad57.webp", "cool": "assets/media/f1729a858752d4bf.webp"}, "b760": {"empty": "assets/media/61e7cc1737ac0371.webp", "cpu": "assets/media/5f8f7e3eab9a5263.webp", "ram1": "assets/media/02be586327a97049.webp", "ram2": "assets/media/40ce67d8d7b56ba4.webp", "ram4": "assets/media/c00482a6faafcadc.webp", "air": "assets/media/394576fae5545d89.webp"}, "b550m": {"empty": "assets/media/78be0c2ba471d52a.webp", "cpu": "assets/media/2c78f60c8d108b2d.webp", "ram1": "assets/media/e029dbb1b9900f1c.webp", "ram2": "assets/media/ef8ff36521559d75.webp", "ram4": "assets/media/aeca27198f9aaa1b.webp", "air": "assets/media/18b8a869255c026a.webp", "aio": "assets/media/cf15ae8bd7ccd179.webp"}, "z790": {"empty": "assets/media/91a8d2cd7da48629.webp", "cpu": "assets/media/f8df12f179355c97.webp", "ram1": "assets/media/6ba24b95db425858.webp", "ram2": "assets/media/9fc7054c03d502e9.webp", "ram4": "assets/media/67552267fb87ca2d.webp", "aio": "assets/media/6781d9361c3bc21b.webp"}, "x870": {"empty": "assets/media/7bfce3021a1fdea6.webp", "cpu": "assets/media/41fec8c01ba4f64b.webp", "ram1": "assets/media/227050fc152b33b6.webp", "ram2": "assets/media/f6d47fba78173657.webp", "ram4": "assets/media/925b88f2441e1502.webp", "aio": "assets/media/2a1d7b256be948de.webp"}, "x99": {"empty": "assets/media/ecf90b17a01a0d75.webp", "cpu": "assets/media/b5eaddc24742cdd0.webp", "ram4": "assets/media/d62132c1b5d3eb6c.webp", "aio": "assets/media/becfea6a6ed9bcbb.webp"}, "trx40": {"empty": "assets/media/b17c404b90f60395.webp", "cpu": "assets/media/747e218e26de684e.webp", "ram4": "assets/media/985cac23715fcdcd.webp", "aio": "assets/media/be9092aec4e04fc5.webp"}};window.CASE_FRONT={"cheap": "assets/media/7536a0b7a363ed96.webp", "mid": "assets/media/c7e2322d22d9e9ba.webp", "high": "assets/media/2c26fec7bef1cae2.webp"};
+window.PORTRAIT_VIDEO=(function(){const d={};const v0=`assets/media/56080e4b147c0ba4.webm`;const v1=`assets/media/63e6b4891c9245f1.webm`;const v2=`assets/media/5d4e7419fc113403.webm`;const v3=`assets/media/364bb72ede42db23.webm`;const v4=`assets/media/2b7dcfed507a83f2.webm`;const v5=`assets/media/aefc9824e56b19a0.webm`;const v6=`assets/media/a695d122da50cb20.webm`;const v7=`assets/media/4371cb77ee708fdd.webm`;const v8=`assets/media/ee091740920af97e.webm`;d["mojie_default"]=v0;d["mojie_serious"]=v1;d["mojie_work"]=v2;d["mojie_skirt"]=v3;d["mojie_dress"]=v4;d["mojie_talk"]=v5;d["wangcai_default"]=v6;d["wangcai_work"]=v7;d["wangcai_serious"]=v8;d["mojie_smirk"]=d["mojie_default"];d["wangcai_awkward"]=d["wangcai_default"];return d;})();
+</script>
+<script defer src="assets/art-coach-full.js?v=01433"></script>
+<script defer src="assets/art-coach-voice.js?v=01433"></script>
+<script defer src="assets/art-extra-1.js?v=01433"></script>
 
 <!-- QQ 内置浏览器（X5）兼容性太差：不尝试渲染游戏，直接引导去系统浏览器 -->
 <div class="qqBlock" id="qqBlock">
@@ -4167,7 +4288,7 @@ body.scene-mode #runModeBadge,body.story-curtain #runModeBadge{display:none!impo
     <button class="qqBtn" id="qqCopy" type="button">复制网址</button>
   </div>
 </div>
-<script src="assets/misc-ua-guard.js?v=01433"></script>
+<script defer src="assets/misc-ua-guard.js?v=01433"></script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
@@ -4411,11 +4532,9 @@ body.scene-mode #runModeBadge,body.story-curtain #runModeBadge{display:none!impo
   <div class="acts"><button id="smaskNo">关闭</button></div>
 </div></div>
 
-<script src="assets/lib-three.min.js?v=01433"></script>
-<script src="assets/lib-case3d.js?v=01433"></script>
-<script src="assets/art-extra-2.js?v=01433"></script>
-<script src="assets/art-core.js?v=01433"></script>
-<script src="assets/game.js?v=01433"></script>
+<script defer src="assets/lib-three.min.js?v=01433"></script>
+<script defer src="assets/lib-case3d.js?v=01433"></script>
+<script id="gameScript" src="assets/game.js?v=01434"></script>
 <script src="assets/misc-stats.js?v=01433"></script>
 
 <script src="assets/lib-live2d.js?v=01433"></script>
