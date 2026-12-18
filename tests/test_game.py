@@ -455,6 +455,56 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js("[StoryReader.enabled,state.day,!!state.activeId,state.jobs.length]"),
                          [False,17,False,1])
 
+    def test_486_choice_and_notebook_portrait(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          d.state.day=4;
+          d.state.story.flags={arcStep:'choice',robbery:1,policeVisit:1,reopenDay:17,opening:1};
+          restoreSave(d);
+        }""")
+        last=self.p.locator("#diffPick.on .dp-item").last
+        self.assertEqual(last.locator(".dp-tag").inner_text(),"486难度")
+        last.click()
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertEqual(self.js("""()=>{
+          const s=autoSaveData().state;
+          return [s.diff,s.rent.month,s.rent.util,s.rent.tax,s.debt2.principal,s.debt2.periods];
+        }"""),["486",15000,1000,2000,30000,12])
+        self.js("""()=>{
+          window.nextLine=()=>{
+            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            plotEvent.click();
+            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+          };
+          nextLine();nextLine();nextLine();
+        }""")
+        for width,height in [(360,800),(320,568)]:
+            self.p.set_viewport_size({"width":width,"height":height})
+            self.p.wait_for_function("galSprite.complete && galSprite.naturalWidth>0")
+            self.assertIn("监控里", self.p.locator("#galText").inner_text())
+            self.assertEqual(self.p.locator("#plotEvent .wc-notes").count(),1)
+            # A video used to replace the poster with a different pose after decoding.
+            self.assertTrue(self.js("""galSprite.getAttribute('src')===SPRITES.wangcai.serious &&
+              galVid.style.display==='none' && !PORTRAIT_VIDS.wangcai_serious"""))
+            self.p.wait_for_function("""()=>{
+              const r=galSprite.getBoundingClientRect();
+              return r.width>0 && r.left>=0 && r.top+r.height*546/760<galName.getBoundingClientRect().top;
+            }""")
+            self.js("nextLine()")
+            self.assertEqual(self.js("galWho.innerText"),"刘警官")
+            self.assertEqual(self.p.locator("#plotEvent .wc-notes").count(),0)
+            self.js("galPrev.click()")
+
+    def test_guide_keeps_clipboard_between_video_poses(self):
+        self.js("tutMountPose({k:'buy:mb'})")
+        for step in ("checks","deliver"):
+            self.js("k=>tutMountPose({k})",step)
+            self.assertTrue(self.js("""!_tutVid && tutVid.dataset.pose==='serious' &&
+              tutVid.style.backgroundImage.includes(SPRITES.wangcai.serious)"""))
+        self.js("tutMountPose({k:'close'})")
+        self.assertTrue(self.js("!!_tutVid && tutVid.dataset.pose==='default'"))
+
     def test_portrait_recovers_current_speaker_after_context_loss(self):
         self.p.set_viewport_size({"width": 360, "height": 800})
         can_lose = self.js("""()=>{

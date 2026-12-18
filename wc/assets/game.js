@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01438';
+const APP_BUILD='01439';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -4256,7 +4256,7 @@ function giftStarterStock(){
         '找回约三成，每月水电 1,000 元。','修卷帘门的电话发你了。提我名字，别让他多收上门费。'],
       ['mogu','「我先开门接点维修的活儿，赚点房租。」','某菇 · 中等',
         '货物全损，每月房租和水电共 6,000 元。','巧了，我店里收银机老死机。等你开门，我头一个来。'],
-      ['486','「手头的钱不够，得借一笔修店。」','486 · 困难',
+      ['486','「手头的钱不够，得借一笔修店。」','486难度',
         '货物全损，每月固定支出 18,000 元，另还重建贷款。','我认识个办贷款的。利息你自己问清楚，别急着签。']
     ];
 
@@ -6412,8 +6412,10 @@ function tutMountPose(step){
   if(!vid)return;
   const pose=tutPoseForStep(step);
   vid.dataset.pose=pose;
-  if(reducedMotion()){
+  const uri=window.PORTRAIT_VIDEO?.['wangcai_'+pose];
+  if(reducedMotion()||!uri){
     if(_tutVid){_tutVid.destroy();_tutVid=null;}
+    // 清掉上一姿态的 WebGL 帧，再展示没有配套视频的原画。
     vid.width=144;vid.height=256;
     vid.style.background='url("'+SPRITES.wangcai[pose]+'") center bottom / contain no-repeat';
     return;
@@ -6421,8 +6423,7 @@ function tutMountPose(step){
   if(!_tutVid||_tutPose!==pose){
     try{if(_tutVid)_tutVid.destroy();}catch(e){}
     _tutVid=null;_tutPose=pose;
-    const uri=window.PORTRAIT_VIDEO&&PORTRAIT_VIDEO['wangcai_'+pose];
-    if(uri&&typeof SpriteVid!=='undefined'){
+    if(typeof SpriteVid!=='undefined'){
       try{_tutVid=SpriteVid.mount(vid,'wangcai_'+pose,uri,SPRITES.wangcai[pose]);}catch(e){_tutVid=null;}
     }
   }
@@ -10161,6 +10162,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01439':['旺财记东西时会一直举着本子。修好了耳尖缺角、工具箱和鞋边冒黑块的问题。','难度选择页的最后一项改名为「486难度」，玩法和数值保持不变。'],
     '01438':['剧情和微信右上角新增「自动阅读」。轻触画面就能暂停，遇到选择或接单会自动停下。','猫咖老板「不是阿妈」换上黑白猫头像，新增递奶茶、抱臂聊天和小橘压手机三张立绘。','新增六首配乐。营业时听《店门口的风》，不是阿妈来访时听《猫压着我手机了》。','装机时只保留内存、显卡、机箱和开机声。买配件、聊天和翻页都安静了。音乐、音效、引导语音可分别试听和调整。','报案时补回店门口的插画和旺财含泪接电话、查看监控的动作。重开张时能收到爸爸寄来的留声机，旧存档保留唱片。'],
     '01437':['重写剧情和委托对白，放大竖屏角色，补上刘警官的立绘。点樱花框左下角的「上一句」就能回看。','开业当晚店里失窃，次日报警。重开当天只给陈默换显卡，交机后有取机剧情，次日开放自由接单。','修复快速读档点不动、切回游戏立绘消失、引导遮挡、还款漏播和维修误判。重开张后可遇到刘警官和某菇的委托。'],
     '01436':['修复第一天接单后商店被粉色幕布挡住的问题，剧情结束就能买主板','统一横竖屏引导，降低立绘渲染开销'],

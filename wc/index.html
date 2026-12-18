@@ -3736,12 +3736,14 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 }
 #plotEvent .scene-stage{--zoom:1.14;--wide:192vw;--above:17%}
 #plotEvent [data-actor="wangcai"]{--zoom:.92;--wide:153vw;--above:17%}
+/* 举着本子时，让纸页下缘留在姓名牌上方，窄屏保留拿本子的手。 */
+#plotEvent [data-actor="wangcai"][data-pose="serious"]{--zoom:1.1;--wide:182vw;--above:13%}
 #plotEvent [data-actor="ama"]{--zoom:1.31;--wide:177vw;--above:11.5%}
 #plotEvent [data-actor="ama"] .scene-actor>*{left:51%}
 #plotEvent [data-actor="ama"] .l2d-sway,#plotEvent [data-actor="ama"] .l2d-nod{animation:none}
 /* 报案时留下钥匙和手机。前景单独绘制，避免把立绘叠在带人物的门槛插画上。 */
 #plotEvent [data-pose="call"],#plotEvent [data-pose="footage"]{--zoom:1.29;--wide:177vw;--above:14%}
-#plotEvent .wc-tears,#plotEvent .ama-eyes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#plotEvent .wc-tears,#plotEvent .wc-notes,#plotEvent .ama-eyes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #plotEvent[data-scene="policeCaseVisit"] .l2d-sway,
 #plotEvent[data-scene="policeCaseVisit"] .l2d-nod{animation:none}
 #plotEvent[data-scene="policeCaseVisit"] .l2d-breathe{animation:wcSob 4.3s ease-in-out infinite}
@@ -4345,6 +4347,6 @@ body.no-motion .tutGal .gal-sprite.show{animation:none!important}
 body.title-open #verMark{display:none!important}
 </style>
 
-<script src="assets/boot.js?v=01438" data-build="01438"></script>
+<script src="assets/boot.js?v=01439" data-build="01439"></script>
 </body>
 </html>

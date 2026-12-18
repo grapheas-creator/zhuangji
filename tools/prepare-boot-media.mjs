@@ -33,15 +33,37 @@ const portraits = {
   mojie_work:    ['5d4e7419fc113403', [918,1632,66,196]],
   mojie_skirt:   ['364bb72ede42db23', [468,832,306,540]],
   mojie_dress:   ['2b7dcfed507a83f2', [468,832,296,540]],
+  // wangcai_serious lowers the clipboard out of frame and clips an ear.
+  // Keep the raised clipboard artwork and animate its eyes in scene-portrait.js.
   wangcai_default:['a695d122da50cb20'],
-  wangcai_work:   ['4371cb77ee708fdd'],
-  wangcai_serious:['ee091740920af97e']
+  wangcai_work:   ['4371cb77ee708fdd']
 };
+// In the original clips the left ear breaks up at 4–8 s. The case and boot
+// are intact during that interval. Join clean takes at the glove / trouser
+// cuff before encoding, so the client only needs one player per portrait.
+// Timings are frame numbers after converting to 24 fps and 540 × 960.
+const loops = {
+  wangcai_default:{top:205, bottom:151, frames:34, cut:800, reverse:true, fps:20},
+  wangcai_work:   {top:19, bottom:100, frames:58, cut:886, reverse:false, fps:24}
+};
+function idleLoop({top, bottom, frames, cut, reverse, fps}) {
+  const take = start => `trim=start_frame=${start}:end_frame=${start+frames},setpts=PTS-STARTPTS`;
+  // Play back through the same poses without duplicating either endpoint.
+  return [
+    'split[head][base]',
+    `[head]${take(top)},crop=iw:${cut}:0:0[upper]`,
+    `[base]${take(bottom)},crop=iw:ih-${cut}:0:${cut}[lower]`,
+    `[upper][lower]vstack,${reverse?'reverse,':''}split[outward][turn]`,
+    `[turn]trim=start_frame=1:end_frame=${frames-1},reverse,setpts=PTS-STARTPTS[back]`,
+    `[outward][back]concat=n=2:v=1:a=0,setpts=N/(${fps}*TB),fps=${fps}`
+  ].join(';');
+}
 function encodePortrait(key, path) {
   const [hash, crop] = portraits[key];
   const width = Math.min(540, crop?.[0] || 540);
   const filters = ['fps=24', crop && 'crop='+crop.join(':'),
-    `scale=${width}:${width*16/9}:flags=lanczos`, 'setsar=1'].filter(Boolean).join(',');
+    `scale=${width}:${width*16/9}:flags=lanczos`, 'setsar=1',
+    loops[key] && idleLoop(loops[key])].filter(Boolean).join(',');
   const src = fileURLToPath(new URL('assets/media/'+hash+'.webm',root));
   const temp = fileURLToPath(new URL(path+'.tmp.webm',root));
   try {
@@ -63,12 +85,12 @@ function portraitIndex() {
   if (encode) mkdirSync(new URL('assets/portraits/',root),{recursive:true});
   const lines = ['window.PORTRAIT_VIDEO={};'];
   for (const key of Object.keys(portraits)) {
-    const path = 'assets/portraits/'+key+'.webm';
+    const path = 'assets/portraits/'+key+(loops[key]?'-loop':'')+'.webm';
     if (encode && (!selected.length || selected.includes(key))) encodePortrait(key,path);
     record(path,readFileSync(new URL(path,root)));
     lines.push(`window.PORTRAIT_VIDEO.${key}=WCAssets.url('${path}');`);
   }
-  // No matching video for the nervous expression. Keep its original illustrated pose.
+  // The smirk uses Mo-Jie's regular idle motion.
   lines.push('window.PORTRAIT_VIDEO.mojie_smirk=window.PORTRAIT_VIDEO.mojie_default;');
   return lines.join('\n');
 }

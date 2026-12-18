@@ -740,19 +740,14 @@
     "sha256": "b6b09d4b2bc52dafcf525104cf4e663661d029265b315771fe3ac69a01f78fd3"
   },
   {
-    "path": "assets/portraits/wangcai_default.webm",
-    "size": 2661880,
-    "sha256": "44d299e32e9a15a35c8ed7f36e34eccc83f878610b64b45d6db01a07df05e398"
+    "path": "assets/portraits/wangcai_default-loop.webm",
+    "size": 739838,
+    "sha256": "4b685bf397782dd176dffaeb92318f902f796a3877e3b879d25ccbc7a349b893"
   },
   {
-    "path": "assets/portraits/wangcai_work.webm",
-    "size": 2165359,
-    "sha256": "d97a4edc423a7555f3c2fd73020156c2ab2ade941b863fb932ef07871ddedb17"
-  },
-  {
-    "path": "assets/portraits/wangcai_serious.webm",
-    "size": 1442820,
-    "sha256": "912148b2e0fb490f965e37069f14857cf61134842da4e994c07be23c4305e30b"
+    "path": "assets/portraits/wangcai_work-loop.webm",
+    "size": 1026299,
+    "sha256": "670e95e3182a2c7353301bda66efbd6b7079439ec53bce85f91d8de22a8a59f3"
   },
   {
     "path": "assets/robbery.webp",
@@ -831,8 +826,8 @@
   },
   {
     "path": "assets/scene-portrait.js",
-    "size": 5466,
-    "sha256": "83efffbe7484bae0e8eeebb12a03460625c7a6ed5cf6e35840d7bcc659b0b0fa"
+    "size": 6937,
+    "sha256": "66d9fb8b8bc986866d3cf247b7177d467623611b32c00d43751753bfb0d91002"
   },
   {
     "path": "assets/story-reader.js",
@@ -896,8 +891,8 @@
   },
   {
     "path": "assets/media-index.js",
-    "size": 10098,
-    "sha256": "80f93304fa6d64cd0cadb7dae35a53c395544bf766791bdf5ca6fa969c609397"
+    "size": 10015,
+    "sha256": "c237b53d3e19a78d4d5b3adad29f3f79c737b38514c5d876887b105ede3c8ddb"
   },
   {
     "path": "assets/art-coach-full.js",
@@ -931,8 +926,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 634103,
-    "sha256": "a0c531541e72f1b0972376bb18d059da55b3c9b8046db4b7af5900bd468f273c"
+    "size": 634378,
+    "sha256": "3151463fe86926e989d7af7a071d82450734ce7dc9d73df58af988ab07e8e0fe"
   },
   {
     "path": "assets/misc-stats.js",

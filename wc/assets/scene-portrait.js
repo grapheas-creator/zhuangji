@@ -37,15 +37,41 @@
       </g>
     </g>`;
   }
-  // 猫咖老板两侧的眼型、毛色、眼线都不对称，分别描出睁眼和闭眼的轮廓。
-  function catEyes(cups){
+  // 眨眼间隙让原画完全透出，只在合眼时绘制眼睑和睫毛。
+  const blinkFade=`<animate attributeName="opacity" dur="7.8s" repeatCount="indefinite"
+    values="0;0;1;1;0;0;1;1;0;0" keyTimes="0;.22;.222;.278;.28;.84;.842;.878;.88;1"/>`;
+  function lid(edge,closed,lash,shut,color,ink){
     const times='0;.22;.232;.258;.28;.84;.852;.86;.88;1';
     const motion=(a,b)=>`<animate attributeName="d" dur="7.8s" repeatCount="indefinite"
       keyTimes="${times}" values="${a};${a};${b};${b};${a};${a};${b};${b};${a};${a}"/>`;
-    function lid(edge,closed,lash,shut,color,ink){
-      return `<path d="${edge}" fill="${color}">${motion(edge,closed)}</path>
-        <path d="${lash}" fill="${ink}">${motion(lash,shut)}</path>`;
-    }
+    return `<path d="${edge}" fill="${color}">${motion(edge,closed)}</path>
+      <path d="${lash}" fill="${ink}">${motion(lash,shut)}</path>`;
+  }
+  // 认真记录的旺财。按原画的 402 × 760 坐标绘制，纸笔始终留在原位。
+  function notebookEyes(){
+    return `<svg class="wc-notes" viewBox="0 0 402 760" aria-hidden="true">
+      <defs>
+        <linearGradient id="wcNotesLid" x2="0" y2="1">
+          <stop stop-color="#b79280"/><stop offset=".48" stop-color="#dfccbc"/><stop offset="1" stop-color="#e7dbcf"/>
+        </linearGradient>
+      </defs>
+      <g opacity="0">
+        ${blinkFade}
+        ${lid('M98 276 Q109 259 123 271 Q142 274 157 287 Q142 274 123 271 Q109 259 98 276Z',
+          'M98 276 Q109 259 123 271 Q142 274 157 287 Q161 323 127 321 Q104 314 98 276Z',
+          'M96 273 C115 268 135 253 157 287 C134 270 118 285 96 273Z',
+          'M97 287 C116 307 136 301 153 298 C139 310 109 311 97 287Z',
+          'url(#wcNotesLid)','#241c25')}
+        ${lid('M195 287 Q213 272 231 271 Q248 263 273 272 Q248 263 231 271 Q213 272 195 287Z',
+          'M195 287 Q213 272 231 271 Q248 263 273 272 Q267 315 237 322 Q195 323 195 287Z',
+          'M195 287 C211 253 251 269 278 264 C250 283 226 267 195 287Z',
+          'M205 299 C227 302 252 301 274 285 C253 307 225 313 205 299Z',
+          'url(#wcNotesLid)','#241c25')}
+      </g>
+    </svg>`;
+  }
+  // 猫咖老板两侧的眼型、毛色、眼线都不对称，分别描出睁眼和闭眼的轮廓。
+  function catEyes(cups){
     return `<svg class="ama-eyes" viewBox="0 0 1024 1536" aria-hidden="true">
       <defs>
         <linearGradient id="amaDark" x1=".7" y1="0" x2=".3" y2="1">
@@ -56,8 +82,7 @@
         </linearGradient>
       </defs>
       <g transform="translate(${cups?'1 -3':'0 0'})" opacity="0">
-        <animate attributeName="opacity" dur="7.8s" repeatCount="indefinite"
-          values="0;0;1;1;0;0;1;1;0;0" keyTimes="0;.22;.222;.278;.28;.84;.842;.878;.88;1"/>
+        ${blinkFade}
         ${lid('M273 290 C309 324 391 315 396 382 C389 311 311 322 273 290Z',
           'M273 290 C310 314 393 314 396 382 C369 408 298 394 273 290Z',
           'M273 290 C313 322 380 318 396 381 C361 307 304 346 273 290Z',
@@ -74,7 +99,11 @@
   window.WCScenePortrait=function(img,actor,pose){
     const layer=img.closest('.l2d-nod');
     if(!layer)return; // 关闭动效时直接用静态立绘。
-    layer.querySelector('.wc-tears,.ama-eyes')?.remove();
+    layer.querySelector('.wc-tears,.wc-notes,.ama-eyes')?.remove();
+    if(actor==='wangcai'&&pose==='serious'){
+      layer.insertAdjacentHTML('beforeend',notebookEyes());
+      return;
+    }
     if(actor==='ama'){
       layer.insertAdjacentHTML('beforeend',catEyes(pose==='cups'));
       return;
