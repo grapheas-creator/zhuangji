@@ -1,0 +1,171 @@
+"""Run with python tests/test_game.py (Playwright for Python and Chromium)."""
+import json
+import shutil
+import threading
+import unittest
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # Navigating away stops the opening video.
+
+
+class GameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(ROOT)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(server.server_close)
+        cls.addClassCleanup(server.shutdown)
+        cls.url = f"http://127.0.0.1:{server.server_port}/wc/"
+        pw = sync_playwright().start()
+        cls.addClassCleanup(pw.stop)
+        cls.browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.p = self.browser.new_page()
+        self.addCleanup(self.p.close)
+        self.p.set_default_timeout(10000)
+        self.errors = []
+        self.p.on("pageerror", lambda err: self.errors.append(str(err)))
+        self.js = self.p.evaluate
+        self.p.goto(self.url)
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def test_new_game_first_order(self):
+        self.p.locator("#bootCinema").click()
+        self.p.locator("#tStart").click()
+        self.p.locator("#plotEvent").wait_for()
+        self.js("""()=>{
+          const plot=document.getElementById('plotEvent');
+          for(let i=0;i<100;i++)plot.click();
+        }""")
+        self.p.locator("#chatPop.on").wait_for()
+        self.js("""async()=>{
+          const chat=document.getElementById('chatPop');
+          for(let i=0;i<40&&chat.classList.contains('on');i++){
+            chat.click();
+            await new Promise(resolve=>setTimeout(resolve,110));
+          }
+        }""")
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#spTake").click()
+        self.p.wait_for_function("state.activeId && job().status==='taken'")
+        self.assertEqual(self.js("autoSaveData().state.activeId"), self.js("state.activeId"))
+        self.assertEqual(self.js("state.day"), 1)
+
+    def test_ram_and_machine_inventory(self):
+        self.assertEqual(self.js("""()=>{
+          state.inv=[];uidSeq=1;
+          build.mb={part:{dimm:4,m:'DDR4'}};build.cooler={};build.paste=true;
+          const ram={cap:8,m:'DDR4',mult:2};
+          placePart('ram',ram,200,'tb');
+          save();
+          const data=autoSaveData();applyState(data.state,data.build);
+          placePart('ram',ram,220,'tb');
+          const ids=new Set(build.rams.map(s=>s.kitId)).size;
+          // 已经撞号的旧存档也不能一拆全没。
+          build.rams.forEach(s=>s.kitId='k1');
+          const total=ramTotal();
+          removeSlot('ram3');
+          const remaining=ramTotal();
+          const snapshot={rams:build.rams};
+          const n=machineToParts(addMachine(null,null,snapshot));
+          build=newBuild();
+          const failed=machineToBench(addMachine(null,null,snapshot));
+          return [ids,total,remaining,state.inv[0].paid,n,failed.fail,state.inv.length,machinesInInv().length];
+        }"""), [2, 32, 16, 220, 1, 1, 3, 0])
+
+    def test_restart_keeps_only_manual_save(self):
+        self.js("""()=>{
+          hideTitle();save();localStorage.setItem(SLOT_KEY(1),localStorage.getItem(SAVE));
+          gameOver();
+        }""")
+        with self.p.expect_navigation():
+            self.js("document.getElementById('goRestart').click()")
+        self.assertTrue(self.js("!localStorage.getItem(SAVE)&&!!slotData(1)"))
+
+    def test_import_from_title(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.js("""()=>{
+          localStorage.setItem(SAVE,'{"state":{"jobs":true}}');
+          localStorage.setItem(SLOT_KEY(2),'{"state":{"jobs":{}}}');
+        }""")
+        self.p.reload()
+        self.p.locator("#bootCinema").click()
+        self.p.locator("#tLoad").click()
+        self.assertEqual(self.p.locator("[data-load-auto]").count(), 0)
+        data = self.js("({v:3,state:{...state,cash:4321},build})")
+        self.p.locator("#fileInput").set_input_files({
+            "name":"save.json", "mimeType":"application/json",
+            "buffer":json.dumps(data).encode()
+        })
+        self.p.locator("#mYes").click()
+        self.p.wait_for_function("window.__inGame && state.cash===4321")
+        self.assertTrue(self.js("titleScr.classList.contains('hide') && autoSaveData().state.cash===4321"))
+
+    def test_batch_and_bench_overnight(self):
+        self.js("""()=>{
+          hideTitle();state.day=7;state.story.flags.reopen=true;state.tut.guideOff=true;
+          const j={...state.jobs[0],id:'repair',story:false,dueDay:12};
+          state.jobs=[j,{...j,id:'batch',bulkQty:6,bulkDone:0,bulkUnitBudget:1400,
+            bulkUnitCost:1200,partBudget:8400,labor:1320,dueDay:null}];
+          state.dayTotal=2;
+          acceptJob(j.id);
+          state.diag[j.id]={dust:true,mistakes:1};
+          const md=addMachine(j.id,null,{mb:{part:B[0]}});
+          machineToBench(md);
+          acceptJob('batch');
+        }""")
+        self.assertEqual(self.js("state.activeId"), "repair")
+        self.assertEqual(self.js("slotMeta(autoSaveData()).done"), 0)
+        self.js("btnClose.onclick();daySkip.onclick()")
+        progress=self.js("state.jobs.find(j=>j.id==='batch').bulkDone")
+        self.assertIn(progress, [3,4,5])
+        self.assertEqual(self.js("state.cash"), 8000)
+        self.assertTrue(self.js("state.diag.repair.dust&&state.benches.repair.mb&&machinesInInv().length===0"))
+        self.p.reload()
+        # Isolate settlement from unrelated random same-day orders and their late fees.
+        self.js("""()=>{
+          hideTitle();
+          state.jobs=state.jobs.filter(j=>['batch','repair'].includes(j.id));
+          state.dayTotal=state.jobs.length;
+          btnClose.onclick();
+        }""")
+        self.assertEqual(self.js("autoSaveData().state.cash"), 8000)
+        self.assertIn("2,520", self.js("dayCard.innerText"))
+        self.js("daySkip.onclick()")
+        self.assertEqual(self.js("state.cash"), 10520)
+        self.assertFalse(self.js("state.jobs.some(j=>j.id==='batch')"))
+        self.assertEqual(self.js("state.done.filter(j=>j.id==='batch').length"), 1)
+
+    def test_update_does_not_interrupt_play(self):
+        build=json.loads((ROOT/"apk/version.json").read_text())["content"]
+        self.assertEqual(self.js("APP_BUILD"), build)
+        self.p.route("**/apk/version.json*", lambda route: route.fulfill(json={"content":"99999"}))
+        self.js("window.dispatchEvent(new Event('online'))")
+        self.p.get_by_text("发现新版本", exact=False).first.wait_for()
+        self.js("hideTitle()")
+        self.p.wait_for_timeout(1200)
+        self.assertEqual(self.p.url, self.url)
+        self.assertTrue(self.js("window.__inGame"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
