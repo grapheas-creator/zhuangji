@@ -100,7 +100,7 @@
       }
     }
     const ext=file.path.split('.').pop();
-    const type={js:'application/javascript',webp:'image/webp',png:'image/png',jpeg:'image/jpeg',webm:'video/webm'}[ext];
+    const type={js:'application/javascript',webp:'image/webp',png:'image/png',jpeg:'image/jpeg',webm:'video/webm',ogg:'audio/ogg'}[ext];
     urls.set(file.path,URL.createObjectURL(new Blob([bytes],{type})));
     done+=file.size;
   }

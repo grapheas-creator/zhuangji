@@ -84,7 +84,6 @@ function playChatScene(id,onDone){
       '<div class="wxTop">'+
         '<span class="wxBack">‹<i class="wxBadge">1</i></span>'+
         '<b class="wxTitle">'+sc.title+'</b>'+
-        '<span class="wxMore">⋯</span>'+
       '</div>'+
       '<div class="wxBody" id="chatBody"><div class="wxTime">'+dayLabel().full+'　'+(state.date||'')+'</div></div>'+
       '<div class="wxFoot" id="chatFoot">'+
@@ -100,8 +99,14 @@ function playChatScene(id,onDone){
     const narText=ov.querySelector('#wxNarText');
     const hint=ov.querySelector('#wxHint');
     let i=0,closed=false,typing=false,timer=0;
+    function updateHint(){
+      hint.textContent=StoryReader.enabled?'轻触暂停':i>=sc.lines.length?'轻触结束 ▸':'轻触继续 ▸';
+      hint.style.display=typing&&!StoryReader.enabled?'none':'';
+    }
+    const reader=StoryReader.attach(ov,ov.querySelector('.wxTop'),next,updateHint);
     const close=()=>{
-      if(closed)return;closed=true;clearTimeout(timer);clearTimeout(autoT);
+      if(closed)return;closed=true;clearTimeout(timer);
+      reader.close();
       try{state.story.seen=state.story.seen||{};state.story.seen['chat_'+id]=1;save();}catch(e){}
       ov.classList.remove('on');
       setTimeout(()=>{
@@ -114,34 +119,35 @@ function playChatScene(id,onDone){
     };
     const typeNar=(txt)=>{
       narBox.classList.add('show');
-      /* 旁白不放音效，只有对话气泡才响 */
+      if(reducedMotion()){
+        narText.textContent=txt;
+        updateHint();reader.wait(txt);
+        return;
+      }
       narText.textContent='';typing=true;let n=0;
+      updateHint();
       const tick=()=>{
         if(closed||!typing)return;
         n=Math.min(txt.length,n+1);
         narText.textContent=txt.slice(0,n);
-        if(n>=txt.length){typing=false;scheduleNext(txt);return;}
+        if(n>=txt.length){typing=false;updateHint();reader.wait(txt,true);return;}
         timer=setTimeout(tick,52);
       };
       tick();
     };
-    let autoT=0;
-    /* 不再自动往下走：每句话都要玩家点一下（点哪都行） */
-    const scheduleNext=(txt)=>{
-      clearTimeout(autoT);
-      try{ hint.textContent='轻触继续 ▸'; hint.style.display=''; }catch(e){}
-    };
-    const next=()=>{
+    function next(){
       if(closed)return;
-      clearTimeout(autoT);
-      if(typing){typing=false;narText.textContent=sc.lines[i-1][1];scheduleNext(sc.lines[i-1][1]);return;}
-      /* 点一次只走一句 */
+      reader.reset();
+      if(typing){
+        clearTimeout(timer);typing=false;
+        narText.textContent=sc.lines[i-1][1];
+        updateHint();reader.wait(narText.textContent);
+        return;
+      }
       if(i>=sc.lines.length){close();return;}
       const [side,txt]=sc.lines[i++];
       if(side==='nar'){
-        narBox.classList.remove('show');
         typeNar(txt);
-        hint.style.display='none';
         return;
       }
       narBox.classList.remove('show');
@@ -161,15 +167,12 @@ function playChatScene(id,onDone){
         row.appendChild(b);
       }
       body.appendChild(row);
-      try{ SFX.msgOut(); }catch(e){}
       body.scrollTop=body.scrollHeight;
-      hint.style.display='';
-      if(i>=sc.lines.length){hint.textContent='轻触结束 ▸';scheduleNext('结束');}
-      else scheduleNext(txt);
-    };
+      updateHint();reader.wait(txt);
+    }
     let lastTap=0;
     ov.addEventListener('click',e=>{
-      if(e.target&&e.target.closest&&e.target.closest('.wxBack,.wxMore')) return;
+      if(StoryReader.stop()||e.target.closest?.('.wxBack'))return;
       const now=Date.now();
       if(now-lastTap<90) return;      /* 一次点击只走一句 */
       lastTap=now;

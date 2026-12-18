@@ -96,4 +96,3 @@ window.PORTRAIT_VIDEO.wangcai_default=WCAssets.url('assets/portraits/wangcai_def
 window.PORTRAIT_VIDEO.wangcai_work=WCAssets.url('assets/portraits/wangcai_work.webm');
 window.PORTRAIT_VIDEO.wangcai_serious=WCAssets.url('assets/portraits/wangcai_serious.webm');
 window.PORTRAIT_VIDEO.mojie_smirk=window.PORTRAIT_VIDEO.mojie_default;
-window.PORTRAIT_VIDEO.wangcai_awkward=window.PORTRAIT_VIDEO.wangcai_default;

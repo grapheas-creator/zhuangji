@@ -790,9 +790,114 @@
     "sha256": "dbaaa089aabfe05706a9195bfcfca253ca126bb51a287870c8d5ace11acb9455"
   },
   {
+    "path": "assets/aftermath.webp",
+    "size": 310094,
+    "sha256": "480e5e64275449d97d7525216247cc15c91f8c352dddfdce93eb0ae8381175de"
+  },
+  {
+    "path": "assets/wangcai-call.webp",
+    "size": 150082,
+    "sha256": "12c857a371c0812b0a2c98173d859a56e281b25cc26349bf440f04c71c721fc8"
+  },
+  {
+    "path": "assets/wangcai-footage.webp",
+    "size": 143572,
+    "sha256": "070a69df7d44257c44a8f688c6d6fe3fc42ebdd9e9a06eb1ca84650c13e64674"
+  },
+  {
+    "path": "assets/cafe-counter.webp",
+    "size": 211814,
+    "sha256": "d1bbe1c53f09cf698dd433fff3d43a9de392e950b760b959a4de9e97cac698fa"
+  },
+  {
+    "path": "assets/ama-avatar.webp",
+    "size": 139664,
+    "sha256": "5065af65abab4f470127eb55fc41384f31179bbe5bb8c504aa6bddcd7ca7e0e3"
+  },
+  {
+    "path": "assets/ama-cups.webp",
+    "size": 224872,
+    "sha256": "1758106701db68f5a06442db323c44f85d554f2ce5bd8793a44347842e3c56cd"
+  },
+  {
+    "path": "assets/ama-relaxed.webp",
+    "size": 193078,
+    "sha256": "c96a51cb1d223ce52e56e482687a9aab4ddc3025883281f15e9f29e0e7e888ed"
+  },
+  {
+    "path": "assets/ama-phone.webp",
+    "size": 211140,
+    "sha256": "162dc0537dd85c954b3cc598978a6e3e2518356cb32478cf7716e0b8773f50be"
+  },
+  {
+    "path": "assets/scene-portrait.js",
+    "size": 5466,
+    "sha256": "83efffbe7484bae0e8eeebb12a03460625c7a6ed5cf6e35840d7bcc659b0b0fa"
+  },
+  {
+    "path": "assets/story-reader.js",
+    "size": 3555,
+    "sha256": "1d8c06ff70aab849a9b23c513d27db2da03806bea5eec82445432383661600e3"
+  },
+  {
+    "path": "assets/audio/title.ogg",
+    "size": 658448,
+    "sha256": "cb3a52219411f812b2e964f3436d042750feb14d5dc858054cb2009150cb90e6"
+  },
+  {
+    "path": "assets/audio/shop.ogg",
+    "size": 1506427,
+    "sha256": "f3a873bff55339bf480dff64967d2a02ae83a2c72d440bd1409bf598e430916c"
+  },
+  {
+    "path": "assets/audio/story.ogg",
+    "size": 533877,
+    "sha256": "858ce90f938c942ddea22c75443dd6ee1bf82b20a3b0640e16c1a2cd1a2e23f0"
+  },
+  {
+    "path": "assets/audio/night.ogg",
+    "size": 345513,
+    "sha256": "ba02ef4adcf34359e17492d0470be6695c36018920d4455bd3bde02929e74c7c"
+  },
+  {
+    "path": "assets/audio/report.ogg",
+    "size": 486839,
+    "sha256": "18cd18b307d46ed0bab884acce250f8be90238474afbf47ed8662cb4a1f5f728"
+  },
+  {
+    "path": "assets/audio/cafe.ogg",
+    "size": 787586,
+    "sha256": "f7ca13addcf95193ca5b8269f329eb36d2ad9f7789f08998c8b160a302697766"
+  },
+  {
+    "path": "assets/audio/cues.ogg",
+    "size": 113094,
+    "sha256": "e26249c9c16a826dcc8fa4c4c983f35beb7841c4925b82240f82ec4c0da7f2fa"
+  },
+  {
+    "path": "assets/audio/parts.js",
+    "size": 19993,
+    "sha256": "9ceb5ad3d44f70a89150bd192455172735a4f3dd6cc9d7602644a47ea1a9dcc4"
+  },
+  {
+    "path": "assets/audio/cues.js",
+    "size": 346,
+    "sha256": "3ebaea6785bfd9caf8b27387a954af74e852decc90b2a59398882643cb17017c"
+  },
+  {
+    "path": "assets/score.js",
+    "size": 3994,
+    "sha256": "f26b1e82f09093432fa74f41f19f8176f64610e16a4801954739fe4a6b140328"
+  },
+  {
+    "path": "assets/audio.js",
+    "size": 15363,
+    "sha256": "afcc694ecf7de50eb9968884c178b132e19610a28188b742a2ac130f5c8e8faa"
+  },
+  {
     "path": "assets/media-index.js",
-    "size": 10175,
-    "sha256": "1944124c00168d5f0a3ca0eb8283f18a2fdb65ccaaedda5ba8ee58d965718ccb"
+    "size": 10098,
+    "sha256": "80f93304fa6d64cd0cadb7dae35a53c395544bf766791bdf5ca6fa969c609397"
   },
   {
     "path": "assets/art-coach-full.js",
@@ -826,8 +931,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 641731,
-    "sha256": "cb278333832b5c5d98f42c6d4b226e76535728e54167b22359b479f06387a467"
+    "size": 634103,
+    "sha256": "a0c531541e72f1b0972376bb18d059da55b3c9b8046db4b7af5900bd468f273c"
   },
   {
     "path": "assets/misc-stats.js",
@@ -846,13 +951,13 @@
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 51062,
-    "sha256": "972c1c55125528c808192910e1064ec96e8dd4e56f8fb9b1a79aa54976ff1ada"
+    "size": 50970,
+    "sha256": "f20b3531d5515b9dd188a31063b1ad4f32118ddaecb93f2a3ecaf5f82bfc19bb"
   },
   {
     "path": "assets/art-sprites.js",
-    "size": 251992,
-    "sha256": "73d3de479fb277c92dac466553b5af2f508f24d01ec23551cbada623c197f3cb"
+    "size": 243933,
+    "sha256": "584d97273af6921d88ab1e1d670128e3f0cd8cfcab48ef2b98462bca7e7d201d"
   },
   {
     "path": "assets/misc-version-check.js",
@@ -871,7 +976,7 @@
   },
   {
     "path": "music-player.js",
-    "size": 24920,
-    "sha256": "7a6bff532bce313797b82e47bc222f2105f8fb6ab5f5d7855d774416a8968494"
+    "size": 14473,
+    "sha256": "adc59fa89ef6061aa0379bb9b674e615f4f342177bcf8f74467be0a21ddb5043"
   }
 ]

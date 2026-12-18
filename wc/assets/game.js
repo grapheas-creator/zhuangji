@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01437';
+const APP_BUILD='01438';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2623,6 +2623,11 @@ const SpriteVid=(function(){
 
 const SPRITES={
   '刘警官':{default:WCAssets.url('assets/officer-liu.webp')},
+  '不是阿妈':{
+    cups:WCAssets.url('assets/ama-cups.webp'),
+    phone:WCAssets.url('assets/ama-phone.webp'),
+    default:WCAssets.url('assets/ama-relaxed.webp')
+  },
   mojie:{
     default:__IMG9,
     smirk:__IMG10,
@@ -2635,12 +2640,15 @@ const SPRITES={
     default:__IMG15,
     serious:__IMG16,
     awkward:__IMG17,
+    call:WCAssets.url('assets/wangcai-call.webp'),
+    footage:WCAssets.url('assets/wangcai-footage.webp'),
     work:__IMG18
   }
 };
 /* 每段剧情里墨桀穿什么、什么表情 */
 /* 第2天「二手1060」剧情的插图：闲鱼商品页 / 与卖家聊天 */
-const PLOT_ARTS={list:__IMG19,chat:__IMG20};
+const PLOT_ARTS={list:__IMG19,chat:__IMG20,gramo:WCAssets.url('assets/gramo.webp'),
+  tea:WCAssets.url('assets/cafe-counter.webp')};
 const PLOT_SPRITE={mojie2:'smirk',mojie6:'default',mojie9:'work',mojie12:'default',
   mojie15:'serious',mojie17:'serious',mojie21:'skirt',mojie24:'smirk',mojie27:'dress',mojie30:'dress'};
 /* 旺财（玩家）在每段剧情里的状态 */
@@ -2649,6 +2657,7 @@ const PLOT_SPRITE_WC={mojie2:'awkward',mojie6:'default',mojie9:'work',mojie12:'d
 /* 竖版剧情背景（手机）：同一家店，无人版，9:16 */
 const PLOT_CG_PORTRAIT=__IMG21;
 const CHAR_AVATAR={'我':__IMG22,
+  '不是阿妈':WCAssets.url('assets/ama-avatar.webp'),
   '墨桀':__IMG23};
 const CHAR_COL={'我':'#be3873','墨桀':'#4fc4a8','韩经理':'#8a7dff','陈默':'#5b8cff','周芹':'#db639c'};
 /* 剧情里主角也叫旺财，头像/颜色跟「我」共用 */
@@ -2671,6 +2680,7 @@ const PLOT_EVENTS={
   /* 零元购 & 刘警官看现场：这两场也走开场那种整屏剧情，不再用游戏底图上的弹窗 */
   robberyCase:{id:'robberyCase',who:'我',role:'店老板',av:'我',col:'#ffc5db',
     art:WCAssets.url('assets/robbery.webp'),
+    effects:{2:['shutter',360]},
     lines:[
       '开张第一晚。我拉下卷帘门，拧了两圈钥匙。',
       '凌晨两点十七分，店里的监控拍到了人影。',
@@ -2679,8 +2689,16 @@ const PLOT_EVENTS={
     ],
     tip:'开业当晚，店里失窃。'},
   policeCaseVisit:{id:'policeCaseVisit',who:'刘警官',role:'民警 · 街坊',av:'刘',col:'#6b8cff',
+    art:WCAssets.url('assets/shop_robbed.webp'),
+    effects:{3:['knock',480]},
+    // 逐句取景，倒看也能还原同一帧。空 actor 表示只留背景，不沿用前一句的角色。
+    shots:{
+      0:{art:WCAssets.url('assets/aftermath.webp'),actor:''},
+      1:{actor:'我',pose:'call'},2:{pose:'call'},3:{actor:''},
+      5:{pose:'footage'},8:{pose:'footage'},9:{actor:''}
+    },
     lines:[
-      '第二天一早，我站在店门口，手里还捏着没用上的钥匙。',
+      '第二天一早，我在门槛上坐了好久。手里还攥着那串没用上的钥匙。',
       '我拨了 110。接线员问丢了什么，我看了一圈空货架。',
       '我：……我给您报还剩什么吧。',
       '没过多久，卷帘门响了两声。这回是有人在敲门。',
@@ -2706,7 +2724,7 @@ const PLOT_EVENTS={
     tip:'刘警官想给家里修电脑，也问了所里三台办公机的报价。'},
   mojie2:{id:'mojie2',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
     lines:[
-      '趁着修门，我把爸的旧电脑搬进了店。机箱上还贴着他写的「按这里开机」。',
+      '爸那台旧电脑的电源键旁边，也贴了张纸条。「按这里开机。」',
       '接单、记账倒是挺快。一进游戏，我跑了两步，画面还在原地。',
       '闲鱼上有张 GTX 1060。卖家开价六百二。',
       '照片里连风扇叶都擦得干干净净。我点了「我要买」。',
@@ -2859,7 +2877,7 @@ const Scene={
   resume(){
     if(this.busy())return;
     // 被抢到重开张的长剧情自己管理幕布，场景之间不能露出店铺。
-    if(!_storyChain)storyCurtain(false);
+    if(!_storyChain){StoryReader.stop();storyCurtain(false);}
     if(document.body.classList.contains('scene-mode'))this.chrome(true);
   }
 };
@@ -2892,14 +2910,14 @@ function storyCurtain(on){
 /* 临时整屏剧情：破案/重开张/猫咖这些场次也用开场那种剧情，
    临时拼一个 PLOT_EVENTS 条目，播完就删；忙时重试，别丢场。 */
 let _tmpPlotSeq=0;
-function playTempPlot(lines,onDone,tries){
+function playTempPlot(lines,onDone,options={},tries=0){
   try{
     if(typeof playPlotEvent!=='function')return false;
     const key='__tmpStory_'+(_tmpPlotSeq++);
-    PLOT_EVENTS[key]={id:key,who:'',role:'',av:'',col:'#ffc5db',lines:(lines||[]).slice(),tip:''};
+    PLOT_EVENTS[key]={id:key,lines:lines.slice(),...options};
     if(!playPlotEvent(key,function(){try{delete PLOT_EVENTS[key];}catch(e){} if(typeof onDone==='function')onDone();})){
       try{delete PLOT_EVENTS[key];}catch(e){}
-      if((tries||0)<20)setTimeout(function(){playTempPlot(lines,onDone,(tries||0)+1);},900);
+      if(tries<20)setTimeout(()=>playTempPlot(lines,onDone,options,tries+1),900);
       return false;
     }
     return true;
@@ -2918,15 +2936,19 @@ function playPlotEvent(evId,onDone,ending=[]){
     if(_f.robbery&&!_f.reopen)baseArt=WCAssets.url('assets/shop_robbed.webp');
   }catch(e){}
   if(ev.art)baseArt=ev.art;
-  const artSeq=ev.artAt||null;
+  const valueAt=(seq,i)=>{
+    let key='';
+    for(const [start,value] of seq||[])if(i>=start)key=value;
+    return key;
+  };
   const artFor=i=>{
-    if(!artSeq)return baseArt;
-    let key='cg';
-    for(const it of artSeq){if(i>=it[0])key=it[1];}
-    return key==='cg'?baseArt:(PLOT_ARTS[key]||baseArt);
+    if(ev.shots?.[i]?.art)return ev.shots[i].art;
+    return PLOT_ARTS[valueAt(ev.artAt,i)]||baseArt;
   };
   const ov=document.createElement('div');
   ov.className='plotCg';ov.id='plotEvent';
+  ov.dataset.scene=evId;
+  ov.dataset.closed=String(!!state?.story?.flags?.robbery&&!state.story.flags.reopen);
   ov.innerHTML=`<div class="scene-stage">
     <img class="scene-art" id="galCg" alt="">
     <div class="scene-light"></div>
@@ -2958,9 +2980,17 @@ function playPlotEvent(evId,onDone,ending=[]){
   try{ if(!_storyChain)storyCurtain(true); }catch(e){}
   requestAnimationFrame(()=>ov.classList.add('on'));
   let closed=false,idx=0,typing=false,full='',timer=0;
+  let soundTimer=0,sound='',furthest=-1;
+  function stopLineSound(){
+    clearTimeout(soundTimer);
+    if(sound)SFX.stop(sound);
+    sound='';
+  }
   const avEl=ov.querySelector('#galAv'),whoEl=ov.querySelector('#galWho'),
         textEl=ov.querySelector('#galText'),hint=ov.querySelector('#galHint');
   const close=()=>{if(closed)return;closed=true;clearTimeout(timer);
+    reader.close();
+    stopLineSound();
     if(vidPlayer){try{vidPlayer.destroy();}catch(e){}vidPlayer=null;}
     ov.style.opacity='0';
     setTimeout(()=>{
@@ -2979,19 +3009,41 @@ function playPlotEvent(evId,onDone,ending=[]){
   try{if(!reducedMotion()&&window.Live2Dish&&spriteEl){Live2Dish.attach(spriteEl);spriteEl.classList.add('l2d-on');}}catch(e){}
   const vidEl=ov.querySelector('#galVid');
   let vidPlayer=null,vidKey='';
-  const showSprite=who=>{
-    let src=null,key='',actor='';
+  const portraitFor=(who,poseOverride)=>{
+    let src=null,key='',actor='',pose='';
     if(who==='墨桀'){
       const pose=PLOT_SPRITE[evId]||'default';
       actor='mojie';key='mojie_'+pose;src=SPRITES.mojie[pose];
     }else if(who==='我'||who==='旺财'){
-      const pose=PLOT_SPRITE_WC[evId]||'default';
+      const f=state?.story?.flags;
+      pose=poseOverride||PLOT_SPRITE_WC[evId]||(f?.robbery&&!f.reopen?'serious':'default');
       actor='wangcai';key='wangcai_'+pose;src=SPRITES.wangcai[pose];
+    }else if(who==='不是阿妈'){
+      actor='ama';pose=poseOverride||'default';src=SPRITES[who][pose];
     }else if(who==='陈默'||who==='周芹'||who==='刘警官'){
       actor=who==='陈默'?'chenmo':who==='周芹'?'zhouqin':'officer';
       src=SPRITES[who]?.default;
     }
-    scene.dataset.actor=src?actor:'';
+    return {actor,pose,src,key};
+  };
+  if(ev.shots){
+    // 按这一场实际出镜的角色和镜头预解码，不阻塞第一句。
+    const next=new Set([baseArt]);
+    for(const [n,shot] of Object.entries(ev.shots)){
+      const who=shot.actor??parse(lines[n]).who;
+      next.add(artFor(+n));
+      next.add(portraitFor(who,shot.pose).src);
+      next.add(CHAR_AVATAR[who]);
+    }
+    for(const src of next)if(src){const im=new Image();im.src=src;im.decode?.().catch(()=>{});}
+  }
+  const showSprite=(who,poseOverride)=>{
+    const {actor,pose,src,key}=portraitFor(who,poseOverride);
+    if(scene.dataset.actor!==actor||scene.dataset.pose!==pose){
+      scene.dataset.actor=src?actor:'';
+      scene.dataset.pose=pose;
+      window.WCScenePortrait?.(spriteEl,actor,pose);
+    }
     scene.classList.toggle('portrait',!!src);
     const uri=key&&window.PORTRAIT_VIDEO?.[key];
     if(uri&&!reducedMotion()){
@@ -3011,16 +3063,18 @@ function playPlotEvent(evId,onDone,ending=[]){
     spriteEl.style.display=src?'':'none';
     spriteEl.classList.toggle('show',!!src);
   };
-  function setSpeaker(who,speaker){
+  function setSpeaker(who,speaker,pose){
     // 旁白沿用前一个出场角色，专用的整屏插画保留原来的取景。
-    showSprite(who);
+    showSprite(who,pose);
     box.classList.toggle('is-nar',!speaker);
     const label=speaker==='我'?'旺财':speaker||'';
-    if(whoEl.textContent===label)return;
+    if(whoEl.textContent===label&&avEl.dataset.pose===scene.dataset.pose)return;
+    avEl.dataset.pose=scene.dataset.pose;
+    avEl.classList.toggle('is-ama',label==='不是阿妈');
     whoEl.textContent=label;
     avEl.textContent='';
     if(!speaker)return;
-    const av=CHAR_AVATAR[speaker];
+    const av=pose&&label==='旺财'?SPRITES.wangcai[pose]:CHAR_AVATAR[speaker];
     if(av){
       const im=new Image();
       im.src=av;im.alt='';
@@ -3029,7 +3083,14 @@ function playPlotEvent(evId,onDone,ending=[]){
   }
   const moreBelow=()=>textEl.scrollHeight-textEl.scrollTop-textEl.clientHeight>3;
   function updateHint(){
-    hint.textContent=typing?'轻触显示全文':moreBelow()?'轻触翻页':idx>=lines.length?'轻触结束':'轻触继续';
+    hint.textContent=StoryReader.enabled?'轻触暂停':typing?'轻触显示全文':moreBelow()?'轻触翻页':idx>=lines.length?'轻触结束':'轻触继续';
+  }
+  const reader=StoryReader.attach(ov,ov,advance,updateHint);
+  function lineReady(wasTyped){
+    updateHint();
+    // 超长对白按可见页依次读完，一次只前进一页。
+    const pages=Math.max(1,Math.ceil(textEl.scrollHeight/Math.max(1,textEl.clientHeight)));
+    reader.wait(full,wasTyped,pages);
   }
   /* 较短的双行对白优先在句号或分句处换行。打字过程中只排一次，避免文字来回跳。 */
   function wrapDialogue(raw){
@@ -3049,14 +3110,24 @@ function playPlotEvent(evId,onDone,ending=[]){
   function displayLine(number,instant=false){
     clearTimeout(timer);
     if(closed||number<0||number>=lines.length)return;
+    reader.reset();
+    stopLineSound();
     idx=number+1;
     const line=parse(lines[number]);
     const art=artFor(number);
     if(cg.getAttribute('src')!==art)cg.src=art;
-    scene.classList.toggle('is-insert',!!artSeq&&art!==baseArt);
+    const gramophone=art===PLOT_ARTS.gramo;
+    scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list);
+    scene.classList.toggle('is-tea',art===PLOT_ARTS.tea);
+    scene.classList.toggle('is-gramo',gramophone);
+    if(ev.musicAt){
+      ov.dataset.music=valueAt(ev.musicAt,number);
+      WCAudio.checkScene();
+    }
     let actor=line.who;
     for(let n=number-1;n>=0&&!actor&&artFor(n)===art;n--)actor=parse(lines[n]).who;
-    setSpeaker(actor,line.who);
+    const shot=ev.shots?.[number];
+    setSpeaker(shot?.actor??actor,line.who,shot?.pose);
     prev.disabled=number===0;
     full=wrapDialogue(line.txt);
     textEl.textContent='';
@@ -3073,36 +3144,49 @@ function playPlotEvent(evId,onDone,ending=[]){
       }
       textEl.textContent=full.slice(0,shown);
       if(shown>=full.length){
+        const wasTyped=typing;
         typing=false;
-        updateHint();
+        lineReady(wasTyped);
         return;
       }
       timer=setTimeout(tick,Math.max(1,next-now));
     };
     tick();
     updateHint();
-    try{SFX.pop();}catch(e){}
+    // 声音跟随镜头里的动作。快进、回看和离开页面时不补播。
+    const cue=ev.effects?.[number];
+    if(cue&&!instant&&number>furthest){
+      const [name,wait]=cue;
+      soundTimer=setTimeout(()=>{
+        if(closed||!ov.isConnected||idx!==number+1||document.hidden)return;
+        sound=name;SFX[name]();
+      },wait);
+    }
+    furthest=Math.max(furthest,number);
   }
   prev.onclick=e=>{
     e.stopPropagation();
+    StoryReader.stop();
     if(idx>1)displayLine(idx-2,true);
   };
   textEl.onscroll=updateHint;
-  ov.onclick=()=>{
+  function advance(){
     if(closed)return;
     if(typing){
       clearTimeout(timer);
       typing=false;textEl.textContent=full;
+      lineReady(false);
     }else if(moreBelow()){
       const h=parseFloat(getComputedStyle(textEl).lineHeight);
       textEl.scrollTop+=Math.max(1,Math.floor((textEl.clientHeight+1)/h))*h;
+      lineReady(false);
     }else if(idx>=lines.length){
       close();
     }else{
       displayLine(idx);
     }
-    updateHint();
-  };
+  }
+  ov.onclick=()=>{if(!StoryReader.stop())advance();};
   displayLine(0);
   return true;
 }
@@ -3165,7 +3249,6 @@ function repayDebt(){
   modal('还钱给墨桀','现在还给墨桀 <b>¥8,000</b> 吗？<br>现金 '+money(state.cash)+' → '+money(state.cash-DEBT_AMOUNT),()=>{
     if(owner!==state||!settleDebt())return;
     save();renderAll();
-    try{SFX.coin();}catch(e){}
   });
 }
 function debtDue(){
@@ -3816,124 +3899,9 @@ function makeJobs(dateStr,day){
 }
 
 
-/* ================= 音效与 BGM（WebAudio 合成，无外部音频文件） =================
-   不用第三方音频素材：全部现场合成，避免版权/授权问题，也不增加文件体积。
-   手机浏览器要求用户先触摸一次才能出声，所以 AudioContext 在第一次点击时创建。 */
-const AE={ctx:null,master:null,musicGain:null,sfxGain:null,muted:false,musicTimer:0,nextT:0,step:0};
-function aeMutedLoad(){try{return localStorage.getItem('pcbs_audio_muted')==='1';}catch(e){return false;}}
-function aeMutedSave(){try{localStorage.setItem('pcbs_audio_muted',AE.muted?'1':'0');}catch(e){}}
-function aeInit(){
-  if(AE.ctx)return;
-  const C=window.AudioContext||window.webkitAudioContext;
-  if(!C)return;
-  AE.ctx=new C();
-  AE.master=AE.ctx.createGain();AE.master.gain.value=0.55;AE.master.connect(AE.ctx.destination);
-  AE.sfxGain=AE.ctx.createGain();AE.sfxGain.gain.value=0.7;AE.sfxGain.connect(AE.master);
-  AE.musicGain=AE.ctx.createGain();AE.musicGain.gain.value=0.9;AE.musicGain.connect(AE.master);
-  AE.muted=aeMutedLoad();
-  const b=document.getElementById('btnMute');if(b)b.textContent=AE.muted?'🔇':'🔊';
-  /* 关键：初始化完成后立刻套用设置里保存的音量，
-     否则滑块位置是保存值、实际增益永远是默认值——「设置没用」就是这个原因。 */
-  try{if(typeof volApply==='function')volApply();}catch(e){}
-  if(!AE.muted)aeMusicStart();
-}
-function aeResume(){if(!AE.ctx){aeInit();}if(AE.ctx&&AE.ctx.state==='suspended')AE.ctx.resume();}
-function aeTone(freq,dur,type,vol,slide,when){
-  const ctx=AE.ctx;if(!ctx)return;
-  const t=(when||ctx.currentTime);
-  const o=ctx.createOscillator(),g=ctx.createGain();
-  o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t+dur);
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(vol||0.25,t+0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(AE.sfxGain);o.start(t);o.stop(t+dur+0.02);
-}
-function aeNoise(dur,vol,hp,when,bus){
-  const ctx=AE.ctx;if(!ctx)return;
-  const t=(when||ctx.currentTime);
-  const len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
-  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-  const src=ctx.createBufferSource();src.buffer=buf;
-  const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=hp||600;
-  const g=ctx.createGain();g.gain.value=vol||0.12;
-  src.connect(f);f.connect(g);g.connect(bus||AE.sfxGain);src.start(t);
-}
-const SFX={
-  click(){aeResume();aeTone(760,0.05,'square',0.10,520);},
-  coin(){aeResume();const t=AE.ctx?AE.ctx.currentTime:0;aeTone(988,0.09,'triangle',0.22,988);aeTone(1319,0.14,'triangle',0.20,1319,t+0.07);},
-  success(){aeResume();const t=AE.ctx?AE.ctx.currentTime:0;[523,659,784,1047].forEach((f,i)=>aeTone(f,0.22,'triangle',0.18,f,t+i*0.09));},
-  fail(){aeResume();const t=AE.ctx?AE.ctx.currentTime:0;aeTone(220,0.22,'sawtooth',0.16,150,t);aeTone(180,0.26,'sawtooth',0.14,120,t+0.12);},
-  whoosh(){aeResume();aeNoise(0.35,0.10,500);},
-  pop(){aeResume();aeTone(420,0.08,'sine',0.16,620);},
-  /* 微信消息音：短促上扬的「咻」，只在微信剧情里用。
-     连着来消息时加 150ms 最小间隔，避免「咻咻」叠成一片。 */
-  msgOut(){
-    aeResume();const t=AE.ctx?AE.ctx.currentTime:0;
-    /* 更明显：主音 + 高八度泛音，音量抬高、拖长到 110ms */
-    aeTone(740,0.11,'triangle',0.42,1040,t);
-    aeTone(1480,0.07,'sine',0.16,1480,t+0.01);
-  },
-  /* 跑分：一段上扫 + 滴答，跑完来一个上扬和弦 */
-  bench(){
-    aeResume();const ctx=AE.ctx;if(!ctx)return;const t=ctx.currentTime;
-    const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type='sawtooth';o.frequency.setValueAtTime(150,t);
-    o.frequency.exponentialRampToValueAtTime(760,t+1.15);
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.linearRampToValueAtTime(0.05,t+0.12);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+1.22);
-    o.connect(g);g.connect(AE.sfxGain);o.start(t);o.stop(t+1.26);
-    for(let i=0;i<6;i++)aeTone(1150+i*90,0.045,'square',0.04,0,t+0.08+i*0.18);
-  },
-  benchDone(){aeResume();const t=AE.ctx?AE.ctx.currentTime:0;[880,1174,1568].forEach((f,i)=>aeTone(f,0.26,'triangle',0.17,f,t+i*0.08));}
-};
-/* BGM：Am7 - F - C - G 的循环，低音量垫底 */
-const AE_CHORDS=[[220.0,261.6,329.6,392.0],[174.6,220.0,261.6,349.2],[261.6,329.6,392.0,523.3],[196.0,246.9,293.7,392.0]];
-function aeMusicStep(step,when){
-  const ctx=AE.ctx;if(!ctx)return;
-  /* 音量为 0 时干脆不产生任何音符（包括打点噪声），才算真的关掉 */
-  try{if(!AE.musicGain||AE.musicGain.gain.value<=0.001)return;}catch(e){}
-  const bar=Math.floor(step/8)%4,ch=AE_CHORDS[bar];
-  const beat=step%8;
-  const mk=(freq,dur,type,vol)=>{
-    const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type=type;o.frequency.value=freq;
-    g.gain.setValueAtTime(0.0001,when);
-    g.gain.exponentialRampToValueAtTime(vol,when+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
-    o.connect(g);g.connect(AE.musicGain);o.start(when);o.stop(when+dur+0.03);
-  };
-  /* 音量基准整体 ×2.2（响度靠音符本身，不靠总线增益堆，避免整条链路削波） */
-  const MV=2.2;
-  /* 贝斯 */
-  if(beat===0||beat===4)mk(ch[0]/2,0.55,'sine',0.20*MV);
-  /* 和弦垫 */
-  if(beat===0)ch.forEach(f=>mk(f,1.6,'triangle',0.045*MV*1.6));
-  /* 琶音 */
-  const arpNote=ch[(beat+Math.floor(step/8))%4]*2;
-  mk(arpNote,0.22,'triangle',0.045*MV*1.5);
-  /* 轻打点 */
-  if(beat===2||beat===6)aeNoise(0.05,0.03,2000,when,AE.musicGain);
-}
-function aeMusicStart(){
-  if(!AE.ctx||AE.muted||AE.musicTimer)return;
-  AE.nextT=AE.ctx.currentTime+0.1;
-  AE.musicTimer=setInterval(()=>{
-    if(!AE.ctx||AE.muted)return;
-    const stepDur=60/84/2; /* 84 BPM，八分音符 */
-    while(AE.nextT<AE.ctx.currentTime+0.4){
-      aeMusicStep(AE.step,AE.nextT);
-      AE.nextT+=stepDur;AE.step++;
-    }
-  },120);
-}
-function aeMusicStop(){if(AE.musicTimer){clearInterval(AE.musicTimer);AE.musicTimer=0;}}
-function aeToggleMute(){
-  AE.muted=!AE.muted;aeMutedSave();
-  const b=document.getElementById('btnMute');if(b)b.textContent=AE.muted?'🔇':'🔊';
-  if(AE.muted)aeMusicStop();else{aeResume();aeMusicStart();}
-}
+/* 播放和音量由 audio.js 统一管理。游戏只负责触发已完成的动作。 */
+const SFX=WCAudio.fx;
+const VOL=WCAudio.levels;
 /* ================= 状态 ================= */
 const SAVE='pcbs2_biz_v17';
 const SLOT_KEY=i=>'pcbs2_biz_slot'+i;
@@ -4205,6 +4173,7 @@ function giftStarterStock(){
   }
   function launch(step){
     clearTimeout(nextTimer);
+    if(step==='choice'||step==='offer'||step==='closing')StoryReader.stop();
     const owner=state;
     const valid=()=>state===owner&&g().arcStep===step;
     const next=fn=>()=>{if(valid())fn();};
@@ -4282,7 +4251,7 @@ function giftStarterStock(){
 
     const OPTIONS=[
       ['wangcai','「单子还在，东西找齐了我就接着干。」','旺财 · 超简单',
-        '全部找回，每月水电 1,000 元。','你那一摞进货单呢？别告诉我也让人拿走了。'],
+        '全部找回，每月水电 1,000 元。','那你倒是把杯子挪挪。再泡一会儿，单子上的字都没了。'],
       ['mojie','「能找回来几件算几件，先把门修好。」','墨桀 · 简单',
         '找回约三成，每月水电 1,000 元。','修卷帘门的电话发你了。提我名字，别让他多收上门费。'],
       ['mogu','「我先开门接点维修的活儿，赚点房租。」','某菇 · 中等',
@@ -4294,6 +4263,7 @@ function giftStarterStock(){
     function chooseDifficulty(next){
       const old=document.getElementById('diffPick'); if(old) old.remove();
       const ov=document.createElement('div'); ov.id='diffPick';
+      ov.style.setProperty('--counter','url("'+PLOT_ARTS.tea+'")');
       ov.innerHTML='<div class="dp-box"><div class="dp-hd">接下来怎么打算？</div>'
         + OPTIONS.map(function(x){
             return '<button class="dp-item" data-d="'+x[0]+'">'
@@ -4360,17 +4330,23 @@ function giftStarterStock(){
       caseLines.push('刘警官：'+(policeLines[diff]||policeLines.mogu));
       caseLines.push('刘警官：这是我的电话。回头清点的时候再想起什么，就打给我。');
       caseLines.push('柜台玻璃底下原来只压着一张价目表。我挪了挪，给那张名片腾了块地方。');
-      playTempPlot(caseLines,after);
+      playTempPlot(caseLines,after,{musicAt:[[0,'cafe'],[1,'report']],shots:{1:{actor:''}}});
     }
   function showCase(after){
     playTempPlot([
       '报案两天了，卷帘门还歪着。隔壁猫咖的老板弯腰钻了进来。',
-      '不是阿妈：接一下，洒我一手。',
-      '我接过两杯奶茶。进货单上多了两个水印。',
-      '不是阿妈：这两天你就坐这儿看表？',
-      '我：在算下个月还能进多少货。',
-      '不是阿妈：嗯。那你接下来打算怎么办？'
-    ],after);
+      '不是阿妈：快，接一下。手都冻麻了。',
+      '我把两杯奶茶往桌上一放。进货单上多了两个水印。',
+      '不是阿妈：昨儿我路过，你就在看这张单子。',
+      '我：我在算，下个月还进得起多少货。',
+      '不是阿妈：那……店还开吗？'
+    ],after,{
+      musicAt:[[0,'cafe']],artAt:[[2,'tea'],[3,'cg']],effects:{2:['tea',350]},
+      shots:{
+        0:{actor:'不是阿妈',pose:'cups'},1:{pose:'cups'},
+        2:{actor:''},3:{pose:'default'}
+      }
+    });
   }
 
   /* ---- B站：用那台旧电脑拍装机视频，涨粉 → 单量变多 ---- */
@@ -4464,7 +4440,20 @@ function giftStarterStock(){
                '我又在下面补了一行。每月房租一万五，水电一千，税两千。']
     };
     const lines=['店关了半个月。新卷帘门装好的那天，我试着拉了三回。','第三回拉上去，我就让它敞着了。'].concat(TEXT[diff]||TEXT.mogu);
-    playTempPlot(lines,after);
+    const owner=state;
+    const giftAt=lines.length;
+    if(!window.__GRAMO.G().intro)lines.push(
+      '修门那几天，爸寄了两个箱子来。大的装着他的旧电脑，小的倒裹了三层泡沫。',
+      '是台留声机。我把铜喇叭安上，才发现唱针底下压了张纸条。',
+      '「店里就你一个人，嫌静了就放点歌。」',
+      '我把箱子翻了个底朝天，才看到纸条背面还有一行。',
+      '「碟自己买。爸」'
+    );
+    playTempPlot(lines,()=>{
+      if(state!==owner)return;
+      window.__GRAMO.receiveGift();
+      after();
+    },{artAt:[[giftAt+1,'gramo']]});
   };
 
   A.ownGpuStory=function(after){
@@ -4870,6 +4859,7 @@ let _saveMode='game';
 function autoSaveData(){return readSave(SAVE);}
 function slotData(i){return readSave(SLOT_KEY(i));}
 function restoreSave(d){
+  StoryReader.stop();
   const prevState=state,prevBuild=build;
   restoringSave=true;
   try{
@@ -5634,9 +5624,9 @@ function renderBenchDOM(){
         toast((toShop?'商店':'仓库')+' · '+(CNAME[cat]||cat));
         return;
       }
-      if(e.target.classList.contains('rm')){e.stopPropagation();removeSlot(s.dataset.k);save();renderAll();return;}
+      if(e.target.classList.contains('rm')){e.stopPropagation();removeSlot(s.dataset.k,true);save();renderAll();return;}
       const k=s.dataset.k;
-      if(slotHas(k)){removeSlot(k);save();renderAll();return;}
+      if(slotHas(k)){removeSlot(k,true);save();renderAll();return;}
       if(!state.activeId){toast('先接受一个工单');return;}
       if(s.classList.contains('locked')){toast('先把前置部件装上（主板→CPU→内存→散热→显卡→电源→机箱）');return;}
       if(s.classList.contains('dis')){toast('这块主板/机箱没有这个位置');return;}
@@ -5668,7 +5658,7 @@ function slotHas(k){
   return !!build[k];
 }
 function backToInventory(cat,st){ if(!st)return; addInv({cat,part:st.part,paid:st.paid,shop:st.shop,owner:st.owner||null}); }
-function removeSlot(k){
+function removeSlot(k,manual=false){
   if(k.startsWith('ram')){const i=+k.slice(3),s=build.rams[i];if(!s)return;
     if(s.kitId){
       const {start,end}=ramKits(build.rams).find(k=>k.start<=i&&i<k.end);
@@ -5680,6 +5670,7 @@ function removeSlot(k){
   if(k.startsWith('m2')){const i=+k.slice(2),s=build.m2[i];backToInventory('disk',s);build.m2[i]=null;return;}
   if(k.startsWith('sata')){const i=+k.slice(4),s=build.sata[i];backToInventory('disk',s);build.sata[i]=null;return;}
   const cur=build[k];
+  if(manual&&cur&&(k==='gpu1'||k==='gpu2'))SFX.remove();
   if(cur)backToInventory(catOf.get(cur.part)||slotCat(k),cur);
   build[k]=null;
 }
@@ -6235,7 +6226,8 @@ function tutSmoothCenter(el,key){
   const want=Math.round(Math.max(0,Math.min(root.scrollHeight-root.clientHeight,cur+(r.top+r.bottom-top-bottom)/2)));
   const dist=want-cur;
   if(Math.abs(dist)<2)return;
-  if(reducedMotion()||target.bottom<0||target.top>viewport){
+  // 矮屏首次显示时，按钮若被引导卡或固定栏挡住，就在同一帧定位完毕。
+  if(reducedMotion()||target.top<top||target.bottom>bottom){
     root.scrollTop=want;
     return;
   }
@@ -6366,8 +6358,8 @@ document.addEventListener('click',function(e){
     const t=e.target;
     if(!t||!t.closest)return;
     /* 剧情/微信/接单卡/引导/弹窗/设置 都属于「引导允许的界面」 */
-    if(t.closest('#coach,#tutGal,#tutPortrait,#mask,#setSheet,#dbgPanel,#dbgFinishTut,.tutActs,'+
-                 '#plotEvent,#chatPop,#storyPop,#dayOverlay,#introCard'))return;
+    if(t.closest('#coach,#tutGal,#tutPortrait,#mask,#setSheet,#btnMute,#btnSet,#dbgPanel,#dbgFinishTut,.tutActs,'+
+                 '#plotEvent,#chatPop,#storyPop,#dayOverlay'))return;
     const tgt=(typeof tutTargetEl==='function')?tutTargetEl():null;
     if(tgt&&(tgt===t||tgt.contains(t)))return;
     /* 允许滚动容器本身，避免整页卡死 */
@@ -6406,7 +6398,6 @@ function coachStep(){
 }
 
 /* ---------- 旺财讲解员：立绘 + 语音 ---------- */
-let _coachSpeakOn=true;
 let _tutVid=null,_tutPose='';
 /* 教程里的旺财姿态：买件/装件用工作装，检查/交付用认真脸，其余默认。 */
 function tutPoseForStep(step){
@@ -6452,7 +6443,7 @@ function tutFixedDock(){
   document.body.style.setProperty('--guide-reserve',Math.ceil(g.offsetHeight+gap)+'px');
 }
 function tutGalShow(step){
-  if(Scene.busy()||document.querySelector('.mask.on,.ho-overlay,#startLoad,#chatPop,#plotEvent,#storyPop,#dayOpen,#introCard,#diffPick,#storyCurtain.on'))return false;
+  if(Scene.busy()||document.querySelector('.mask.on,.ho-overlay,#startLoad,#chatPop,#plotEvent,#storyPop,#dayOpen,#diffPick,#storyCurtain.on'))return false;
   const g=document.getElementById('tutGal');
   const index=TUT_SCRIPT.findIndex(s=>s.k===step.k)+1;
   document.getElementById('guideTitle').textContent='旺财 · '+step.title;
@@ -6475,48 +6466,20 @@ function tutGalHide(){
   document.body.style.removeProperty('--guide-reserve');
   if(_tutVid)_tutVid.pause();
 }
-let _coachAudio=null,_coachAudioKey='';
 function coachSay(key,text){
-  try{
-    if(!_coachSpeakOn)return;
-    /* 弹窗、场景、加载页开着的时候不要念：玩家还在看说明/剧情，
-       引导的语音先出来会显得莫名其妙。 */
-    const blocked=function(){
-      try{
-        const m=document.getElementById('mask');
-        return !!((m&&m.classList.contains('on'))||
-          document.getElementById('startLoad')||document.getElementById('chatPop')||
-          document.getElementById('plotEvent')||document.getElementById('storyPop'));
-      }catch(e){return false;}
-    };
-    if(blocked())return;
-    const norm=String(key||'').split('@')[0];
-    if(coachSay._lastKey===norm&&Date.now()-(coachSay._lastAt||0)<2500)return;
-    const uri=window.COACH_VOICE&&window.COACH_VOICE[norm];
-    if(uri){
-      if(_coachAudioKey!==norm){if(_coachAudio)_coachAudio.pause();_coachAudio=new Audio(uri);try{_coachAudio.volume=Math.min(1,(typeof VOL!=='undefined'?VOL.voice:1));}catch(e){};_coachAudioKey=norm;}
-      coachSay._lastKey=norm;coachSay._lastAt=Date.now();
-      try{_coachAudio.currentTime=0;const pr=_coachAudio.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
-      return;
-    }
-    if(!window.speechSynthesis||!text)return;
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,''));
-    u.lang='zh-CN';u.rate=1.05;u.pitch=1.15;
-    const vs=speechSynthesis.getVoices()||[];const zh=vs.find(v=>/zh|Chinese/i.test(v.lang+v.name));if(zh)u.voice=zh;
-    speechSynthesis.speak(u);
-  }catch(e){}
+  if(!WCAudio.coachOn||WCAudio.muted||!VOL.voice||
+     document.querySelector('#mask.on,#startLoad,#chatPop,#plotEvent,#storyPop,#setSheet,#hoOverlay,#dayOverlay'))return;
+  const norm=String(key||'').split('@')[0];
+  if(coachSay._lastKey===norm&&Date.now()-(coachSay._lastAt||0)<2500)return;
+  if(WCAudio.say(norm,text)){
+    coachSay._lastKey=norm;
+    coachSay._lastAt=Date.now();
+  }
 }
 function coachVoiceToggle(){
-  _coachSpeakOn=!_coachSpeakOn;
-  const b=document.getElementById('tutVoice');
-  b.setAttribute('aria-pressed',String(_coachSpeakOn));
-  b.querySelector('span').textContent=_coachSpeakOn?'语音':'静音';
-  if(!_coachSpeakOn){
-    if(window.speechSynthesis)speechSynthesis.cancel();
-    if(_coachAudio)_coachAudio.pause();
-    return;
-  }
+  if(WCAudio.muted||!VOL.voice){openSettings(true);return;}
+  WCAudio.toggleCoach();
+  if(!WCAudio.coachOn)return;
   const step=coachStep();
   coachSay._lastKey='';
   if(step)coachSay(step.k,step.title+'。'+step.text);
@@ -6527,7 +6490,7 @@ function coachHide(){
   tutStopScroll();
   tutGalHide();
   clearTimeout(coachSay._stepT);
-  if(_coachAudio)_coachAudio.pause();
+  WCAudio.stopVoice();
   document.getElementById('coach').classList.remove('on');
   document.body.classList.remove('coachOn');
   coachGlow(null);
@@ -6551,6 +6514,7 @@ function drawCoach(el,step){
   const c=document.getElementById('coach');
   if(_coachKey!==step.k||!document.getElementById('tutGal').classList.contains('on')){
     if(!tutGalShow(step))return;
+    WCAudio.stopVoice();
     _coachKey=step.k;
     clearTimeout(coachSay._stepT);
     coachSay._stepT=setTimeout(()=>{
@@ -6610,7 +6574,7 @@ function coachScrollGuard(){
   const allow=e=>{
     const t=e.target;
     if(!t||!t.closest)return false;
-    return !!t.closest('#tutGal,#dbgPanel,.mask.on,.ho-overlay');
+    return !!t.closest('#tutGal,#dbgPanel,#setSheet,.mask.on,.ho-overlay');
   };
   const block=e=>{
     if(!coachOn()||tutFree()||allow(e))return;
@@ -6623,7 +6587,7 @@ function coachScrollGuard(){
   const allowTap=e=>{
     const t=e.target;
     if(!t||!t.closest)return false;
-    if(t.closest('#tutGal,#dbgPanel'))return true;
+    if(t.closest('#tutGal,#dbgPanel,#setSheet,#btnMute,#btnSet'))return true;
     /* 弹窗（确认购买 / 交付确认等）开着时必须能点，否则卡死在确认框里 */
     if(t.closest('.mask.on')||t.closest('#mask.on')||t.closest('.modal')||t.closest('.sheet'))return true;
     if(_coachEl&&_coachEl.contains&&_coachEl.contains(t))return true;
@@ -6833,7 +6797,6 @@ function _coachSyncPage(step){
 function coachRefresh(){
   /* 引导结束后（换天 / 跳过）永远把新手布局收掉：这个类只影响商店筛选和新手任务条 */
   try{if(!tutOn())document.body.classList.remove('tut-run');}catch(e){}
-  if(document.getElementById('introCard')){ try{coachHide();}catch(e){} return; }
   /* 一次点击会从好几个地方排队调用（40/80/150ms…），每调一次都要重排遮罩。
      这里做一次合并：180ms 内的重复调用只留最后一次。 */
   const _now=performance.now();
@@ -7605,7 +7568,7 @@ function renderUpgradeGuide(j){
       <div class="gpu-detail"><b></b><div>${hint}</div></div><button id="swapCard">拆下</button></div>`;
     box.querySelector('b').textContent=card.n;
     box.querySelector('#swapCard').onclick=()=>{
-      removeSlot(build.gpu2?'gpu2':'gpu1');save();renderAll();
+      removeSlot(build.gpu2?'gpu2':'gpu1',true);save();renderAll();
       toast('显卡已收回仓库');
     };
   }
@@ -7731,7 +7694,6 @@ function bindShopList(){
         state.todayIn=(state.todayIn||0)+price;
       }else if(state.cash<price){toast('现金不够');return;}
       else state.cash-=price;
-      try{SFX.coin();}catch(e){}
       state.todayOut=(state.todayOut||0)+price;
       /* 两张必做的开场工单不抽坏件，关闭引导也不影响。 */
       let _bad=false;
@@ -7820,6 +7782,7 @@ function bindShopList(){
     const upgrade=it.cat==='gpu'&&isReopeningDay()&&isChenmoUpgrade(job());
     const ok=placePart(it.cat,it.part,it.paid,it.shop,it.owner);
     if(ok==='ok'){
+      SFX.install(it.cat);
       /* 装哪件就显示哪一层：电源/机械盘/SATA 盘是装进机箱的，显示空机箱视图；
          M.2 是插在主板上的，显示主板视图。视图几秒后自动回到按配件推算的那张。 */
       try{
@@ -7967,7 +7930,6 @@ function applyPaste(){
   if(build.cooler){toast('先拆下散热器，再涂硅脂');return;}
   if(build.case){toast('整机已经进机箱了，要涂得先拆出来');return;}
   build.paste=true;
-  try{SFX.click();}catch(e){}
   toast('硅脂涂好了，可以压散热器了');
   try{state.tut=state.tut||{};state.tut.done.paste=true;save();}catch(e){}
   renderAll();
@@ -8526,7 +8488,13 @@ function backToJobs(){
   else toast('今天的单都处理完了，可以打烊');
 }
 function playHandover(box,finalHTML,sc,onDone){
+  let done=false,timer=0,delay=0,frame=0;
   const finish=()=>{
+    if(done)return;
+    done=true;
+    clearInterval(timer);clearTimeout(delay);
+    if(frame)cancelAnimationFrame(frame);
+    SFX.stop('boot');
     const bk=document.getElementById('btnBackJobs');
     if(bk)bk.onclick=backToJobs;
     if(typeof onDone==='function')onDone();
@@ -8539,23 +8507,26 @@ function playHandover(box,finalHTML,sc,onDone){
   ov.innerHTML='<div class="ho-card" id="hoCard"></div>';
   document.body.appendChild(ov);
   const card=document.getElementById('hoCard');
-  const close=()=>{const x=document.getElementById('hoOverlay');if(x)x.remove();};
-  const abort=()=>{close();box.className='result pass';box.dataset.job='';box.innerHTML=finalHTML;finish();};
+  SFX.boot();
+  const complete=()=>{
+    if(done)return;
+    ov.remove();
+    box.className='result pass';box.dataset.job='';box.innerHTML=finalHTML;finish();
+  };
   card.innerHTML=`<div class="ho-title"><span class="dot"></span>开机自检</div>
     <div class="ho-lines" id="hoLines"></div>`;
   const names=['BIOS 自检','CPU 识别','内存 训练','显卡 识别','风扇 转速'];
   const vals=['OK','OK',Math.round(sc.ram)+'G · OK','OK','安静'];
   let i=0;
-  const timer=setInterval(()=>{
-    const el=document.getElementById('hoLines');
-    if(!el){clearInterval(timer);abort();return;}
+  timer=setInterval(()=>{
+    const el=ov.querySelector('#hoLines');
+    if(!ov.isConnected||!el){complete();return;}
     el.insertAdjacentHTML('beforeend',`<div class="ho-line"><span>${names[i]}</span><b>${vals[i]}</b></div>`);
     i++;
-    if(i>=names.length){clearInterval(timer);setTimeout(stageBench,360);}
+    if(i>=names.length){clearInterval(timer);delay=setTimeout(stageBench,360);}
   },200);
   function stageBench(){
-    if(!document.getElementById('hoCard')){abort();return;}
-    try{SFX.bench();}catch(e){}
+    if(!card.isConnected){complete();return;}
     card.innerHTML=`<div class="ho-title"><span class="dot"></span>跑分测试</div>
       <div class="ho-bar"><i id="hoBar"></i></div>
       <div class="ho-score">
@@ -8571,13 +8542,14 @@ function playHandover(box,finalHTML,sc,onDone){
       if(ts)ts.textContent=Math.round(sc.ts*e).toLocaleString();
       if(cb)cb.textContent=Math.round(sc.cs*e).toLocaleString();
       if(rm)rm.textContent=Math.round(sc.ram*e)+'G';
-      if(k<1)requestAnimationFrame(tick);
-      else setTimeout(()=>{try{SFX.benchDone();}catch(e){}close();box.className='result pass';box.dataset.job='';box.innerHTML=finalHTML;finish();},280);
+      if(k<1)frame=requestAnimationFrame(tick);
+      else delay=setTimeout(complete,280);
     };
-    requestAnimationFrame(tick);
+    frame=requestAnimationFrame(tick);
   }
-  ov.onclick=e=>{if(e.target===ov)abort();};
-}function failResult(box,html,msg){
+  ov.onclick=e=>{if(e.target===ov)complete();};
+}
+function failResult(box,html,msg){
   box.className='result fail';box.dataset.job=String(state.activeId||'');box.innerHTML=html;
   try{toast(msg);}catch(e){}
   try{scrollElIntoView(box,{center:true});}catch(e){}
@@ -8837,7 +8809,6 @@ function deliver(){
         +'（'+(perfect?'完美单':'基本单')+'，口碑 '+before.toFixed(1)+' → '+repScore().toFixed(1)+'）';
     }
   }
-  try{SFX.success();}catch(e){}
   /* 通过 */
   const labor=jobLabor(j);
   /* 差价全部归玩家（不做分成）。超预算时玩家自己承担。 */
@@ -9218,7 +9189,6 @@ function dayCurtainOn(){
   }catch(e){}
 }
 function playDayOpen(info,onDone){
-  try{SFX.whoosh();}catch(e){}
   let done=false;
   const finish=()=>{
     if(done)return;done=true;
@@ -9336,28 +9306,22 @@ function playDaySummary(st,onDone){
   const go=document.getElementById('dayGo');if(go)go.onclick=finish;
   ov.onclick=e=>{if(e.target===ov)finish();};
 }
-document.getElementById('btnMute').onclick=aeToggleMute;
-/* ================= 设置页：音乐 / 音效 / 语音 音量 ================= */
-const VOL={music:0.8,sfx:0.8,voice:1.0};
-function volLoad(){try{const r=JSON.parse(localStorage.getItem('pcbs_vol')||'{}');
-  if(typeof r.music==='number')VOL.music=r.music;
-  if(typeof r.sfx==='number')VOL.sfx=r.sfx;
-  if(typeof r.voice==='number')VOL.voice=r.voice;}catch(e){}}
-function volSave(){try{localStorage.setItem('pcbs_vol',JSON.stringify(VOL));}catch(e){}}
-function volApply(){
-  try{
-    if(AE.musicGain)AE.musicGain.gain.value=Math.min(1.4,0.9*(VOL.music/0.6));
-    if(AE.sfxGain)AE.sfxGain.gain.value=0.7*(VOL.sfx/0.8);
-    if(AE.master)AE.master.gain.value=Math.min(0.95,0.75*Math.max(0.45,Math.max(VOL.music,VOL.sfx,VOL.voice)));
-  }catch(e){}
-  try{if(_coachAudio)_coachAudio.volume=Math.min(1,VOL.voice);}catch(e){}
-}
-function openSettings(){
-  const old=document.getElementById('setSheet');if(old)old.remove();
+document.getElementById('btnMute').onclick=WCAudio.toggleMute;
+/* ================= 设置页 ================= */
+function openSettings(replayGuide=false){
+  if(document.getElementById('setSheet'))return;
+  WCAudio.stopVoice();
   const ov=document.createElement('div');ov.id='setSheet';
-  const row=(id,label,val)=>'<div class="setRow"><span>'+label+'</span>'+
-    '<input type="range" min="0" max="100" value="'+Math.round(val*100)+'" data-vol="'+id+'">'+
-    '<b id="setVal_'+id+'">'+Math.round(val*100)+'</b></div>';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.setAttribute('aria-labelledby','setTitle');
+  const row=(key,label)=>`<div class="setRow">
+    <label for="vol_${key}">${label}</label>
+    <output for="vol_${key}" id="setVal_${key}"></output>
+    <input type="range" id="vol_${key}" min="0" max="100" value="${Math.round(VOL[key]*100)}" data-vol="${key}">
+    <button type="button" data-preview="${key}" aria-label="试听${label}">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M3 2Q3 0 5 1L14 7Q15 8 14 9L5 15Q3 16 3 14Z"/></svg>试听
+    </button>
+  </div>`;
   const shell=(function(){
     try{
       var m=/WCShell\/(\d+)/.exec(navigator.userAgent||'');
@@ -9366,16 +9330,30 @@ function openSettings(){
     }catch(e){}
     return '—';
   })();
-  ov.innerHTML='<div class="setCard"><div class="setHd">设置</div>'+
-    row('music','音乐',VOL.music)+row('sfx','音效',VOL.sfx)+row('voice','语音',VOL.voice)+
-    '<div style="margin:10px 2px 2px;font-size:11px;color:#794764;line-height:1.9">'+
-      '<div>内容版本　'+(typeof APP_BUILD!=='undefined'?APP_BUILD:'—')+'</div>'+
-      '<div>壳版本　　'+shell+'</div>'+
-      '<div style="margin-top:6px"><button class="mini" id="setCheckUpd">检查更新</button>'+
-      '<span id="setUpdMsg" style="margin-left:8px;color:#9c2358"></span></div>'+
-    '</div>'+
-    '<div class="setActs"><button class="mini" id="setTest">试听</button>'+
-    '<button class="primary" id="setOk">完成</button></div>'+
+  ov.innerHTML=`<div class="setCard">
+    <div class="setHd">
+      <b id="setTitle"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>声音设置</b>
+      <button type="button" id="setMute"></button>
+    </div>
+    ${row('music','音乐')+row('sfx','音效')+row('voice','引导语音')}
+    <div class="setVersion">
+      <div>内容 ${APP_BUILD}　客户端 ${shell}</div>
+      <button type="button" id="setCheckUpd">检查更新</button>
+      <span role="status" id="setUpdMsg"></span>
+    </div>
+    <details class="audio-credits"><summary>配乐与音源</summary>
+      <b>店门口的风</b>　营业时播放<br>
+      <b>猫压着我手机了</b>　不是阿妈的出场曲
+      <p>木吉他来自 University of Iowa，收录于 Nicholaus P. Brosowsky 的
+      tonejs-instruments，已剪辑、变调及混音。<br>
+      github.com/nbrosowsky/tonejs-instruments<br>
+      CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/</p>
+      电钢琴 jRhodes3d · 钢琴 Osiris Piano<br>
+      贝斯 Karoryfer Black and Blue Basses<br>
+      鼓 Virtuosity Drums · 拟音 Kenney<br>
+      机械开关录音由 humi74、handygaber、UberBosser 提供，收录于 Mechanify（CC0）
+    </details>
+    <div class="setActs"><button class="primary" id="setOk">完成</button></div>`+
     (function(){
       var t=document.getElementById('titleScr');
       var onTitle=!!t && !t.classList.contains('hide');
@@ -9386,15 +9364,25 @@ function openSettings(){
     })()+'</div>';
   document.body.appendChild(ov);
   requestAnimationFrame(()=>ov.classList.add('on'));
-  ov.querySelectorAll('input[data-vol]').forEach(inp=>{
-    inp.oninput=()=>{
-      const k=inp.dataset.vol,v=parseInt(inp.value,10)/100;
-      VOL[k]=v;const lab=document.getElementById('setVal_'+k);if(lab)lab.textContent=Math.round(v*100);
-      volApply();volSave();
-    };
+  const mute=ov.querySelector('#setMute');
+  function refresh(){
+    mute.textContent=WCAudio.muted?'解除静音':'全部静音';
+    mute.setAttribute('aria-pressed',String(WCAudio.muted));
+    ov.querySelectorAll('[data-vol]').forEach(inp=>{
+      const k=inp.dataset.vol;
+      const value=Math.round(VOL[k]*100)+'%';
+      inp.style.setProperty('--fill',value);
+      inp.setAttribute('aria-valuetext',value);
+      ov.querySelector('#setVal_'+k).textContent=value;
+      ov.querySelector('[data-preview="'+k+'"]').disabled=WCAudio.muted||!VOL[k];
+    });
+  }
+  mute.onclick=()=>{WCAudio.toggleMute();refresh();};
+  ov.querySelectorAll('[data-vol]').forEach(inp=>{
+    inp.oninput=()=>{WCAudio.setVolume(inp.dataset.vol,Number(inp.value)/100);refresh();};
   });
-  const t=document.getElementById('setTest');
-  if(t)t.onclick=()=>{try{AE.ctx&&AE.ctx.resume();SFX.msgOut();}catch(e){}};
+  ov.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>WCAudio.preview(b.dataset.preview));
+  refresh();
   const cu=document.getElementById('setCheckUpd');
   if(cu)cu.onclick=()=>{
     const msg=document.getElementById('setUpdMsg');
@@ -9430,12 +9418,23 @@ function openSettings(){
       })
       .catch(()=>{ if(msg)msg.textContent='检查失败，请检查网络'; });
   };
-  const ok=document.getElementById('setOk');
-  if(ok)ok.onclick=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),220);};
+  function closeSettings(){
+    if(!ov.classList.contains('on'))return;
+    WCAudio.stopPreview();
+    ov.classList.remove('on');
+    setTimeout(()=>{
+      ov.remove();
+      const step=replayGuide===true&&document.querySelector('#tutGal.on')&&coachStep();
+      if(step){
+        coachSay._lastKey='';
+        coachSay(step.k,step.title+'。'+step.text);
+      }
+    },210);
+  }
+  ov.querySelector('#setOk').onclick=closeSettings;
   const toTitle=document.getElementById('setToTitle');
   if(toTitle)toTitle.onclick=()=>{
-    try{ ov.classList.remove('on'); }catch(e){}
-    setTimeout(()=>{ try{ov.remove();}catch(e){} },200);
+    closeSettings();
     modal('返回主菜单',
       '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
       +'要回到标题画面吗？<br><span style="color:#794764;font-size:11.5px">进度是自动存的，随时能继续。</span></div>',null);
@@ -9447,8 +9446,7 @@ function openSettings(){
   };
   const quit=document.getElementById('setQuit');
   if(quit)quit.onclick=()=>{
-    try{ ov.classList.remove('on'); }catch(e){}
-    setTimeout(()=>{ try{ov.remove();}catch(e){} },200);
+    closeSettings();
     modal('退出游戏',
       '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
       +'要关掉旺财装机店吗？<br><span style="color:#794764;font-size:11.5px">进度是自动存的，下次进来接着干。</span></div>',null);
@@ -9459,21 +9457,10 @@ function openSettings(){
       if(n){ n.textContent='再等等'; n.onclick=()=>{ try{closeMask(document.getElementById('mask'));}catch(e){} }; }
     },30);
   };
-  ov.onclick=(e)=>{if(e.target===ov){ov.classList.remove('on');setTimeout(()=>ov.remove(),220);}};
+  ov.onclick=e=>{if(e.target===ov)closeSettings();};
 }
-volLoad();
-try{volApply();}catch(e){}
-try{
-  const sb=document.getElementById('btnSet');
-  if(sb)sb.onclick=()=>{try{AE.ctx&&AE.ctx.resume();}catch(e){}openSettings();};
-}catch(e){}
-
-try{document.getElementById('debtTxt').onclick=repayDebt;}catch(e){}
-document.addEventListener('pointerdown',aeResume,{once:true,passive:true});
-document.addEventListener('click',e=>{
-  const t=e.target&&e.target.closest?e.target.closest('button'):null;
-  if(t&&t.id!=='btnMute'){try{SFX.click();}catch(err){}}
-},true);
+document.getElementById('btnSet').onclick=openSettings;
+document.getElementById('debtTxt').onclick=repayDebt;
 document.getElementById('btnLife').onclick=openLife;
 document.getElementById('btnHistory').onclick=openHistory;
 document.getElementById('btnToJobs').onclick=()=>{state.panel='jobs';if(isMobile())mViewSet('docs',true);save();renderAll();};
@@ -9826,7 +9813,10 @@ document.getElementById('tbMini').onclick=()=>{
       '不是阿妈：你问我那批旧电脑？等会儿，猫压着我手机了。',
       '不是阿妈：行了，名片发你了。城里清出来的货，整箱走，不拆卖。',
       '不是阿妈：知道坏了的会给你标出来，剩下的你自己挑。价钱找他谈啊。'
-    ],show);
+    ],show,{
+      musicAt:[[0,'cafe']],
+      shots:{0:{pose:'phone'},1:{pose:'phone'},2:{pose:'phone'}}
+    });
   }else show();
 };
 try{const vm=document.getElementById('verMark');if(vm){vm.textContent=APP_VER_TXT;vm.style.display='none';}}catch(e){}
@@ -9893,6 +9883,7 @@ function showTitle(){
     }catch(e){hint.textContent='还没有存档，将从第 1 天开始';}
   }
   t.classList.remove('hide');
+  WCAudio.start();
 }
 (function stampVer(){
   document.title='旺财装机店 '+APP_FULL;
@@ -9959,25 +9950,8 @@ function showTitle(){
     const yes=document.getElementById('mYes');if(yes)yes.textContent='开始新游戏';
   };
   if(st)st.onclick=function(){ begin('guided'); };
-  /* 标题页 BGM：先自己试一次（APK 壳里已放开自动播放），不行再由首次点击兜底 */
-  (function(){
-    let started=false;
-    const kick=()=>{
-      if(started)return;started=true;
-      try{ if(typeof aeInit==='function')aeInit(); }catch(e){}
-      try{ if(typeof aeResume==='function')aeResume(); }catch(e){}
-      try{ if(typeof aeMusicStart==='function'&&!AE.muted)aeMusicStart(); }catch(e){}
-      try{document.removeEventListener('pointerdown',kick);document.removeEventListener('keydown',kick);}catch(e){}
-    };
-    document.addEventListener('pointerdown',kick,{once:false});
-    document.addEventListener('keydown',kick,{once:false});
-    /* 不靠点击：等首屏渲染稳定后再起播，避免开头那一下卡顿 */
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){ setTimeout(kick, 900); });
-    });
-  })();
   const ts=document.getElementById('tSet');
-  if(ts)ts.onclick=(e)=>{e.stopPropagation();try{if(typeof aeInit==='function')aeInit();}catch(err){}try{openSettings();}catch(err){}};
+  if(ts)ts.onclick=(e)=>{e.stopPropagation();openSettings();};
 
   if(ld)ld.onclick=()=>openSave('title');
   WCAssets.ready.then(showTitle);
@@ -10002,12 +9976,22 @@ function showTitle(){
     seven:{id:'seven',name:'7co 典藏集（28 首）',price:2200,tracks:SEVEN,
       desc:'某菇珍藏的现场录音，封套里夹着一张合影。'}
   };
+  function receiveGift(g=G()){
+    g.intro=1;
+    g.introV=4;
+    state.life=state.life||{car:null,house:null};
+    state.life.pc=state.life.pc||{id:'dad_pc',name:'爸爸的旧电脑',note:'放在柜台后面，用来上网接单、剪视频。'};
+  }
   function G(){
     if(!state.gramo) state.gramo={own:{},intro:0,day3:0,boughtLegend:0,order5:0,shop7:0,phone:0,orderDay:0};
     var g=state.gramo;
     if(g.own==null)g.own={}; if(g.intro==null)g.intro=0; if(g.day3==null)g.day3=0;
     if(g.boughtLegend==null)g.boughtLegend=0; if(g.order5==null)g.order5=0; if(g.shop7==null)g.shop7=0;
     if(g.phone==null)g.phone=0; if(g.orderDay==null)g.orderDay=0;
+    // 已经重开张或拿到唱片的旧存档，补回礼物，不重播剧情、不覆盖已有电脑。
+    const f=state.story?.flags;
+    if((!g.intro||!state.life?.pc)&&(g.intro||g.own.legend||g.own.seven||g.phone||g.day3||g.shop7||
+        (f?.reopen&&f.arcStep!=='reopen')))receiveGift(g);
     return g;
   }
   function owned(){ var g=G(),a=[]; for(var k in g.own) if(g.own[k]&&DISCS[k]) a.push(k); return a; }
@@ -10018,9 +10002,9 @@ function showTitle(){
   function buy(id){
     var d=DISCS[id]; if(!d) return;
     var g=G(); if(g.own[id]){ toast('这张碟你已经有了'); return; }
+    if(!g.intro||!(id==='legend'?(g.phone||g.day3):id==='seven'&&g.shop7))return;
     var cash=state.cash||0;
     if(cash<d.price){ toast('钱不够，还差 ¥'+(d.price-cash)); return; }
-    if(id==='seven'&&!g.shop7)return;
     state.cash-=d.price;state.todayOut=(state.todayOut||0)+d.price;g.own[id]=1;
     if(id==='legend'){ g.boughtLegend=1; g.phone=1; g.orderDay=(state.day||1)+2; }
     try{renderAll();}catch(e){} try{save();}catch(e){} sync();
@@ -10036,102 +10020,6 @@ function showTitle(){
       +   '<b style="color:#9c2358">¥'+d.price+'</b>'
       +   (ownedFlag?'<span style="font-size:11px;color:#8fb98f">已拥有</span>':'')
       + '</div></div>';
-  }
-
-  /* 剧情卡：自己创建、自己销毁，不借用通用弹窗（共用弹窗会被上一幕的关闭动画顶掉） */
-  function introCard(title, html, btnText, onNext){
-    var ov=document.createElement('div');
-    ov.id='introCard';
-    ov.innerHTML='<div class="ic-box"><div class="ic-hd">'+title+'</div>'
-      +'<div class="ic-body">'+html+'</div>'
-      +'<div class="ic-acts"><button class="ic-btn" id="icNext">'+btnText+'</button></div></div>';
-    document.body.appendChild(ov);
-    requestAnimationFrame(function(){ ov.classList.add('on'); });
-    var born=Date.now();
-    var btn=ov.querySelector('#icNext');
-    /* 点背景不推进：只有按按钮才算。按钮出现后 700ms 内的点击也算手滑 */
-    ov.addEventListener('click',function(e){
-      if(e.target===ov){ e.stopPropagation(); }
-    },true);
-    btn.onclick=function(e){
-      if(e){ e.stopPropagation(); }
-      if(Date.now()-born<700) return;
-      ov.classList.remove('on');
-      setTimeout(function(){ try{ov.remove();}catch(e){} onNext&&onNext(); },240);
-    };
-  }
-
-  function introPopup(){
-    /* 开头：爸爸寄来的两个箱子 —— 留声机 + 一台旧电脑。 */
-    return new Promise(function(resolve){
-      var PAGES=[
-        {t:'门口的两个纸箱',
-         html:'<div class="ic-text">'
-           +'早上一拉开卷帘门，门口摞着两个纸箱，边上还有一截胶带没撕干净。<br>'
-           +'寄件人一栏是同一个名字，写着「爸」。<br><br>'
-           +'<span class="ic-note">他这人从来不打电话——寄到了就是寄到了。<br>'
-           +'上回倒是半夜发来一张猫的照片，配文：这猫像你。</span></div>',
-         ok:'拆第一个'},
-        {t:'爸爸寄来的留声机',
-         html:'<img src="'+WCAssets.url('assets/gramo.webp')+'" alt="" class="ic-img">'
-           +'<div class="ic-text">'
-           +'第一个箱子里是一台旧留声机，铜喇叭擦得能照出人影。<br>'
-           +'底下压着一张字条，字迹还是他那手歪歪扭扭的字：<br><br>'
-           +'<i class="ic-quote">「店里要是太安静了，就放点歌。<br>碟你自己买啊。」</i><br><br>'
-           +'<span class="ic-note">留声机放在了柜台右下角。没有碟的时候它不会响。</span></div>',
-         ok:'再拆第二个'},
-        {t:'第二个箱子里是台电脑',
-         html:'<div class="ic-text">'
-           +'第二个箱子沉得多。掀开纸壳，是一台被拆得差不多的老机器，配件用气泡膜一件件裹好：<br><br>'
-           +'<div class="ic-spec"><b>爸爸的旧整机</b><br>'
-           +'CPU　i3-10100<br>内存　8G × 2<br>硬盘　512G M.2 固态<br>'
-           +'显卡　GTX 750 Ti<br>电源　500W</div><br>'
-           +'箱盖内侧用油性笔写了一句：<br>'
-           +'<i class="ic-quote">「这台给你练手。上次掉进去的那颗螺丝，我找着了，粘在盒盖上。」</i><br><br>'
-           +'<span class="ic-note">整机已经收进「仓库 · 整机」里了。</span></div>',
-         ok:'收下'}
-      ];
-      var i=0;
-      function step(){
-        if(i>=PAGES.length){ resolve(true); return; }
-        var pg=PAGES[i];
-
-        introCard(pg.t, pg.html, pg.ok, function(){
-          if(i===PAGES.length-1){
-            try{
-              /* 爸爸那台机器是拿来上网接单、跟客户聊天的，不进仓库当货卖 */
-              state.life=state.life||{car:null,house:null};
-              state.life.pc={id:'dad_pc',name:'爸爸的旧电脑',
-                note:'放在柜台后面，用来上网下单、跟客户聊天。'};
-              save();
-            }catch(e){}
-            phonePing(function(){ resolve(true); });
-            return;
-          }
-          i++; step();
-        });
-      }
-      step();
-    });
-  }
-
-  /* 手机缩略图 + 消息音：留声机之后、陈默剧情之前的那一下 */
-  function phonePing(done){
-    try{ AE.ctx&&AE.ctx.resume(); }catch(e){}
-    try{ SFX.msgOut(); }catch(e){}
-    var box=document.createElement('div');
-    box.id='phonePing';
-    box.innerHTML='<div class="pp-ic">✉</div>'
-      + '<div class="pp-txt"><b>陈默</b><span>开门了没，旺老板</span></div>';
-    document.body.appendChild(box);
-    requestAnimationFrame(function(){ box.classList.add('on'); });
-    setTimeout(function(){
-      box.classList.remove('on');
-      setTimeout(function(){
-        try{ box.remove(); }catch(e){}
-        if(typeof done==='function') done();
-      }, 320);
-    }, 1600);
   }
 
   function askForRecord(id){
@@ -10240,12 +10128,13 @@ function showTitle(){
   function addShelf(body){
     if(!body)return;
     const g=G();
+    if(!g.intro)return;
     const shelf=document.createElement('div');
     shelf.className='disc-shelf';
     let html='<b>留声机 · 唱片</b>';
     if(g.own.legend)html+=discCard(DISCS.legend,true);
     else if(g.phone||g.day3)html+='<button class="mini" data-gramo="legend">拨打纸袋上的号码 · ¥1,500</button>';
-    else html+='<p>还没买唱片。重新开张后，会有卖碟的客人上门。</p>';
+    else html+='<p>留声机摆在柜台上了。过几天，会有卖碟的客人上门。</p>';
     if(g.own.seven)html+=discCard(DISCS.seven,true);
     else if(g.shop7)html+='<button class="mini" data-gramo="seven">7co 典藏集 · ¥2,200</button>';
     else html+='<p>修好某菇的旧电脑，可以买到 7co 典藏集。</p>';
@@ -10258,38 +10147,7 @@ function showTitle(){
 
   setTimeout(function(){ try{ G(); sync(); }catch(e){} },1200);
 
-  /* 开场留声机：由剧情序列在「招牌剧情」之后调用，返回 Promise */
-  var introDone=null;
-  var INTRO_V=4;                       /* 剧情改版号：变了就让所有人再看一次 */
-  function introOnce(){
-    var g=G();
-    if(g.intro&&g.introV===INTRO_V) return Promise.resolve(false);
-    if(introDone) return introDone;
-    var waitFree=function(tries){
-      return new Promise(function(res){
-        var t=tries||0;
-        var busy=(document.getElementById('plotEvent')||document.getElementById('chatPop')
-                  ||(document.getElementById('mask')&&document.getElementById('mask').classList.contains('on')));
-        if(!busy||t>12) return res();
-        setTimeout(function(){ waitFree(t+1).then(res); },250);
-      });
-    };
-    introDone=waitFree(0).then(function(){ return new Promise(function(r){ setTimeout(r,420); }); })
-      .then(function(){ return introPopup(); })
-      .then(function(){
-      g.intro=1; g.introV=INTRO_V;
-      try{save();}catch(e){}
-      return true;
-    });
-    return introDone;
-  }
-
-  function introForce(){
-    var g=G(); g.intro=0; g.introV=0;
-    introDone=null;
-    return introOnce();
-  }
-  window.__GRAMO={G:G,allow:allow,owned:owned,buy:buy,sync:sync,DISCS:DISCS,onDay,finishVisit,onDelivered,addShelf,introOnce:introOnce,introForce:introForce};
+  window.__GRAMO={G,allow,owned,buy,sync,DISCS,onDay,finishVisit,onDelivered,addShelf,receiveGift};
 
 })();
 
@@ -10303,6 +10161,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01438':['剧情和微信右上角新增「自动阅读」。轻触画面就能暂停，遇到选择或接单会自动停下。','猫咖老板「不是阿妈」换上黑白猫头像，新增递奶茶、抱臂聊天和小橘压手机三张立绘。','新增六首配乐。营业时听《店门口的风》，不是阿妈来访时听《猫压着我手机了》。','装机时只保留内存、显卡、机箱和开机声。买配件、聊天和翻页都安静了。音乐、音效、引导语音可分别试听和调整。','报案时补回店门口的插画和旺财含泪接电话、查看监控的动作。重开张时能收到爸爸寄来的留声机，旧存档保留唱片。'],
     '01437':['重写剧情和委托对白，放大竖屏角色，补上刘警官的立绘。点樱花框左下角的「上一句」就能回看。','开业当晚店里失窃，次日报警。重开当天只给陈默换显卡，交机后有取机剧情，次日开放自由接单。','修复快速读档点不动、切回游戏立绘消失、引导遮挡、还款漏播和维修误判。重开张后可遇到刘警官和某菇的委托。'],
     '01436':['修复第一天接单后商店被粉色幕布挡住的问题，剧情结束就能买主板','统一横竖屏引导，降低立绘渲染开销'],
     '01435':['客户端首次启动下载资源，后续更新复用已校验的文件','统一樱花粉界面，提高读档和操作按钮对比度'],
@@ -10694,11 +10553,13 @@ function canAutoUpdate(){
       }
       if(document.querySelector('#smask.on')){ closeSave();return true; }
       var ss=document.getElementById('setSheet');
-      if(ss){ ss.classList.remove('on'); setTimeout(function(){try{ss.remove();}catch(e){}},220); return true; }
+      if(ss){ ss.querySelector('#setOk').click();return true; }
+      if(window.MusicPlayer?.state.open){MusicPlayer.close();return true;}
     }catch(e){}
     return false;
   }
   window.__WC_BACK=function(){
+    if(StoryReader.stop())return 'closed';
     /* 有弹窗/面板开着：先收掉，不退出 */
     if(closeTopLayer()) return 'closed';
     /* 只有在标题（开始）页面才弹退出确认；游戏内返回键不退出 */

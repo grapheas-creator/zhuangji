@@ -1,0 +1,31 @@
+# 旺财装机店配乐与音效
+
+这些脚本只在制作资源时运行。客户端从校验过的本地资源播放六条立体声循环和一个单声道音效文件。唱片商出售的录音仍从原 APK 配套的音乐包读取，制作配乐时无需该音乐包。
+
+## 导出
+
+在仓库根目录执行下列命令。需要 Python 3.10 或更新版本、带 Ogg Opus 支持的 libsndfile 和带 libopus 的 FFmpeg。01438 使用 Python 3.12、NumPy 2.3.5、SciPy 1.17.0、SoundFile 0.14.0 及 FFmpeg 7.1.5。
+
+```sh
+python -m pip install numpy scipy soundfile
+python tools/audio/fetch.py
+python tools/audio/render.py
+node tools/prepare-boot-media.mjs
+python tools/audio/check.py
+python tests/test_game.py -v
+```
+
+- `sources.json` 固定源仓库、提交和文件的 Git 对象哈希。`fetch.py` 下载并校验到 `~/.cache/wc-samples`，可以用环境变量 `WC_SAMPLES` 换目录。原始采样无需提交。
+- `arrangement.py` 写和弦、段落及旋律。所有曲子为 4/4 拍，每分钟 100 拍。音符如 `2:A4:3` 表示从小节内第 2 个十六分音符位置起，演奏 A4，时值为 3 个十六分音符。位置从 0 开始。
+- `render.py` 负责编曲，`engine.py` 处理采样、混音和响度。混响、滤波和延迟按整首长度循环。`shop` 是《店门口的风》，`cafe` 是《猫压着我手机了》。`title`、`story`、`night` 和 `report` 分别用于标题、日常剧情、失窃和报案。
+- `foley.py` 裁剪叠加拟音，并以秒为单位生成 `cues.js` 的偏移量。改营业曲时要一起更新试听片段，如 `python tools/audio/render.py shop cues`。仅改其他曲目时可按名称单独导出。
+- `chunks.mjs` 由资源构建脚本调用，读取完整的 Ogg 文件并生成 `parts.js` 中的页偏移、采样位置和校验和。客户端提前解码下一段，用音频时钟衔接。旧 WebView 如果无法单独解码这些片段，会使用原文件播放。
+- `check.py` 逐项检查成品声道、时长、峰值、循环接缝和音效边界，核对分段解码波形，并从有鼓的成品音频反测拍速。任何资源改动后都需要先重新生成 `wc/assets/resources.json`。
+
+## 音源与许可
+
+- 木吉他使用 [University of Iowa Electronic Music Studios](http://theremin.music.uiowa.edu/) 的录音，由 Nicholaus P. Brosowsky 收录于 [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments/tree/master/samples/guitar-acoustic)。按[采样许可 CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)使用。已裁剪、滤波、变调、重新编排并混音。客户端的「设置 → 配乐与音源」和音频文件的注释内也保留了署名。
+- 电钢琴使用 Jeff Learman 的 [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)。[作者许可](https://github.com/sfzinstruments/jlearman.jRhodes3d/blob/master/LICENSE)对演奏创作的音乐适用 CC0。原始采样如单独再分发适用 CC BY 4.0。
+- 电贝斯 [Karoryfer Black and Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)、[Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) 均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。
+- 拟音使用 Kenney 的 [Impact Sounds](https://kenney.nl/assets/impact-sounds) 与 [Interface Sounds](https://kenney.nl/assets/interface-sounds)，两套压缩包内的 `License.txt` 均为 CC0 1.0。
+- 装机和电源键用到 [Mechanify 收录的开关录音](https://github.com/abraraltaf92/mechanify/blob/502e480431dd6bde12821eabfc38acd5b1d35491/README.md)，均为 CC0 1.0。录制者为 [humi74](https://freesound.org/s/412926/)、[handygaber](https://freesound.org/s/499773/) 及 UberBosser（[W](https://freesound.org/s/421581/)、[Q](https://freesound.org/s/421583/)、[Ctrl](https://freesound.org/s/421584/)）。按压、回弹分开剪辑和变调，再叠加机箱和桌面的共振。

@@ -71,6 +71,19 @@ class GameTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def track_effects(self):
+        # Observe actual mono bank starts without counting stereo music slices.
+        self.js("""()=>{
+          window.starts=[];
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            if(this.buffer?.numberOfChannels===1){
+              starts.push(Object.keys(WC_EFFECTS).find(k=>WC_EFFECTS[k][0]===args[1]));
+            }
+            return start.apply(this,args);
+          };
+        }""")
+
     def test_browser_redirect_and_legacy_export(self):
         page=self.browser.new_page()
         self.addCleanup(page.close)
@@ -139,6 +152,7 @@ class GameTests(unittest.TestCase):
 
     def test_new_game_first_order(self):
         self.p.set_viewport_size({"width": 360, "height": 800})
+        self.track_effects()
         self.p.locator("#tStart").click()
         self.p.locator("#plotEvent").wait_for()
         self.js("""()=>{
@@ -178,6 +192,7 @@ class GameTests(unittest.TestCase):
         self.p.locator("#mYes").click()
         self.p.wait_for_function("coachStep().k==='install:mb' && state.panel==='inv'")
         self.assertTrue(self.js("!!tutInvEl('mb')"))
+        self.assertEqual(self.js("starts"),[])  # No taps, pages, chat, order or purchase sounds.
 
     def test_portrait_guide_and_receipt(self):
         self.p.set_viewport_size({"width": 390, "height": 844})
@@ -354,6 +369,91 @@ class GameTests(unittest.TestCase):
         self.js("()=>{const o=plotEvent;for(let i=0;i<24;i++)o.click()}")
         self.p.locator("#plotEvent").wait_for(state="detached")
         self.assertEqual(self.js("window.ended"),1)
+
+    def test_auto_read_pauses_and_finishes_long_lines(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js(r"""()=>{
+          hideTitle();state.tut.guideOff=true;
+          document.body.classList.add('no-motion');
+          window.ended=0;
+          playTempPlot(['先停一下。','第二句。','第一行\n第二行\n第三行\n第四行\n第五行'],()=>ended++);
+        }""")
+        auto=self.p.get_by_role("button",name="自动阅读")
+        self.assertEqual(auto.get_attribute("aria-pressed"),"false")
+        auto.click()
+        self.assertEqual(self.js("galHint.textContent"),"轻触暂停")
+        self.js("plotEvent.click()")
+        self.assertEqual(auto.get_attribute("aria-pressed"),"false")
+        self.p.wait_for_timeout(1600)
+        self.assertEqual(self.js("galText.textContent"),"先停一下。")
+        auto.click()
+        self.p.wait_for_function("galText.textContent==='第二句。'",timeout=4000)
+        self.p.locator("#galPrev").click()
+        self.assertEqual(self.js("[StoryReader.enabled,galText.textContent]"),[False,"先停一下。"])
+        auto.click()
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.assertFalse(self.js("StoryReader.enabled"))
+        auto.click()
+        self.js("()=>{dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))}")
+        self.assertEqual(auto.get_attribute("aria-pressed"),"false")
+        self.js("plotEvent.click();plotEvent.click()")
+        self.assertEqual(self.js("galHint.textContent"),"轻触翻页")
+        auto.click()
+        self.p.wait_for_function("galText.scrollTop>0 && !ended",timeout=5000)
+        self.p.wait_for_function("ended===1",timeout=5000)
+        self.assertFalse(self.js("StoryReader.enabled"))
+
+    def test_auto_read_chains_to_chat_and_stops_at_welcome(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          document.body.classList.add('no-motion');
+          PLOT_EVENTS.opening.lines=['开张了！'];
+          CHAT_SCENES.chat_chenmo_d1.lines=[['them','开门了吗？'],['nar','收到一段视频。'],['me','进来吧。']];
+        }""")
+        self.p.locator("#tStart").click()
+        self.p.locator("#plotEvent.on .story-auto").click()
+        self.p.locator("#chatPop.on .story-auto[aria-pressed=true]").wait_for(timeout=5000)
+        self.assertTrue(self.js("""()=>{
+          const el=document.querySelector('#chatPop .story-auto'),label=el.querySelector('span');
+          const button=el.getBoundingClientRect();
+          const title=document.querySelector('.wxTitle').getBoundingClientRect();
+          return title.right<button.left && button.right<=innerWidth &&
+            label.scrollWidth<=label.clientWidth+1 && label.getBoundingClientRect().right<button.right &&
+            getComputedStyle(label).color===getComputedStyle(el).color;
+        }"""))
+        self.p.locator("#wxNar.show").wait_for(timeout=4000)
+        self.assertEqual(self.js("wxNarText.textContent"),"收到一段视频。")
+        self.p.locator("#mask.on #mYes").wait_for(timeout=6500)
+        self.assertTrue(self.js("!StoryReader.enabled&&!state.activeId&&!document.querySelector('.story-auto')"))
+
+    def test_auto_read_stops_at_difficulty_and_offer(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          document.body.classList.add('no-motion');
+          const d=JSON.parse(JSON.stringify({state,build}));
+          d.state.day=4;
+          d.state.story.flags={arcStep:'case',robbery:1,policeVisit:1,reopenDay:17,opening:1};
+          restoreSave(d);
+        }""")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.js("()=>{for(let j=0;j<5;j++)plotEvent.click()}")
+        self.p.locator("#plotEvent .story-auto").click()
+        self.p.locator("#diffPick.on").wait_for(timeout=5000)
+        self.assertEqual(self.js("[StoryReader.enabled,state.story.flags.arcStep]"),[False,"choice"])
+        self.p.locator('[data-d=mogu]').click()
+        self.p.locator('#plotEvent.on .story-auto[aria-pressed=false]').wait_for()
+        self.js("""()=>{
+          CHAT_SCENES.chat_chenmo_gpu.lines=[['them','到了。']];
+          window.finishPlot=()=>{const el=plotEvent;for(let n=0;n<50;n++)el.click()};
+        }""")
+        for step in ("reopen","gpu"):
+            self.js("finishPlot()")
+            self.p.wait_for_function("s=>state.story.flags.arcStep===s && document.querySelector('#plotEvent.on')",arg=step)
+        self.js("finishPlot()")
+        self.p.locator("#chatPop.on .story-auto").click()
+        self.p.locator("#storyPop.on #spTake").wait_for(timeout=5000)
+        self.assertEqual(self.js("[StoryReader.enabled,state.day,!!state.activeId,state.jobs.length]"),
+                         [False,17,False,1])
 
     def test_portrait_recovers_current_speaker_after_context_loss(self):
         self.p.set_viewport_size({"width": 360, "height": 800})
@@ -812,6 +912,310 @@ class GameTests(unittest.TestCase):
           mYes.click();mYes.click();__GRAMO.onDay(36);
           return [before-state.cash,state.todayOut-out,__GRAMO.allow().length,state.jobs.length];
         }"""),[2200,2200,28,0])
+
+    def test_report_shots_and_backtracking(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;state.story.flags={robbery:1};
+          playPlotEvent('policeCaseVisit');
+          window.nextLine=()=>{
+            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            plotEvent.click();
+            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+          };
+        }""")
+        self.p.wait_for_function("galCg.complete && galCg.naturalHeight>0")
+        self.assertEqual(self.js("""[WCAudio.status.theme,galCg.src===WCAssets.url('assets/aftermath.webp'),
+          document.querySelector('.scene-stage').dataset.actor]"""),["report",True,""])
+        self.js("nextLine();nextLine()")
+        self.p.wait_for_function("galSprite.complete && galSprite.naturalHeight>0")
+        self.assertTrue(self.js("""galWho.innerText==='旺财'&&galText.innerText.includes('还剩什么')&&
+           galSprite.src===WCAssets.url('assets/wangcai-call.webp')&&galVid.style.display==='none'&&
+           document.querySelectorAll('#plotEvent .wc-tears').length===1"""))
+        self.js("nextLine()")
+        self.assertEqual(self.p.locator("#plotEvent .wc-tears").count(),0)
+        self.js("nextLine();nextLine()")
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/wangcai-footage.webp')"))
+        self.js("galPrev.click();galPrev.click();galPrev.click()")
+        self.assertEqual(self.p.locator("#plotEvent .wc-tears").count(),1)
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/wangcai-call.webp')"))
+        self.js("()=>{const el=plotEvent;for(let i=0;i<40;i++)el.click()}")
+        self.p.locator("#plotEvent").wait_for(state="detached")
+        self.js("""()=>{
+          document.body.classList.add('no-motion');
+          playPlotEvent('policeCaseVisit');plotEvent.click();plotEvent.click();
+        }""")
+        self.assertEqual(self.p.locator("#plotEvent .wc-tears").count(),0)
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/wangcai-call.webp')"))
+
+    def test_cafe_portrait_and_skipped_sound(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.track_effects()
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          d.state.day=4;
+          d.state.story.flags={arcStep:'case',robbery:1,policeVisit:1,reopenDay:17,opening:1};
+          restoreSave(d);
+          window.advance=()=>{
+            if(galHint.textContent.includes('显示全文'))plotEvent.click();
+            plotEvent.click();
+          };
+        }""")
+        self.p.locator("#plotEvent.on .ama-eyes").wait_for()
+        self.js("advance()")
+        self.p.wait_for_function("galSprite.naturalHeight>0 && galAv.firstChild?.naturalWidth>0")
+        for width,height in [(320,568),(360,800),(412,915)]:
+            with self.subTest(width=width,height=height):
+                self.p.set_viewport_size({"width":width,"height":height})
+                self.assertTrue(self.js("""()=>{
+                  const r=galSprite.getBoundingClientRect();
+                  const panel=document.querySelector('.scene-name').getBoundingClientRect();
+                  const eyes=document.querySelector('.ama-eyes').getBoundingClientRect();
+                  return Math.abs(eyes.width-r.width)<1 && Math.abs(eyes.height-r.height)<1 &&
+                    r.top>0 && r.left+r.width*.91<innerWidth && r.left+r.width*.18>0 &&
+                    r.top+r.height*.56<panel.top && galWho.textContent==='不是阿妈';
+                }"""))
+        self.js("advance();advance()")
+        self.p.wait_for_timeout(600)
+        self.assertEqual(self.js("starts"),[])
+        self.assertEqual(self.p.locator(".ama-eyes").count(),1)
+        self.js("advance()")
+        self.assertEqual(self.p.locator(".ama-eyes").count(),0)
+        self.js("galPrev.click()")
+        self.assertEqual(self.p.locator(".ama-eyes").count(),1)
+        self.js("galPrev.click()")
+        self.assertEqual(self.p.locator(".ama-eyes").count(),0)
+        self.assertFalse(self.js("!!document.querySelector('.scene-stage.portrait')"))
+        self.js("galPrev.click();advance()")
+        self.p.wait_for_timeout(550)
+        self.assertEqual(self.js("starts"),[])  # Don't replay even when the first visit was skipped.
+
+    def test_cafe_phone_only_plays_before_first_offer(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          hideTitle();state.day=20;state.date='2027-01-06';state.tut.guideOff=true;
+          state.story.flags={opening:1,robbery:1,policeVisit:1,reopen:1,reopenDay:17};
+          state.jobs=[];state.tb=null;tbRender();
+        }""")
+        self.p.locator("#tbMini.on").click()
+        self.p.locator("#plotEvent.on .ama-eyes").wait_for()
+        self.p.wait_for_function("galSprite.naturalHeight>0 && galAv.firstChild?.naturalWidth>0")
+        self.assertTrue(self.js("""galSprite.src===WCAssets.url('assets/ama-phone.webp') &&
+          galAv.firstChild.src===WCAssets.url('assets/ama-avatar.webp') &&
+          galWho.textContent==='不是阿妈' && WCAudio.status.theme==='cafe'"""))
+        self.js("()=>{const el=plotEvent;for(let i=0;i<10;i++)el.click()}")
+        self.p.locator("#tbMask.on #tbLater").click()
+        self.p.locator("#tbMini.on").click()
+        self.p.locator("#tbMask.on").wait_for()
+        self.assertTrue(self.js("""!state.tb.bought && autoSaveData().state.story.flags.catCafeIntro===1 &&
+            !document.querySelector('#plotEvent') && !StoryReader.enabled"""))
+
+    def test_cafe_score_gift_and_purchase_gates(self):
+        self.track_effects()
+        self.js("""()=>{
+          document.body.classList.add('no-motion');
+          const d=JSON.parse(JSON.stringify({state,build}));
+          d.state.day=4;
+          d.state.story.flags={arcStep:'case',robbery:1,policeVisit:1,reopenDay:17,opening:1};
+          restoreSave(d);
+          window.skipPlot=()=>{const el=plotEvent;for(let i=0;i<60;i++)el.click()};
+        }""")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.p.wait_for_function("WCAudio.status.theme==='cafe'&&WCAudio.status.clock&&WCAudio.status.position>.05")
+        serial=self.js("WCAudio.status.scoreSerial")
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("galAv.firstChild?.naturalHeight>0 && galSprite.naturalHeight>0")
+        self.assertTrue(self.js("""galAv.firstChild.src===WCAssets.url('assets/ama-avatar.webp') &&
+            galWho.textContent==='不是阿妈' && galSprite.src===WCAssets.url('assets/ama-cups.webp') &&
+            !document.querySelector('.ama-eyes')"""))
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("""galCg.src===WCAssets.url('assets/cafe-counter.webp') &&
+            !document.querySelector('.scene-stage.portrait') && WCAudio.status.theme==='cafe' &&
+            galText.innerText.includes('水印')"""))
+        self.p.wait_for_function("starts.includes('tea')",timeout=2200)
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/ama-relaxed.webp')"))
+        self.js("galPrev.click();galPrev.click()")
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/ama-cups.webp')"))
+        self.js("skipPlot()")
+        self.p.locator("#diffPick.on").wait_for()
+        self.assertEqual(self.js("WCAudio.status.theme"),"cafe")
+        self.p.locator('[data-d="mogu"]').click()
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertEqual(self.js("[WCAudio.status.theme,WCAudio.status.scoreSerial,galWho.innerText]"),["cafe",serial,"不是阿妈"])
+        self.assertTrue(self.js("galSprite.src===WCAssets.url('assets/ama-relaxed.webp')"))
+        self.assertEqual(self.js("starts"),["tea"])
+        self.js("plotEvent.click()")
+        self.assertEqual(self.js("WCAudio.status.theme"),"report")
+        self.assertFalse(self.js("!!document.querySelector('.scene-stage.portrait')"))
+        self.js("galPrev.click()")
+        self.assertEqual(self.js("WCAudio.status.theme"),"cafe")
+        self.js("skipPlot()")
+        self.p.wait_for_function("state.story.flags.arcStep==='reopen' && document.querySelector('#plotEvent.on')")
+        self.js("""()=>{
+          for(let i=0;i<10&&!document.querySelector('.is-gramo');i++)plotEvent.click();
+        }""")
+        self.assertTrue(self.js("galCg.src===WCAssets.url('assets/gramo.webp') && !state.gramo.intro"))
+        self.js("skipPlot()")
+        self.p.wait_for_function("state.story.flags.arcStep==='gpu'")
+        self.assertEqual(self.js("""()=>{
+          const d=autoSaveData().state, before=state.cash;
+          __GRAMO.buy('legend');__GRAMO.buy('seven');
+          return [d.gramo.intro,d.life.pc.id,before===state.cash,__GRAMO.allow().length,
+                  document.querySelector('#mNav').classList.contains('has-record')];
+        }"""),[1,"dad_pc",True,0,False])
+        self.assertEqual(self.js("""()=>{
+          state.gramo={own:{seven:1}};state.life.pc={id:'custom'};
+          __GRAMO.sync();
+          return [state.gramo.intro,state.life.pc.id,__GRAMO.allow().length];
+        }"""),[1,"custom",28])
+
+    def test_audio_controls_voice_visibility_and_handover(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.p.locator("#tSet").click()
+        self.p.wait_for_function("WCAudio.status.bank && WCAudio.status.score==='title'")
+        self.p.locator('[data-preview="music"]').click()
+        self.p.wait_for_function("WCAudio.status.cues.includes('preview')&&!WCAudio.status.score")
+        self.p.locator('[data-preview="sfx"]').click()
+        self.p.locator('[data-preview="voice"]').click()
+        self.p.wait_for_function("WCAudio.status.voice==='install:gpu'")
+        self.assertLess(self.js("WCAudio.status.duck"),.5)
+        self.p.locator("#setMute").click()
+        self.assertEqual(self.js("""[WCAudio.status.score,WCAudio.status.voice,WCAudio.status.cues,
+             WCAudio.status.duck,localStorage.pcbs_audio_muted]"""),[None,None,[],1,"1"])
+        self.p.locator("#setMute").click()
+        self.p.wait_for_function("WCAudio.status.score==='title'")
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.p.locator("#setSheet").wait_for(state="detached")
+        self.track_effects()
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          WCAudio.setVolume('voice',0);
+          WCAudio.setVolume('music',0);
+          WCAudio.setVolume('sfx',.63);
+          for(const cat of ['mb','cpu','disk','cooler','psu','ram','ram','gpu','case'])SFX.install(cat);
+        }""")
+        self.assertEqual(self.js("starts"),["ram"])
+        self.assertEqual(self.js("WCAudio.status.score"),None)
+        self.js("""()=>{
+          WCAudio.setVolume('music',.7);
+          for(let i=0;i<4;i++){
+            dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'));
+          }
+          dispatchEvent(new Event('pagehide'));
+        }""")
+        self.assertEqual(self.js("[WCAudio.status.hidden,WCAudio.status.score,WCAudio.status.cues]"),[True,None,[]])
+        self.js("dispatchEvent(new Event('pageshow'))")
+        self.p.wait_for_function("WCAudio.status.score==='shop'")
+        self.p.wait_for_timeout(1050)
+        self.js("""()=>{
+          window.finishedCount=0;
+          playHandover(result,'<b>完成</b>',{ts:12,cs:34,ram:16},()=>++finishedCount);
+          const ov=hoOverlay;ov.click();ov.click();
+        }""")
+        self.assertEqual(self.js("[finishedCount,!!document.getElementById('hoOverlay'),starts,WCAudio.status.cues]"),
+                         [1,False,["ram","boot"],[]])
+        self.p.wait_for_timeout(1810)
+        self.js("playHandover(result,'完成',{ts:12,cs:34,ram:16},()=>++finishedCount)")
+        self.p.wait_for_function("finishedCount===2",timeout=7000)
+        self.assertEqual(self.js("[starts,WCAudio.status.cues]"),[["ram","boot","boot"],[]])
+        self.p.reload()
+        self.wait_ready()
+        self.assertEqual(self.js("[VOL.music,VOL.sfx,VOL.voice]"),[.7,.63,0])
+
+
+    def test_score_clock_resume_and_decoder_fallback(self):
+        self.p.locator("#tSet").click()
+        self.p.wait_for_function("WCAudio.status.bank && WCAudio.status.position>.02")
+        self.p.locator("#setOk").click()
+        self.p.locator("#setSheet").wait_for(state="detached")
+        self.js("""()=>{
+          window.blocks=[];
+          const proto=AudioBufferSourceNode.prototype, start=proto.start, stop=proto.stop;
+          proto.start=function(at,offset,...rest){
+            if(this.buffer.numberOfChannels===2){
+              this.row={at,offset,seconds:this.buffer.duration};
+              blocks.push(this.row);
+            }
+            return start.call(this,at,offset,...rest);
+          };
+          proto.stop=function(at){
+            if(this.row&&at)this.row.end=at;
+            return at?stop.call(this,at):stop.call(this);
+          };
+          state.tut.guideOff=true;
+          hideTitle();
+        }""")
+        self.p.wait_for_function("blocks.length>=2 && WCAudio.status.position>.02")
+        self.assertTrue(self.js("""WCAudio.status.clock && WCAudio.status.theme==='shop' &&
+          blocks[0].end===blocks[1].at && blocks[0].seconds<9 && blocks[1].seconds<9"""))
+        self.p.wait_for_function("WCAudio.status.position>=5.48")
+        saved = self.js("""()=>{
+          dispatchEvent(new Event('pagehide'));
+          blocks.length=0;
+          return WCAudio.status.position;
+        }""")
+        self.p.wait_for_timeout(180)
+        self.assertEqual(self.js("WCAudio.status.position"),saved)
+        self.js("dispatchEvent(new Event('pageshow'))")
+        self.p.wait_for_function("blocks.length>=2 && WCAudio.status.position>6.12")
+        self.assertAlmostEqual(self.js("blocks[0].offset"),saved,places=4)
+        self.assertTrue(self.js("blocks[0].end===blocks[1].at"))
+        # A device that cannot decode an Opus excerpt still has the complete file.
+        self.js("""()=>{
+          AudioContext.prototype.decodeAudioData=async()=>{throw new Error('decoder unavailable')};
+          playTempPlot(['店门口有人。'],null,{musicAt:[[0,'cafe']]});
+        }""")
+        self.p.wait_for_function("""WCAudio.status.score==='cafe' && !WCAudio.status.clock &&
+          WCAudio.status.position>.04""")
+        self.assertTrue(self.js("!!document.querySelector('#plotEvent.on')"))
+
+    def test_records_hold_skip_and_unreadable_files(self):
+        # Route the same files supplied by the APK. No music pack is served by Pages.
+        import zipfile
+        pack = zipfile.ZipFile(ROOT / "apk/music.zip")
+        self.addCleanup(pack.close)
+        def serve(route):
+            name = route.request.url.split("/")[-1]
+            if name in ("manifest.js","m01.mp3","m10.ogg","m28.ogg"):
+                mime = {"js":"application/javascript","mp3":"audio/mpeg","ogg":"audio/ogg"}
+                route.fulfill(body=pack.read(name),content_type=mime[name.split(".")[-1]])
+            else:
+                route.fulfill(status=404,body="")
+        self.p.route("**/music/*",serve)
+        self.p.reload()
+        self.wait_ready()
+        self.p.wait_for_function("MusicPlayer.state.ready")
+        self.js("""()=>{
+          state.gramo={own:{legend:1,seven:1}};
+          __GRAMO.sync();MusicPlayer.play(0);
+        }""")
+        self.assertEqual(self.js("[MusicPlayer.state.requested,MusicPlayer.state.pack.tracks.length]"),[False,29])
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          MusicPlayer.open();MusicPlayer.play(9);
+        }""")
+        self.p.wait_for_function("MusicPlayer.state.playing && MusicPlayer.state.el.currentTime>.1")
+        self.assertEqual(self.js("[WCAudio.status.record,WCAudio.status.score,MusicPlayer.state.el.dataset.file]"),
+                         [True,None,"m10.ogg"])
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.js("()=>{MusicPlayer.play(27);MusicPlayer.next();MusicPlayer.pause()}")
+        self.p.wait_for_function("WCAudio.status.score==='shop' && !MusicPlayer.state.playing")
+        self.js("MusicPlayer.play(0)")
+        self.p.wait_for_function("MusicPlayer.state.playing && MusicPlayer.state.el.currentTime>.15")
+        self.js("document.body.classList.add('scene-mode')")
+        self.p.wait_for_function("MusicPlayer.state.plotHold && WCAudio.status.score==='story'")
+        self.assertTrue(self.js("MusicPlayer.state.el.paused"))
+        self.js("document.body.classList.remove('scene-mode')")
+        self.p.wait_for_function("MusicPlayer.state.playing && WCAudio.status.record")
+        self.js("()=>{MusicPlayer.setAllow(['m01.mp3']);MusicPlayer.state.el.currentTime=12;MusicPlayer.next()}")
+        self.p.wait_for_function("MusicPlayer.state.playing&&MusicPlayer.state.el.currentTime<2")
+        self.js("()=>{MusicPlayer.setAllow(['m02.mp3','m03.mp3','m04.mp3','m05.mp3']);MusicPlayer.play(0)}")
+        self.p.wait_for_function("!MusicPlayer.state.requested&&WCAudio.status.score==='shop'")
+        self.assertEqual(self.js("MusicPlayer.state.i"),2)
+        self.js("MusicPlayer.setAllow([])")
+        self.assertEqual(self.js("[MusicPlayer.state.i,MusicPlayer.state.playing,!!document.querySelector('.has-record')]"),
+                         [-1,False,False])
 
     def test_story_chain_keeps_its_curtain(self):
         self.assertTrue(self.js("""()=>{
