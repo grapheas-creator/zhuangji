@@ -179,6 +179,640 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_function("coachStep().k==='install:mb' && state.panel==='inv'")
         self.assertTrue(self.js("!!tutInvEl('mb')"))
 
+    def test_portrait_guide_and_receipt(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.p.emulate_media(reduced_motion="reduce")
+        self.js("""()=>{
+          hideTitle();
+          state.story.flags.opening=1;
+          state.story.seen={chat_chat_chenmo_d1:1,c1d1:true};
+          state.tut.onboarded=1;
+          acceptJob(state.jobs[0].id);
+        }""")
+        self.p.locator("#tutGal.on").wait_for()
+        self.p.locator("#tutVoice").click()
+        self.assertEqual(self.p.locator("#tutVoice").get_attribute("aria-pressed"), "false")
+        self.p.locator("#tutSkip").click()
+        self.p.locator("#mask.on #mNo").click()
+        self.p.locator("#tutGal.on").wait_for()
+        self.assertFalse(self.js("!!state.tut.guideOff"))
+        # Use the actual target at screen coordinates. A visible sticky tab can
+        # otherwise swallow the tap even when the guide looks correctly placed.
+        targets = self.js("TUT_SCRIPT.map(s=>s.k).slice(1)")
+        self.assertEqual(targets[0], "buy:mb")
+        self.assertEqual(targets[-2:], ["deliver","close"])
+        for key in targets:
+            with self.subTest(step=key):
+                if key=="buy:cpu":
+                    self.p.set_viewport_size({"width": 320, "height": 568})
+                self.p.wait_for_function("""key=>{
+                  if(!document.querySelector('#tutGal.on')||_coachKey!==key||
+                     _coachFrozen||_benchDemoOn||document.querySelector('#mask.on'))return false;
+                  const target=tutTargetEl(),r=target?.getBoundingClientRect();
+                  return r?.height>0 && target.contains(
+                    document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+                }""",arg=key,timeout=9000)
+                if key=="deliver":
+                    cost=self.js("totalCost()")
+                    self.assertGreater(cost,0)
+                self.p.evaluate_handle("tutTargetEl()").as_element().click(timeout=9000)
+                if key.startswith("buy:"):
+                    self.p.locator("#mask.buyConfirm.on #mYes").click()
+                elif key=="deliver":
+                    self.p.locator("#mask.on #mYes").wait_for()
+                    self.assertIn(f"成本 ¥{cost}", self.p.locator("#mBody").inner_text())
+                    self.p.locator("#mYes").click()
+                    self.p.locator("#mask.on .receipt").wait_for()
+                    data=self.js("autoSaveData().state.done.at(-1)")
+                    self.assertEqual(data["cost"],cost)
+                    self.assertEqual(data["rewardMoney"],200)
+                    self.assertEqual(data["income"],data["budget"]+data["labor"]-cost)
+                    self.assertEqual(self.js("state.cash"),8000+data["income"]+200)
+                    self.assertIn("+¥200",self.p.locator(".receipt-bonus").inner_text())
+                    self.assertIn(f"¥{data['income']}",self.p.locator(".receipt-profit").inner_text())
+                    self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#dayCard").wait_for()
+        self.assertIn(f"¥{data['income']+200}",self.p.locator("#dayNet").inner_text())
+
+    def test_release_notes_wait_for_title_action(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          localStorage.setItem('wc_seen_build','01436');
+          sessionStorage.setItem('wczj_updated_to',APP_BUILD);
+        }""")
+        self.p.reload()
+        self.wait_ready()
+        self.p.locator("#tLoad").click()
+        self.p.locator("#smask.on").wait_for()
+        self.p.wait_for_timeout(1700)
+        self.assertFalse(self.p.locator("#mask.on").count())
+        self.assertIn("已更新",self.p.locator("#runModeBadge").inner_text())
+        self.assertFalse(self.js("document.body.innerText.includes('游戏已更新到')"))
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.p.locator("#smask.on").wait_for(state="detached")
+        self.p.locator("#runModeBadge").click()
+        self.assertIn(self.js("APP_BUILD"), self.p.locator("#mask.on .build-notes").inner_text())
+        self.assertFalse(self.p.locator("#mNo").is_visible())
+        self.p.locator("#mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.p.locator("#tLoad").click()
+        self.p.locator("#smask.on").wait_for()
+
+    def test_title_does_not_run_daily_events_or_credit_twice(self):
+        raw=self.js("""()=>{
+          Object.assign(state,{day:31,cash:12345,hireN:2,hirePerDay:950,
+            rent:{month:0,util:1000,lastDay:1},jobs:[],dayTotal:0});
+          state.story.flags={reopen:1,reopenDay:17};
+          state.tut.guideOff=true;
+          save();
+          return localStorage.getItem(SAVE);
+        }""")
+        self.p.reload()
+        self.wait_ready()
+        self.p.wait_for_timeout(1450)
+        self.assertEqual(self.js("localStorage.getItem(SAVE)"), raw)
+        self.assertFalse(self.js("!!document.querySelector('#plotEvent,#storyCurtain.on,#mask.on,#tbMask.on')"))
+        self.p.locator("#tLoad").click()
+        self.p.locator("[data-load-auto]").click()
+        self.p.locator("#mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.assertEqual(self.js("[state.cash,state.todayIn,state.todayOut]"),[12345,0,0])
+        self.assertEqual(self.js("""()=>{
+          __ARC.onNewDay();__ARC.onNewDay();
+          return [state.cash,state.todayIn,state.todayOut,state.rent.lastDay];
+        }"""), [13245,1900,1000,31])
+        self.assertEqual(self.js("autoSaveData().state.cash"),13245)
+
+    def test_reopened_modal_survives_previous_close(self):
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          modal('第一步','',()=>modal('第二步','保留此页'));
+          mNo.textContent='临时文字';
+          mYes.click();
+        }""")
+        self.p.wait_for_timeout(350)
+        self.assertEqual(self.p.locator("#mask.on #mTitle").inner_text(), "第二步")
+        self.assertEqual(self.p.locator("#mNo").inner_text(), "取消")
+        self.js("()=>{mNo.click();openSave();closeSave();openSave()}")
+        self.p.wait_for_timeout(350)
+        self.assertTrue(self.js("!!document.querySelector('#smask.on:not(.off)')"))
+
+    def test_load_buttons_stay_under_finger_during_open(self):
+        self.p.set_viewport_size({"width": 360, "height": 800})
+        self.js("()=>{save();tLoad.click()}")
+        for selector in ("[data-load-auto]", "#mYes"):
+            with self.subTest(selector=selector):
+                # Sample the same on-screen point at the start and end of the fade.
+                hit = self.js("""sel=>{
+                  const button=document.querySelector(sel);
+                  const animations=button.closest('.mask').getAnimations({subtree:true});
+                  animations.forEach(a=>{a.pause();a.currentTime=0});
+                  const r=button.getBoundingClientRect();
+                  animations.forEach(a=>a.finish());
+                  return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                }""", selector)
+                self.assertTrue(hit)
+            if selector == "[data-load-auto]":
+                self.p.locator(selector).click()
+                self.p.locator("#mask.on #mYes").wait_for()
+
+    def test_dialogue_framing_previous_and_long_lines(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          PLOT_EVENTS.check={lines:[
+            '墨桀：拿着，先把店开起来。赔了算我的，赚了算你的。',
+            '刘警官：监控我调了。','我：好的。','很长的一段旁白。'.repeat(18)]};
+          window.ended=0;
+          playPlotEvent('check',()=>window.ended++);
+          plotEvent.click();
+        }""")
+        self.assertEqual(self.js("galText.innerText.split('\\n')"),
+                         ["拿着，先把店开起来。","赔了算我的，赚了算你的。"])
+        self.assertTrue(self.js("galPrev.disabled"))
+        self.assertTrue(self.js("""()=>{
+          const name=galName.getBoundingClientRect(),text=galText.getBoundingClientRect();
+          const box=document.querySelector('#plotEvent .scene-dialog');
+          return name.bottom<text.top && text.width>innerWidth*.72 &&
+            galVid.clientHeight>innerHeight*.8 && text.bottom<galHint.getBoundingClientRect().top &&
+            getComputedStyle(box).backgroundImage.split('data:image/webp').length===9;
+        }"""))
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("galSprite.complete&&galSprite.naturalHeight>0&&galWho.innerText==='刘警官'")
+        self.p.locator("#galPrev").click()
+        self.assertEqual(self.js("galWho.innerText"),"墨桀")
+        self.assertTrue(self.js("galPrev.disabled"))
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("()=>{document.body.classList.add('no-motion');plotEvent.click();plotEvent.click()}")
+        self.assertEqual(self.js("galWho.innerText"),"旺财")
+        self.assertTrue(self.js("galVid.style.display==='none'&&galSprite.style.display!=='none'"))
+        self.js("plotEvent.click()")
+        self.assertEqual(self.js("galHint.innerText"),"轻触翻页")
+        self.assertFalse(self.p.locator("#galName").is_visible())
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("galText.scrollTop>0 && !window.ended"))
+        self.js("()=>{const o=plotEvent;for(let i=0;i<24;i++)o.click()}")
+        self.p.locator("#plotEvent").wait_for(state="detached")
+        self.assertEqual(self.js("window.ended"),1)
+
+    def test_portrait_recovers_current_speaker_after_context_loss(self):
+        self.p.set_viewport_size({"width": 360, "height": 800})
+        can_lose = self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;playPlotEvent('mojie6');
+          const gl=galVid.getContext('webgl');
+          window.losePortrait=gl?.getExtension('WEBGL_lose_context');
+          return !!window.losePortrait;
+        }""")
+        if not can_lose:
+            self.skipTest("This Chromium build cannot simulate WebGL context loss")
+        self.p.wait_for_function("!galVid.style.background && !PORTRAIT_VIDS.mojie_default.paused")
+        self.js("losePortrait.loseContext()")
+        self.p.wait_for_function("""galVid.style.background.includes(SPRITES.mojie.default)
+          && PORTRAIT_VIDS.mojie_default.paused""")
+        # Continue while the GPU is unavailable. Only the new speaker may resume.
+        self.js("""()=>{
+          for(let i=0;i<2 && galWho.innerText==='墨桀';i++)plotEvent.click();
+        }""")
+        self.assertEqual(self.js("galWho.innerText"), "旺财")
+        self.assertTrue(self.js("galVid.style.background.includes(SPRITES.wangcai.default)"))
+        self.js("losePortrait.restoreContext()")
+        self.p.wait_for_function("""!galVid.style.background && PORTRAIT_VIDS.wangcai_default
+          && !PORTRAIT_VIDS.wangcai_default.paused""")
+        self.assertTrue(self.js("PORTRAIT_VIDS.mojie_default.paused"))
+
+    def test_story_preview_matches_orders_after_reopening(self):
+        self.p.set_viewport_size({"width": 320, "height": 568})
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          state.day=17;
+          state.story.flags={robbery:1,reopen:1,reopenDay:17,policeDone:1};
+          const upgrade=buildStoryJob(storyDef('c3d1'));
+          Object.assign(upgrade,{id:'CG1',bornDay:17});
+          state.story.seen={c3d1:true};
+          state.jobs=[upgrade];state.activeId=null;
+        }""")
+        self.assertEqual(self.js("storyToday().who"),"陈默")
+        self.assertNotIn("教务处主任",self.js("jobsHTML()"))
+        self.js("""()=>{
+          state.day=18;
+          const next=buildStoryJob(storyDef('c1d3'));
+          next.bornDay=18;state.jobs.push(next);
+          openSave();maybeStoryPopup();
+        }""")
+        self.assertEqual(self.js("storyToday().who"),"周芹")
+        self.assertFalse(self.js("!!document.querySelector('#storyPop')"))
+        self.js("closeSave()")
+        self.p.locator("#storyPop.on .sp-who").wait_for(timeout=4100)
+        self.assertEqual(self.p.locator("#storyPop .sp-who").inner_text(),"周芹")
+        self.assertTrue(self.js("""()=>{
+          const card=document.querySelector('#storyPop .sp-card');
+          const msg=card.querySelector('.sp-message');
+          const face=document.querySelector('#storyPop .sp-guest img');
+          return face && face.getBoundingClientRect().top<card.getBoundingClientRect().top &&
+            msg.scrollWidth<=msg.clientWidth+1 && msg.scrollHeight<=msg.clientHeight+1 &&
+            spTake.getBoundingClientRect().bottom<=innerHeight;
+        }"""))
+        self.p.locator("#spLater").click()
+        self.p.locator("#storyPop").wait_for(state="detached")
+        self.assertTrue(self.js("!unseenStoryJob()"))
+
+    def test_resume_chapter_without_repeating_inventory_or_loss(self):
+        # 01436 saved policeDone before the player had picked a difficulty.
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          Object.assign(d.state,{day:4,jobs:[],dayTotal:0});
+          d.state.story.flags={
+            robbery:1,policeDay:1,policeVisit:1,policeDone:1,reopenDay:17,
+            stolenInv:JSON.stringify(d.state.inv)
+          };
+          d.state.inv=[];
+          restoreSave(d);
+        }""")
+        self.p.locator("#diffPick.on").wait_for(timeout=3000)
+        self.assertEqual(self.js("autoSaveData().state.story.flags.arcStep"),"choice")
+        self.js("""()=>{
+          const btn=document.querySelector('[data-d="wangcai"]');
+          btn.click();btn.click();
+        }""")
+        self.p.locator("#plotEvent.on").wait_for()
+        n=self.js("state.inv.length")
+        self.assertGreater(n,0)
+        self.assertEqual(self.js("autoSaveData().state.story.flags.arcStep"),"result")
+        self.p.reload()
+        self.wait_ready()
+        self.assertFalse(self.js("!!document.querySelector('#plotEvent,#diffPick,#storyCurtain.on')"))
+        self.js("restoreSave(autoSaveData())")
+        self.p.wait_for_function("state.story.flags.arcStep==='result' && document.querySelector('#plotEvent.on')")
+        self.assertEqual(self.js("state.inv.length"),n)
+        self.assertEqual(self.js("new Set(state.inv.map(x=>x.uid)).size"),n)
+        self.js("""()=>{
+          const el=document.getElementById('plotEvent');
+          for(let i=0;i<100;i++)el.click();
+        }""")
+        self.p.wait_for_function("state.story.flags.arcStep==='reopen' && document.querySelector('#plotEvent.on')")
+        self.js("""()=>{
+          const el=document.getElementById('plotEvent');
+          Math.random=()=>0.95;
+          for(let i=0;i<100;i++)el.click();
+        }""")
+        self.p.wait_for_function("state.story.flags.arcStep==='gpu' && document.querySelector('#plotEvent.on')")
+        self.assertEqual(self.js("[state.cash,state.todayOut,state.story.flags.gpuWon]"),[7380,620,False])
+        self.p.reload()
+        self.wait_ready()
+        self.js("restoreSave(autoSaveData())")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertEqual(self.js("[state.cash,state.todayOut]"),[7380,620])
+        self.js("""()=>{
+          const el=document.getElementById('plotEvent');
+          for(let i=0;i<100;i++)el.click();
+        }""")
+        self.p.locator("#chatPop.on").wait_for()
+        self.js("""async()=>{
+          const chat=document.getElementById('chatPop');
+          for(let i=0;i<48&&chat.classList.contains('on');i++){
+            chat.click();
+            await new Promise(resolve=>setTimeout(resolve,110));
+          }
+        }""")
+        self.p.locator("#storyPop.on").wait_for()
+        self.assertEqual(self.js("state.jobs.map(j=>j.id)"),["CG1"])
+        self.assertTrue(self.js("!!document.querySelector('#storyCurtain.on')"))
+        self.p.locator("#spTake").click()
+        self.p.locator("#storyPop").wait_for(state="detached")
+        self.assertEqual(self.js("""[
+          state.day,state.activeId,state.cash,state.jobs.filter(j=>j.storyId==='c3d1').length,
+          !!document.querySelector('#storyCurtain.on,#plotEvent,#chatPop'),__ARC.resume()
+        ]"""),[17,"CG1",7380,1,False,False])
+
+    def test_debug_skip_and_normal_skip(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        start="""()=>{
+          newGame(true);
+          hideTitle();
+          state.story.flags.opening=1;
+          state.story.seen={chat_chat_chenmo_d1:1,c1d1:true};
+          state.tut.onboarded=1;
+          acceptJob(state.jobs[0].id);
+        }"""
+        self.js(start)
+        self.p.locator("#tutGal.on").wait_for()
+        self.assertEqual(self.p.locator("#dbgFinishTut").count(),0)
+        self.p.locator("#tutSkip").click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.p.locator("#btnClose").click()
+        self.p.locator("#mask.on").wait_for()
+        self.assertEqual(self.js("[state.day,state.tut.guideOff,job().storyId,!!document.querySelector('#dayOverlay')]"),
+                         [1,True,"c1d1",False])
+        # The developer button must work even when the tutorial captures touches.
+        self.p.goto(self.url+"?debug=1")
+        self.wait_ready()
+        self.js(start)
+        self.p.locator("#tutGal.on").wait_for()
+        self.p.locator("#dbgFinishTut").click()
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertEqual(self.js("""[
+          state.day,state.story.flags.arcStep,state.story.done.c1d1,!!state.customers['陈默'].machine.cpu,
+          state.jobs.length,state.cash,!!document.querySelector('#tutGal.on')
+        ]"""),[2,"robbery",True,True,0,8000,False])
+        self.p.locator("#dbgFinishTut").wait_for(state="hidden")
+
+    def test_chenmo_upgrade_pickup_and_first_free_day(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.p.emulate_media(reduced_motion="reduce")
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          Object.assign(d.state,{day:17,jobs:[],dayTotal:0});
+          d.state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17,arcStep:'offer'};
+          d.state.tut.guideOff=true;
+          restoreSave(d);
+        }""")
+        self.p.locator("#spLater").click()
+        self.p.locator("#storyPop").wait_for(state="detached")
+        self.assertEqual(self.js("state.jobs.map(j=>j.id)"),["CG1"])
+        self.p.locator("#btnClose").click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.js("deliver()")
+        self.assertEqual(self.js("[state.day,job().id,!!build.gpu1,!!state.story.done.c3d1]"),
+                         [17,"CG1",False,False])
+        # Even an empty shop after a total loss must be able to finish this order.
+        self.js("state.cash=state.dayStartCash=0;state.inv=[];renderAll()")
+        self.p.locator('[data-cards="shop"]').click()
+        self.assertTrue(self.js("""()=>{
+          const rows=[...document.querySelectorAll('[data-buy]')];
+          return rows.length>0 && rows.every(b=>upgradeOptions().fits(G.find(x=>x.n===b.dataset.buy)));
+        }"""))
+        self.p.locator("#toggleGpuFit").click()
+        self.assertTrue(self.js("filt.allGpu"))
+        self.p.locator("#toggleGpuFit").click()
+        buy=self.p.locator('[data-buy][data-kind="used"]').first
+        buy.click()
+        self.assertIn("预付款",self.p.locator("#mBody").inner_text())
+        self.p.locator("#mNo").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.assertEqual(self.js("[state.inv.length,state.todayIn,state.cash]"),[0,0,0])
+        buy.click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        price=self.js("state.inv[0].paid")
+        self.assertGreater(price,0)
+        self.assertEqual(self.js("[state.cash,state.todayIn,state.todayOut,!!build.gpu1,job().gpuAdvance]"),
+                         [0,price,price,False,price])
+        self.p.locator(".gpu-picked [data-install]").click()
+        self.p.locator("#swapCard").wait_for()
+        self.assertEqual(self.js("build.gpu1.paid"),price)
+        self.p.reload()
+        self.wait_ready()
+        self.js("restoreSave(autoSaveData())")
+        self.assertEqual(self.js("job().gpuAdvance"),price)
+        expected=self.js("job().partBudget+jobLabor(job())+storyDef('c3d1').reward.money")
+        self.js("deliver()")
+        self.p.locator("#mask.receipt-open.on").wait_for()
+        paid=self.js("state.cash")
+        self.assertAlmostEqual(paid,expected-price)
+        self.assertAlmostEqual(self.js("state.todayIn"),expected)
+        self.assertEqual(self.js("[state.day,state.jobs.length,autoSaveData().state.story.flags.arcStep]"),
+                         [17,0,"pickup"])
+        # Quit on the receipt, then again on closing. Neither path should pay twice.
+        for step,selector in [("pickup","#plotEvent.on"),("closing","#dayOverlay.after-pickup")]:
+            self.p.reload()
+            self.wait_ready()
+            self.js("restoreSave(autoSaveData())")
+            self.p.locator(selector).wait_for()
+            self.assertEqual(self.js("[state.story.flags.arcStep,state.day,state.jobs.length,state.cash]"),
+                             [step,17,0,paid])
+            if step=="pickup":
+                self.js("""()=>{
+                  const plot=document.getElementById('plotEvent');
+                  for(let i=0;i<100;i++)plot.click();
+                }""")
+                self.p.locator("#dayOverlay.after-pickup").wait_for()
+        self.p.locator("#dayGo").click()
+        self.p.wait_for_function("state.day===18")
+        self.assertEqual(self.js("""[
+          state.cash,!!state.story.flags.arcStep,state.jobs.some(j=>!j.story),
+          state.jobs.some(j=>j.storyId==='c1d3'),state.jobs.some(isChenmoUpgrade)
+        ]"""),[paid,False,True,True,False])
+
+    def test_legacy_reopening_holds_early_orders_and_benches(self):
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          const st=d.state;
+          st.story.flags={reopenDay:17,robbery:1,reopen:1,opening:1};
+          st.story.seen={c3d1:true};
+          st.story.done.c1d1=true;
+          st.tut.guideOff=true;
+          const old={id:'J17-2',status:'taken',bornDay:17,dueDay:17,client:'老客',
+            name:'办公机',cat:'办公机',sw:'办公',extra:[],partBudget:1500,target:{ts:0,cs:10,ram:8}};
+          const up=Object.assign(buildStoryJob(storyDef('c3d1')),{id:'CG1',bornDay:17});
+          Object.assign(st,{day:17,jobs:[old,up],activeId:old.id,dayTotal:2});
+          d.build=chenmoStarterPC();
+          restoreSave(d);
+        }""")
+        self.assertEqual(self.js("""[
+          state.jobs.map(j=>j.id),state.dayTotal,state.activeId,state.afterChenmo.activeId,
+          !!state.benches['J17-2'].cpu
+        ]"""),[["CG1"],1,None,"J17-2",True])
+        self.js("""()=>{
+          const d=autoSaveData();
+          d.state.story.done.c3d1=true;
+          d.state.jobs=[];
+          d.state.story.flags.arcStep='closing';
+          restoreSave(d);
+        }""")
+        self.p.locator("#dayGo").click()
+        self.p.wait_for_function("state.day===18")
+        self.assertEqual(self.js("""[
+          state.activeId,job().status,job().dueDay,job().bornDay,!!build.cpu,
+          state.jobs.filter(j=>j.id==='J17-2').length,!!state.afterChenmo
+        ]"""),["J17-2","taken",18,18,True,1,False])
+
+    def test_resume_welcome_and_flower_frame(self):
+        self.p.set_viewport_size({"width":320, "height":568})
+        # Simulate an Android process restart after the chat and before acceptance.
+        self.js("""()=>{
+          state.story.flags={opening:true,introPending:1};
+          state.story.seen={plot_opening:1,chat_chat_chenmo_d1:1};
+          save();
+          restoreSave(autoSaveData());
+        }""")
+        self.p.locator("#mask.welcome-open.on").wait_for(timeout=3000)
+        self.assertFalse(self.js("!!document.querySelector('#plotEvent,#chatPop,#storyPop,#storyCurtain.on')"))
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.assertEqual(self.js("state.tut.onboarded"),1)
+        self.p.locator("#spTake").wait_for()
+        self.assertTrue(self.js("""()=>{
+          const el=document.querySelector('#storyPop .sp-card');
+          return getComputedStyle(el).backgroundImage.split('data:image/webp').length===9 &&
+            el.clientHeight>=el.scrollHeight-1 && spTake.getBoundingClientRect().bottom<innerHeight;
+        }"""))
+        self.p.locator("#spTake").click()
+        self.p.locator("#tutGal.on").wait_for(timeout=4500)
+        self.assertFalse(self.js("!!autoSaveData().state.story.flags.introPending"))
+        self.assertTrue(self.js("""()=>{
+          const g=document.querySelector('#tutGal .guide-card');
+          return getComputedStyle(g).backgroundImage.split('data:image/webp').length===9 &&
+              g.getBoundingClientRect().top>tutTargetEl().getBoundingClientRect().bottom;
+        }"""))
+        self.p.locator("#tutSkip").click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.assertTrue(self.js("state.tut.guideOff&&!tutLocked()&&!document.querySelector('#tutGal.on,.guide-item')"))
+        # The guide's old filter must not survive in free play.
+        self.assertFalse(self.js("!!filt.q"))
+
+    def test_repayment_dialogue_survives_close_and_reload(self):
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;state.day=19;
+          state.story.flags={opening:1,reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          state.jobs=[];state.cash=16300;state.todayOut=0;
+          repayDebt();mYes.click();mYes.click();
+        }""")
+        self.p.locator("#plotEvent.on").wait_for(timeout=5000)
+        self.assertEqual(self.js("[state.cash,state.todayOut,pendingVisit()]"),[8300,8000,'mojie15'])
+        self.p.reload()
+        self.wait_ready()
+        self.assertFalse(self.js("!!document.querySelector('#plotEvent,#storyCurtain.on')"))
+        self.js("restoreSave(autoSaveData())")
+        self.p.locator("#plotEvent.on").wait_for(timeout=5000)
+        self.js("""()=>{
+          const el=plotEvent;
+          for(let i=0;i<100;i++)el.click();
+        }""")
+        self.p.locator("#plotEvent").wait_for(state="detached")
+        self.assertEqual(self.js("""()=>{
+          repayDebt();maybeStoryPopup();
+          return [state.cash,state.todayOut,!!pendingVisit(),autoSaveData().state.story.flags.plot_mojie15,
+                  !!document.querySelector('#plotEvent,#storyCurtain.on,#mask.on')];
+        }"""),[8300,8000,False,True,False])
+
+    def test_auto_repayment_waits_for_monthly_bill(self):
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;state.day=30;
+          state.story.flags={opening:1,reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          state.jobs=[];state.dayTotal=0;state.cash=13200;state.todayOut=0;
+          state.rent={month:0,util:1000,tax:0,lastDay:0};
+          btnClose.onclick();daySkip.onclick();
+        }""")
+        self.p.locator("#dayOpen").click()
+        self.p.locator("#mask.on").wait_for()
+        self.assertEqual(self.js("[state.day,state.cash,state.todayOut,mTitle.innerText,!!document.querySelector('#plotEvent')]"),
+                         [31,4200,9000,"月底账单",False])
+        self.js("mYes.click()")
+        self.p.locator("#plotEvent.on").wait_for(timeout=5200)
+        self.assertEqual(self.js("[pendingVisit(),debtDue(),state.cash]"),["mojie15",False,4200])
+
+    def test_diagnostic_card_and_story_requirements(self):
+        self.assertEqual(self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;state.hasDiagCard=true;
+          state.activeId='repair';
+          const list=REPAIR_KB.map(({k})=>{
+            state.jobs=[{id:state.activeId,repair:{fault:k}}];
+            __ARC.diagCard();
+            const [code,message]=diagnoseFault(k);
+            return [k,code,mBody.textContent.includes(message) && !!mBody.querySelector('svg')];
+          });
+          return list;
+        }"""),[[k,code,True] for k,code in [
+            ('psu','--'),('ram','C1'),('gpu1','25'),('mb','00'),
+            ('disk','A2'),('cpu','00'),('dust','A0'),('os','9C')]])
+        self.assertEqual(self.js("buildStoryJob(STORY[5]).newFor"),['psu'])
+        self.assertTrue(self.js("STORY.slice(1).every(x=>x.lines.length<=4 && x.lines.length && x.tip && x.after)"))
+
+    def test_repairs_only_need_the_advertised_fix(self):
+        self.assertEqual(self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;state.day=22;
+          state.story.flags={reopen:1,reopenDay:17,policeDone:1,robbery:1,opening:1};
+          const jobs=STORY.filter(s=>s?.job.repair).map(buildStoryJob);
+          state.jobs=jobs;
+          return jobs.map(j=>{
+            state.activeId=j.id;
+            build=repairMachine(j);
+            const slots=[build.cpu,build.psu,build.gpu1,...build.rams,...build.sata,...build.m2];
+            return [j.id,checks().filter(c=>!c.ok).map(c=>c.m),
+                    slots.filter(x=>x?.faulty&&x.part.faulty).length,
+                    j.repair.fault!=='disk'||build.sata[0]?.part.kind==='hdd'];
+          });
+        }"""),[[job,[],count,True] for job,count in [
+            ('S8',1),('S9',1),('S10',1),('S11',0),('S12',1),('S15',1)]])
+        self.assertEqual(self.js("""()=>{
+          const j=state.jobs.find(j=>j.id==='S12');
+          state.activeId=j.id;state.benches[j.id]=build=repairMachine(j);
+          build.case=null;build.paste=false;save();
+          const data=autoSaveData();
+          applyState(data.state,data.build);
+          const repaired=build.case?.owner===j.id&&build.paste;
+          build.case=null;save();
+          const next=autoSaveData();applyState(next.state,next.build);
+          return [repaired,build.case,build.paste];
+        }"""),[True,None,True])
+
+    def test_police_side_job_requires_success_and_queues_bulk_once(self):
+        self.js("""()=>{
+          hideTitle();document.body.classList.add('no-motion');state.tut.guideOff=true;
+          state.day=20;state.jobs=[];state.dayTotal=0;
+          state.story.flags={reopen:1,reopenDay:17,policeDone:1,robbery:1,opening:1};
+          state.gramo={day3:1,own:{}};
+          __GRAMO.onDay(20);__GRAMO.onDay(20);save();maybeStoryPopup();
+        }""")
+        self.assertEqual(self.js("[pendingVisit(),state.jobs.length]"),["police1",0])
+        self.js("()=>{const el=plotEvent;for(let i=0;i<45;i++)el.click()}")
+        self.p.locator("#plotEvent").wait_for(state="detached")
+        self.assertEqual(self.js("""()=>{
+          acceptJob('PL1');deliver();
+          return [!!state.gramo.policeBulkDay,job().id,job().dueDay,state.dayTotal];
+        }"""),[False,'PL1',22,1])
+        self.assertEqual(self.js("""()=>{
+          const disk=build.sata[0];
+          const {faulty,...part}=disk.part;
+          build.sata[0]={part,shop:'tb',paid:60};
+          deliver();return autoSaveData().state.gramo.policeBulkDay;
+        }"""),22)
+        self.js("mYes.click()")
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.js("""()=>{
+          state.day=22;__GRAMO.onDay(22);__GRAMO.onDay(22);maybeStoryPopup();
+        }""")
+        self.assertEqual(self.js("pendingVisit()"),"policeBulk")
+        self.js("()=>{const el=plotEvent;for(let i=0;i<45;i++)el.click()}")
+        self.p.locator("#plotEvent").wait_for(state="detached")
+        self.assertEqual(self.js("state.jobs.filter(j=>j.id==='PL2').map(j=>j.bulkQty)"),[3])
+
+    def test_fan_repair_save_and_music_unlock(self):
+        self.js("""()=>{
+          hideTitle();document.body.classList.add('no-motion');state.tut.guideOff=true;
+          state.day=36;state.jobs=[];state.dayTotal=0;
+          state.story.flags={reopen:1,reopenDay:17,policeDone:1,robbery:1,opening:1};
+          state.gramo={day3:1,policeJob:1,own:{}};
+          __GRAMO.onDay(36);__GRAMO.onDay(36);save();
+          const data=autoSaveData();
+          applyState(data.state,data.build);
+          acceptJob('GR5');deliver();
+        }""")
+        self.assertEqual(self.js("""[
+          state.jobs.length,job().dueDay,build.cpu.part.s,build.cpu.faulty,
+          !!state.gramo.shop7,!!state.story.done.g5
+        ]"""),[1,36,"LGA1151V2",True,False,False])
+        self.js("""()=>{
+          const {faulty,...part}=build.cpu.part;
+          build.cpu={part,paid:200,shop:'tb'};build.sata[0].owner=null;
+          deliver();
+        }""")
+        self.assertFalse(self.js("!!state.gramo.shop7"))
+        self.assertIn("原硬盘",self.js("result.textContent"))
+        self.js("()=>{build.sata[0].owner=job().id;deliver()}")
+        self.assertTrue(self.js("!!autoSaveData().state.gramo.shop7&&!!state.story.done.g5"))
+        self.p.locator("#mask.receipt-open.on #mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.js("openLife()")
+        self.p.locator("[data-gramo=seven]").click()
+        self.assertEqual(self.js("""()=>{
+          const before=state.cash,out=state.todayOut;
+          mYes.click();mYes.click();__GRAMO.onDay(36);
+          return [before-state.cash,state.todayOut-out,__GRAMO.allow().length,state.jobs.length];
+        }"""),[2200,2200,28,0])
+
     def test_story_chain_keeps_its_curtain(self):
         self.assertTrue(self.js("""()=>{
           _storyChain=true;
@@ -284,6 +918,14 @@ class GameTests(unittest.TestCase):
         build=json.loads((ROOT/"apk/version.json").read_text())["content"]
         self.assertEqual(self.js("APP_BUILD"), build)
         self.p.route("**/apk/version.json*", lambda route: route.fulfill(json={"content":"99999"}))
+        self.js("window.dispatchEvent(new Event('online'))")
+        self.p.get_by_text("发现新版本", exact=False).first.wait_for()
+        self.p.locator("#tLoad").click()
+        self.p.wait_for_timeout(1100)
+        self.assertTrue(self.p.locator("#smask.on").is_visible())
+        self.assertEqual(self.p.url,self.url)
+        self.js("__WC_BACK()")
+        self.p.locator("#smask.on").wait_for(state="detached")
         self.js("window.dispatchEvent(new Event('online'))")
         self.p.get_by_text("发现新版本", exact=False).first.wait_for()
         self.js("hideTitle()")

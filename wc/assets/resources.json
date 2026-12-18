@@ -40,11 +40,6 @@
     "sha256": "5873c733c3355c455a9f4c4e62fb88d4d38966b03c6f258ffff4987d44d59cfe"
   },
   {
-    "path": "assets/media/0f53428d2962b07f.jpeg",
-    "size": 217794,
-    "sha256": "0f53428d2962b07f060a2fc0b35dd8f05466f4cc65b31d8233bbcb89fc4aa556"
-  },
-  {
     "path": "assets/media/32c82af96c6bd1dd.webp",
     "size": 53112,
     "sha256": "32c82af96c6bd1ddaef9aa8e87fb273c7c3001bc121ada7c7cf4a488e3d6d641"
@@ -720,49 +715,44 @@
     "sha256": "2c26fec7bef1cae29fc99c9fbaf49448ccdda91a158b6e2177b61c27be4b3be1"
   },
   {
-    "path": "assets/media/56080e4b147c0ba4.webm",
-    "size": 1103825,
-    "sha256": "56080e4b147c0ba482282a8729b58fd0bc4e82c4347912c9f72dc1cd41378693"
+    "path": "assets/portraits/mojie_default.webm",
+    "size": 818840,
+    "sha256": "9958e120ffeddc416bffffb9ad640e8ad6c91a30fd4690da7b7991ffa19d8ac8"
   },
   {
-    "path": "assets/media/63e6b4891c9245f1.webm",
-    "size": 1168441,
-    "sha256": "63e6b4891c9245f152aea05e9b6745f1db7351d478adc693f9137c59964100a6"
+    "path": "assets/portraits/mojie_serious.webm",
+    "size": 744601,
+    "sha256": "917f7fa2a5c8389ba80c2a963be146fa4bc59579389d779e86e8c3fe83e5a05a"
   },
   {
-    "path": "assets/media/5d4e7419fc113403.webm",
-    "size": 1059392,
-    "sha256": "5d4e7419fc113403b7020265f7f6aa8910f04a5aac79313c882c52d3b74edb9d"
+    "path": "assets/portraits/mojie_work.webm",
+    "size": 856773,
+    "sha256": "c9217a2fbc474a838125358653cf59099e72926352f2179fcee63f5b0a3df195"
   },
   {
-    "path": "assets/media/364bb72ede42db23.webm",
-    "size": 1107189,
-    "sha256": "364bb72ede42db232b2fcd2f69e75b895b814a412aca8e9a054edd362d6f9e82"
+    "path": "assets/portraits/mojie_skirt.webm",
+    "size": 839113,
+    "sha256": "c123ddd34f5d23505cd8fe47f3788b7239cbfa1fcbebd9154c26ac5be25943c1"
   },
   {
-    "path": "assets/media/2b7dcfed507a83f2.webm",
-    "size": 835607,
-    "sha256": "2b7dcfed507a83f27cfe0cd200051e4bb17596d8c2bb66e24425b8aeb9fa5d6c"
+    "path": "assets/portraits/mojie_dress.webm",
+    "size": 898695,
+    "sha256": "b6b09d4b2bc52dafcf525104cf4e663661d029265b315771fe3ac69a01f78fd3"
   },
   {
-    "path": "assets/media/aefc9824e56b19a0.webm",
-    "size": 3153203,
-    "sha256": "aefc9824e56b19a0e32f43e3d0432d27922f351a0260b08f24be68bd2e8ae6c6"
+    "path": "assets/portraits/wangcai_default.webm",
+    "size": 2661880,
+    "sha256": "44d299e32e9a15a35c8ed7f36e34eccc83f878610b64b45d6db01a07df05e398"
   },
   {
-    "path": "assets/media/a695d122da50cb20.webm",
-    "size": 4374644,
-    "sha256": "a695d122da50cb206f4f0cf9c9aec1a3d9dc64521883d66379bec7808d996261"
+    "path": "assets/portraits/wangcai_work.webm",
+    "size": 2165359,
+    "sha256": "d97a4edc423a7555f3c2fd73020156c2ab2ade941b863fb932ef07871ddedb17"
   },
   {
-    "path": "assets/media/4371cb77ee708fdd.webm",
-    "size": 4131325,
-    "sha256": "4371cb77ee708fddf3c8a7909ebef9ce8f609c1099063fec0565458616a39f63"
-  },
-  {
-    "path": "assets/media/ee091740920af97e.webm",
-    "size": 2624788,
-    "sha256": "ee091740920af97e761cf0af820d20c074d9d5dbcee4442b896899d762b76c3c"
+    "path": "assets/portraits/wangcai_serious.webm",
+    "size": 1442820,
+    "sha256": "912148b2e0fb490f965e37069f14857cf61134842da4e994c07be23c4305e30b"
   },
   {
     "path": "assets/robbery.webp",
@@ -790,9 +780,19 @@
     "sha256": "b36becf5e38693ed1fcbe136192e82acfd9c917b751ccfb819509d16d047df98"
   },
   {
+    "path": "assets/sakura-shop.webp",
+    "size": 325642,
+    "sha256": "bb20a7be968cea47c2051cb206adf1fcc9252d628d4b16e7645aede494308ecf"
+  },
+  {
+    "path": "assets/officer-liu.webp",
+    "size": 138748,
+    "sha256": "dbaaa089aabfe05706a9195bfcfca253ca126bb51a287870c8d5ace11acb9455"
+  },
+  {
     "path": "assets/media-index.js",
-    "size": 10231,
-    "sha256": "e9cb15eaf202c54812593662669829584fe1e4ad29cae154653ce296e6a09f4c"
+    "size": 10175,
+    "sha256": "1944124c00168d5f0a3ca0eb8283f18a2fdb65ccaaedda5ba8ee58d965718ccb"
   },
   {
     "path": "assets/art-coach-full.js",
@@ -826,8 +826,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 681395,
-    "sha256": "a172c351fd32100c8f3a4c35e4538180c0f3f592d72d601cbb7e28ee8f95a63a"
+    "size": 641731,
+    "sha256": "cb278333832b5c5d98f42c6d4b226e76535728e54167b22359b479f06387a467"
   },
   {
     "path": "assets/misc-stats.js",
@@ -840,34 +840,29 @@
     "sha256": "4788a9148f1df7b127c8132edeb8d2d6cbb0b7d356cef827778bdb04610f34f6"
   },
   {
-    "path": "assets/misc-tut-next.js",
-    "size": 366,
-    "sha256": "8df3dba6fdac8cf4ffc23a1e8c18372532619c873bd3418dfc7f4ff40d5d7ca9"
-  },
-  {
     "path": "assets/misc-fx-prefs.js",
     "size": 2257,
     "sha256": "c0f78e3196b1883873770ddd0cc36a03660b1c7d5a55bbc6adcd7b736cdde652"
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 51572,
-    "sha256": "d5c6a7d741e6549577981c29828f60e4d9ef67e66567732cd1c3ec3bb0ec2bd3"
+    "size": 51062,
+    "sha256": "972c1c55125528c808192910e1064ec96e8dd4e56f8fb9b1a79aa54976ff1ada"
   },
   {
     "path": "assets/art-sprites.js",
-    "size": 252195,
-    "sha256": "b61990fe1a4bccc6f2b9263c297d4f10a2610fc8d1a875138b7fc5e5c791b4b0"
+    "size": 251992,
+    "sha256": "73d3de479fb277c92dac466553b5af2f508f24d01ec23551cbada623c197f3cb"
   },
   {
     "path": "assets/misc-version-check.js",
-    "size": 3779,
-    "sha256": "e85045e7f5ea616e9064d9e97bec3630e57c4eaf5be158c764cf3709a1bf6264"
+    "size": 3039,
+    "sha256": "1c36d66393367c07b6afc8ebf86e5d1e82b84109f49ce8a89b7d0d35ecc4a772"
   },
   {
     "path": "assets/misc-debug-panel.js",
-    "size": 4772,
-    "sha256": "35585a448a5f03eeb3f2882f31da4d6e6a6d8d811a38800d89b388961370fdff"
+    "size": 5241,
+    "sha256": "5bc2e8734c23138c2f6097d84662d5720310b618018dc01f96185645e08ad4ef"
   },
   {
     "path": "assets/misc-context-menu.js",
