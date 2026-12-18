@@ -1,40 +1,22 @@
 
 
 
-/* ══════════════════════════════════════════════════════════════
-   game.js 目录 — 自动生成，按行号或章节名搜索即可跳转
-   ══════════════════════════════════════════════════════════════
-   L31     基础
-   L122    数据
-   L586    真实型号覆盖：清掉程序生成的机箱/散热，换成市面真实型号
-   L587    精简商品表：机箱 / 散热只保留有代表性的型号（用户要求）
-   L1208   topcpu.net 跑分校准（2026-10-27）
-   L1388   淘宝实价校准（2026-10-28 抓取，样本≥5 且偏差<80% 才采用）
-   L2151   软件库
-   L2198   第一章剧情
-   L2492   剧情插曲：第三天打烊后，技嘉推销员上门
-   L3024   任务
-   L3536   状态
-   L3801   淘宝来信
-   L3933   存档系统
-   L4077   筛选
-   L4197   机箱示意图
-   L4198   3D 机箱（Three.js）
-   L4251   ITX 套图（2026-11-04 生成）：mini-ITX 主板俯视 + ITX 机箱正面
-   L4255   2026-11-04 四套 ITX 主板实拍（900×900，构图已统一）
-   L4262   2026-11-04 ITX 新增：B560 / Z790 / Z890(1851)
-   L4466   渲染
-   L4844   新手清单：跟着操作自动打勾，做完自动收起
-   L4867   傻瓜式引导：按装机顺序一步步带，聚光灯打在下一步该点的地方
-   L7489   交付演出
-   L8249   设置页：音乐 / 音效 / 语音 音量
-   L8742   电脑端引导 v3（状态机，整块重写）
-   ══════════════════════════════════════════════════════════════ */
-
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01434';
+const APP_BUILD='01435';
+// 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
+if(!window.WCAssets){
+  const entry=new URL(location.href);
+  if(!window.WCBridge&&!/WCShell\//i.test(navigator.userAgent)){
+    location.replace(new URL('../',entry).href);
+  }else if(entry.searchParams.get('v')!==APP_BUILD){
+    entry.searchParams.set('v',APP_BUILD);
+    entry.searchParams.set('t',String(Date.now()));
+    location.replace(entry.href);
+  }
+  window.WCAssets={url:path=>path,ready:Promise.resolve()};
+}
 window.__BOOT_OK=1;
 const APP_FULL=APP_VER+'.'+APP_BUILD;
 /* 水印上统一的写法：v0.12.0 · 01182 */
@@ -55,24 +37,7 @@ function syncModalLock(){
     }
   }catch(e){}
 }
-/* 夸克 / UC / 百度这类浏览器会注入自己的脚本和阅读模式，
-   重特效（backdrop-filter、大面积渐变、动画）在它们里面容易闪或掉帧。
-   QQ 不再算低特效：玩家要保留动画与毛玻璃，X5 的两个渲染坑单独用 x5 兜底。 */
 function watchModals(){
-  try{
-    const ua=navigator.userAgent||'';
-    if(/MicroMessenger/i.test(ua))document.documentElement.classList.add('wx');
-    if(/Quark|UCBrowser|baiduboxapp/i.test(ua)){
-      document.documentElement.classList.add('lowfx');
-      document.body.classList.add('lowfx');
-    }
-    /* QQ（X5）：内联 SVG 会被渲染成白板、渐变文字会发暗，
-       单独打个 x5 标记，标题页改走纯 CSS 机箱（见 .x5 那段样式）。 */
-    if(/MQQBrowser|QQBrowser/i.test(ua)){
-      document.documentElement.classList.add('x5');
-      document.body.classList.add('x5');
-    }
-  }catch(e){}
   try{
     new MutationObserver(syncModalLock).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
   }catch(e){}
@@ -95,8 +60,8 @@ function showFatal(msg){
     if(!el){
       el=document.createElement('div');el.id='fatalBar';
       el.style.cssText='position:fixed;left:8px;right:8px;top:6px;z-index:9999;padding:8px 12px;'+
-        'background:rgba(90,29,29,.96);color:#ffe3e0;font:12px/1.5 -apple-system,sans-serif;'+
-        'border:1px solid #a15454;border-radius:10px;white-space:pre-wrap;box-shadow:0 10px 24px rgba(0,0,0,.5)';
+        'background:rgba(108,30,73,.96);color:#fff0f7;font:12px/1.5 -apple-system,sans-serif;'+
+        'border:1px solid #794764;border-radius:10px;white-space:pre-wrap;box-shadow:0 10px 24px rgba(0,0,0,.5)';
       el.onclick=()=>{try{el.remove();}catch(e){}};
       document.body.appendChild(el);
     }
@@ -2260,7 +2225,7 @@ STORY[2]={day:2,id:'c1d2',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff
          '我又来了。上次那台剪片子挺顺，最近跟室友打《英雄联盟》，帧数有点难看。',
          '听说加张卡就行？机箱小、电源也不知道够不够，你看着办，别让我白花钱。',
         ],
-  tip:'回头客的机器已经在工作台上（金色描边是他自带、已经付过钱的件）。加卡前先看机箱限长和电源余量。',
+  tip:'回头客的机器已经在工作台上（粉色描边是他自带、已经付过钱的件）。加卡前先看机箱限长和电源余量。',
   job:{cat:'办公机',tier:0,name:'回头客 · 给他这台机器加一张显卡',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2400,cs:2000,ram:8},newOnly:false,tight:false,
@@ -2284,7 +2249,7 @@ STORY[3]={day:3,id:'c1d3',who:'周芹',role:'打印店老板',av:'周',col:'#63a
   after:'行，看着就是新东西。以后我这儿换机子还找你，别家不敢用。',
   reward:{money:400,note:'打印店老板成了常客'}};
 
-STORY[4]={day:4,id:'c1d4',who:'隔壁老王介绍的客户',role:'同行转来的压价单',av:'王',col:'#f07a7a',
+STORY[4]={day:4,id:'c1d4',who:'隔壁老王介绍的客户',role:'同行转来的压价单',av:'王',col:'#9c2358',
     lines:[
          '老王说你这儿实在。我这儿有台急用的游戏机，七百五，今天就要。',
          '我知道这价不高，干不了我就去找他了——他那儿确实便宜。',
@@ -2327,7 +2292,7 @@ STORY[6]={day:6,id:'c1d6',who:'李响',role:'大学生',av:'李',col:'#ff9ac7',
   after:'卧槽这机器真溜，宿舍那帮人都问我在哪儿装的。',
   reward:{money:400,note:'学生党把室友都带来了'}};
 
-STORY[7]={day:7,id:'c1d7',who:'沈工',role:'三维工作室',av:'沈',col:'#ffcb6b',
+STORY[7]={day:7,id:'c1d7',who:'沈工',role:'三维工作室',av:'沈',col:'#ffc5db',
     lines:[
          '我们做三维渲染。之前一帧要渲半小时，甲方催得紧。',
          '要两张显卡一起算，钱不是问题，别给我整花里胡哨的灯。',
@@ -2381,7 +2346,7 @@ STORY[9]={day:9,id:'c2d2',who:'周芹',role:'打印店老板',av:'周',col:'#63a
   after:'原来是内存的事。你这一测就出来了，比换整机划算多了。',
   reward:{money:300}};
 
-STORY[10]={day:10,id:'c2d3',who:'同行老王',role:'同行转来的中间人',av:'王',col:'#f07a7a',
+STORY[10]={day:10,id:'c2d3',who:'同行老王',role:'同行转来的中间人',av:'王',col:'#9c2358',
     lines:[
          '我这有个客人的机器，开机就花屏，进系统以后驱动老掉，重装也没用。',
          '我懒得查，转给你，修好给我分点就行，别跟客人说我转手了。',
@@ -2417,7 +2382,7 @@ STORY[11]={day:11,id:'c2d4',who:'网吧老板',role:'镇上的网吧',av:'网',c
   after:'就吹了吹灰、换点硅脂？我还以为要换显卡呢。',
   reward:{money:350}};
 
-STORY[12]={day:12,id:'c2d5',who:'沈工',role:'三维工作室',av:'沈',col:'#ffcb6b',
+STORY[12]={day:12,id:'c2d5',who:'沈工',role:'三维工作室',av:'沈',col:'#ffc5db',
     lines:[
          '前台那台预览机，渲染跑一会儿就卡死，硬盘灯一直亮着。',
          '我们赶项目，今天必须弄好。别上来就说要换整机。',
@@ -2444,7 +2409,7 @@ STORY[13]={day:13,id:'c3d1',who:'陈默',role:'高中同学',av:'陈',col:'#5b8c
          '还是我。上次那台剪片子挺顺，最近跟室友打《英雄联盟》，帧数有点难看。',
          '听说加张卡就行？机箱小、电源也不知道够不够，你看着办，别让我白花钱。',
         ],
-  tip:'回头客的机器已经在工作台上（金色描边是他自带、已经付过钱的件）。加卡前先看机箱限长和电源余量。',
+  tip:'回头客的机器已经在工作台上（粉色描边是他自带、已经付过钱的件）。加卡前先看机箱限长和电源余量。',
   job:{cat:'办公机',tier:0,name:'升级单 · 给老同学的机器加一张卡',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2400,cs:2000,ram:8},newOnly:false,tight:false,
@@ -2502,7 +2467,7 @@ STORY[16]={day:16,id:'c3d4',who:'网吧老板',role:'镇上的网吧',av:'网',c
   after:'十台都跑起来了，学生又回来了。以后镇上要装机，我只报你一家。',
   reward:{money:900,note:'镇上最大的客户稳住了'}};
 
-STORY[17]={day:17,id:'c3d5',who:'教务处主任',role:'镇中学',av:'教',col:'#ffcb6b',
+STORY[17]={day:17,id:'c3d5',who:'教务处主任',role:'镇中学',av:'教',col:'#ffc5db',
     lines:[
          '机房三十台老机器，上课一半开不了机。先按一台样机走采购流程，成了再补齐剩下的。',
          '这次走采购流程：全新、要有保修、开票，学生用别出安全事故。',
@@ -2517,7 +2482,7 @@ STORY[17]={day:17,id:'c3d5',who:'教务处主任',role:'镇中学',av:'教',col:
   after:'合同我签了。下学期开学前，机房要能上课。',
   reward:{money:400,note:'学校成了固定客户'}};
 
-STORY[18]={day:18,id:'c3d6',who:'房东',role:'铺面房东',av:'房',col:'#ff9268',
+STORY[18]={day:18,id:'c3d6',who:'房东',role:'铺面房东',av:'房',col:'#fa8fb6',
     lines:[
          '你这小屋堆得连下脚的地方都没有了，隔壁铺面空着，要不要租？',
          '租金比现在贵一千二，但临街，客人看得见。',
@@ -2633,11 +2598,11 @@ const PLOT_SPRITE_WC={mojie2:'awkward',mojie6:'default',mojie9:'work',mojie12:'d
 const PLOT_CG_PORTRAIT=__IMG21;
 const CHAR_AVATAR={'我':__IMG22,
   '墨桀':__IMG23};
-const CHAR_COL={'我':'#d9a066','墨桀':'#4fc4a8','韩经理':'#8a7dff','陈默':'#5b8cff','周芹':'#e0956a'};
+const CHAR_COL={'我':'#be3873','墨桀':'#4fc4a8','韩经理':'#8a7dff','陈默':'#5b8cff','周芹':'#db639c'};
 /* 剧情里主角也叫旺财，头像/颜色跟「我」共用 */
 try{CHAR_AVATAR['旺财']=CHAR_AVATAR['我'];CHAR_COL['旺财']=CHAR_COL['我'];}catch(e){}
 const PLOT_EVENTS={
-  opening:{id:'opening',who:'我',role:'开业第一天',av:'我',col:'#ffcf8f',
+  opening:{id:'opening',who:'我',role:'开业第一天',av:'我',col:'#ffc5db',
     lines:[
       '招牌挂上去了，「旺财装机店」。红布一掀，就算是开张了。',
       '押金、房租、焊台、第一批配件，把攒的几年工资全砸进去了。',
@@ -2649,8 +2614,8 @@ const PLOT_EVENTS={
     ],
     tip:'第一单是提前约好的老同学；街坊还不知道这家店，从明天起才会慢慢有人上门。'},
   /* 零元购 & 刘警官看现场：这两场也走开场那种整屏剧情，不再用游戏底图上的弹窗 */
-  robberyCase:{id:'robberyCase',who:'我',role:'店老板',av:'我',col:'#ffcf8f',
-    art:'assets/robbery.webp',
+  robberyCase:{id:'robberyCase',who:'我',role:'店老板',av:'我',col:'#ffc5db',
+    art:WCAssets.url('assets/robbery.webp'),
     lines:[
       '夜里两点多，卷帘门被人从底下撬开一条缝。',
       '三个戴帽子的人进来，把货架上能拿的全塞进纸箱。',
@@ -2867,7 +2832,7 @@ function playTempPlot(lines,onDone,tries){
   try{
     if(typeof playPlotEvent!=='function')return false;
     const key='__tmpStory_'+(_tmpPlotSeq++);
-    PLOT_EVENTS[key]={id:key,who:'',role:'',av:'',col:'#ffcf8f',lines:(lines||[]).slice(),tip:''};
+    PLOT_EVENTS[key]={id:key,who:'',role:'',av:'',col:'#ffc5db',lines:(lines||[]).slice(),tip:''};
     if(!playPlotEvent(key,function(){try{delete PLOT_EVENTS[key];}catch(e){} if(typeof onDone==='function')onDone();})){
       try{delete PLOT_EVENTS[key];}catch(e){}
       if((tries||0)<20)setTimeout(function(){playTempPlot(lines,onDone,(tries||0)+1);},900);
@@ -2888,7 +2853,7 @@ function playPlotEvent(evId,onDone){
   let baseArt=(portrait?PLOT_CG_PORTRAIT:PLOT_CG);
   try{
     const _f=(state.story&&state.story.flags)||{};
-    if(_f.robbery&&!_f.reopen)baseArt='assets/shop_robbed.webp';
+    if(_f.robbery&&!_f.reopen)baseArt=WCAssets.url('assets/shop_robbed.webp');
   }catch(e){}
   if(ev.art)baseArt=ev.art;
   const artSeq=ev.artAt||null;
@@ -2982,7 +2947,7 @@ function playPlotEvent(evId,onDone){
     if(av){const im=document.createElement('img');im.className='gal-av';im.src=av;im.alt=who;avEl.appendChild(im);}
     else{
       const d=document.createElement('span');d.className='gal-av';
-      d.style.cssText='display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#1a1206;background:linear-gradient(180deg,'+(CHAR_COL[who]||'#f286a6')+',rgba(255,255,255,.35))';
+      d.style.cssText='display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#50213f;background:linear-gradient(180deg,'+(CHAR_COL[who]||'#f286a6')+',rgba(255,255,255,.35))';
       d.textContent=who.slice(-1);avEl.appendChild(d);
     }
   };
@@ -3118,7 +3083,7 @@ function chapterBanner(){
       const next=CHAPTERS.find(x=>x.id===c.id+1);
       const sub=next?`第二章 · ${next.name}　开始了`:'后面的故事还在写，先自由接单';
       return `<div class="chat"><div class="h">
-        <div class="av" style="background:linear-gradient(180deg,#f286a6,#e0698c);color:#2a1a05">章</div>
+        <div class="av" style="background:linear-gradient(180deg,#f286a6,#9c2358);color:#50213f">章</div>
         <div><div class="who">第${c.id===1?'一':'二'}章 · ${c.name}</div><div class="role">已完成</div></div></div>
         <div class="line">${c.tail}</div>
         <div class="tip">${sub}</div></div>`;
@@ -4015,9 +3980,9 @@ function giftStarterStock(){
             try{
               if(typeof modal==='function'){
                 modal('月底账单',
-                  '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+                  '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
                   +lines.join('<br>')+'<br><br><b>合计扣款 '+due+' 元</b>'
-                  +'<br><span style="color:#9b8088;font-size:12.5px">'
+                  +'<br><span style="color:#794764;font-size:12.5px">'
                   +'现金 '+(state.cash>=0?'':'−')+Math.abs(state.cash|0)+' 元</span></div>',null);
                 setTimeout(function(){ const y=document.getElementById('mYes'); if(y)y.textContent='知道了'; },30);
               }
@@ -4196,11 +4161,11 @@ function giftStarterStock(){
     const cd=f.lastVideoDay||0;
     const canPost=(state.day-(cd||0))>=2;
     modal('拍条视频发 B 站',
-      '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
       +'<b>当前粉丝：'+fans+'</b><br>'
       +'粉丝每涨 1000，每天会多来一单。<br>'
       +'（一天最多亲自装 5 台，再多就得请师傅了。）<br><br>'
-      +'<span style="color:#9b8088;font-size:12.5px">'
+      +'<span style="color:#794764;font-size:12.5px">'
       +(canPost?'素材还在桌上，可以剪一条。':'素材不够，隔两天再拍。')+'</span></div>',null);
     setTimeout(function(){
       const y=document.getElementById('mYes'), n=document.getElementById('mNo');
@@ -4216,9 +4181,9 @@ function giftStarterStock(){
           try{save();}catch(e){}
           try{ renderAll(); }catch(e){}
           modal('视频发出去了',
-            '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+            '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
             +'这条涨了 '+gain+' 粉。<br>总粉丝：<b>'+(state.fans||0)+'</b><br><br>'
-            +'<span style="color:#9b8088;font-size:12.5px">'
+            +'<span style="color:#794764;font-size:12.5px">'
             +'粉丝多了，介绍来的人也多了。</span></div>',null);
           setTimeout(function(){ const y2=document.getElementById('mYes'); if(y2)y2.textContent='好'; },30);
         };
@@ -4355,13 +4320,13 @@ function giftStarterStock(){
   /* 加显卡：二手 vs 全新 的引导（陈默剧情之后） */
   A.gpuGuide=function(){
     modal('加显卡：二手还是全新',
-      '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
       +'陈默要加一张卡，预算一千以内。摆在面前两条路：<br><br>'
-      +'<b style="color:#b8546a">① 闲鱼淘二手</b><br>'
+      +'<b style="color:#9c2358">① 闲鱼淘二手</b><br>'
       +'便宜，一千以内能拿到不错的型号；但矿卡、拆机卡、改过 BIOS 的混在一起，跑分不一定过。<br><br>'
-      +'<b style="color:#b8546a">② 商店买全新</b><br>'
+      +'<b style="color:#9c2358">② 商店买全新</b><br>'
       +'贵一截，但保修、跑分、稳定性都稳。<br><br>'
-      +'<span style="color:#9b8088;font-size:12.5px">这单是客户机器，返工的成本，比省下的钱高。</span></div>',null);
+      +'<span style="color:#794764;font-size:12.5px">这单是客户机器，返工的成本，比省下的钱高。</span></div>',null);
     setTimeout(function(){
       const y=document.getElementById('mYes'), n=document.getElementById('mNo');
       if(y){
@@ -4370,13 +4335,13 @@ function giftStarterStock(){
           try{closeMask(document.getElementById('mask'));}catch(e){}
           setTimeout(function(){
             modal('商场的装机店',
-              '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+              '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
               +'<b>旁白</b>：商场三楼的装机店，柜台小哥嘴很甜，价格咬得很死。<br>'
               +'<b>旺财</b>：来张预算内的入门卡。发票、保修、防伪贴，一样不少。<br>'
               +'<b>旁白</b>：（装机、跑分、拷机，一气呵成。）<br>'
               +'<b>陈默</b>：卧槽，4K 不卡了？导出快得跟开了挂一样！<br>'
               +'<b>陈默</b>：老同学，靠谱！晚上请你吃饭。<br><br>'
-              +'<span style="color:#9b8088;font-size:12.5px">（这单利润薄，但稳。客户机器，稳就是最省钱的。）</span></div>',null);
+              +'<span style="color:#794764;font-size:12.5px">（这单利润薄，但稳。客户机器，稳就是最省钱的。）</span></div>',null);
             setTimeout(function(){ const y2=document.getElementById('mYes'); if(y2)y2.textContent='好'; },30);
           },320);
         };
@@ -4391,7 +4356,7 @@ function giftStarterStock(){
             state.cash=(state.cash||0)-loss;
             try{ save(); renderAll(); }catch(e){}
             modal('闲鱼捡漏',
-              '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+              '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
               +'<b>旁白</b>：闲鱼蹲了两天，捡到一张「自用退役、无矿无修」的卡，便宜小一半。<br>'
               +'<b>旺财</b>：哥，这卡跑过分吗？<br>'
               +'<b>卖家</b>：放心，自用退役，平时就看看视频。<br>'
@@ -4401,7 +4366,7 @@ function giftStarterStock(){
               +'<b>旺财</b>：（卖家已读不回。这条水，算是趟明白了。）<br>'
               +'<b>旁白</b>：扯皮三天，拿回一半钱。剩下的窟窿自己补，连夜买了张全新卡。<br>'
               +'<b>陈默</b>：这卡可以啊！渲 4K 一点不卡。<br><br>'
-              +'<span style="color:#9b8088;font-size:12.5px">（钱亏了 '+loss+'，人没亏。这单的教训，比赚的贵。）</span></div>',null);
+              +'<span style="color:#794764;font-size:12.5px">（钱亏了 '+loss+'，人没亏。这单的教训，比赚的贵。）</span></div>',null);
             setTimeout(function(){ const y2=document.getElementById('mYes'); if(y2)y2.textContent='记住了'; },30);
           },320);
         };
@@ -4426,17 +4391,17 @@ function giftStarterStock(){
       }
     }catch(e){}
     modal('故障检测卡',
-      '<img src="assets/diagcard.webp" style="width:100%;display:block;border-radius:12px;margin-bottom:10px">'
-      +'<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+      '<img src="'+WCAssets.url('assets/diagcard.webp')+'" style="width:100%;display:block;border-radius:12px;margin-bottom:10px">'
+      +'<div style="font-size:14.5px;line-height:1.9;color:#794764">'
       +'<div style="display:flex;justify-content:center;padding:8px 0 10px">'+segSvg(code)+'</div>'
       +meaning+'<br><br>'
-      +'<span style="color:#9b8088;font-size:12.5px">'
+      +'<span style="color:#794764;font-size:12.5px">'
       +'代码表：00/-- 不跑码 · C1/2A 内存 · 25 显卡 · A0/9C 自检通过</span></div>',null);
     setTimeout(function(){ const y=document.getElementById('mYes'); if(y)y.textContent='拔下来'; },30);
   };
 
   window.__ARC=A;
-  window.addEventListener('load',function(){
+  WCAssets.ready.then(function(){
     /* 第 2 天还没抢：先把游戏底页盖住，等零元购剧情开场 */
     try{
       const _f=(state&&state.story&&state.story.flags)||{};
@@ -4536,7 +4501,7 @@ function carryToInv(bd,ownerId){
    以前 carryToInv() 把旧机拆成一堆散件塞进仓库：玩家得自己去七个分类里一件件找、
    一件件装，才看得出「这台机器长什么样」——旧机明明是抬进来的一整台机器。
    现在旧机是一个 machine 对象（state.machines）：
-     · 收单时整机上到工作台（机箱/主板/CPU/散热/内存/硬盘/电源一次到位，金色描边＝客户的件）；
+     · 收单时整机上到工作台（机箱/主板/CPU/散热/内存/硬盘/电源一次到位，粉色描边＝客户的件）；
      · 没上台的整机在「仓库」里单独一张卡，可以「整机上台」或「拆成散件」；
      · 清空工作台时，客户的件不会被抖散到货架上，而是整机收回仓库。 */
 function newMid(){return 'm'+Date.now().toString(36)+Math.floor(Math.random()*1e3);}
@@ -4764,7 +4729,7 @@ function tbCardHTML(o){
       <div class="row"><span>二手主机 × 2</span><b>整机 · 含机箱</b></div>
       <div class="row"><span>配件箱 × 3</span><b>每箱 10–30 件 · 不含机箱</b></div>
     </div>
-    <div class="price"><span style="font-size:11.5px;color:#8d7f60">打包价</span><span class="v">${money(o.price)}</span></div>
+    <div class="price"><span style="font-size:11.5px;color:#794764">打包价</span><span class="v">${money(o.price)}</span></div>
     <div class="hint">现有现金 ${money(state.cash)}　·　买完直接入库，拆出来是什么全看运气</div>`;
 }
 function tbRender(){
@@ -4809,8 +4774,8 @@ function tbBuyNow(){
   const diff=val-o.price;
   modal('到货',`<b>${flat.length} 件散件</b>${pcCount?`　+　<b>${pcCount} 台整机</b>`:''}已经进仓库了。<br>
     花费 ${money(o.price)}　散件估值 ${money(val)}<br>
-    <b style="color:${diff>=0?'#7ee0a1':'#f08a8a'}">${diff>=0?'赚了':'亏了'} ${money(Math.abs(diff))}</b><br>
-    <span style="font-size:11px;color:#8b93a1">${pcCount?'整机在「仓库 · 整机」里，可以整机装到工作台，也可以拆成散件再挑。':'散件要自己拼'}</span>`,()=>{});
+    <b style="color:${diff>=0?'#7ee0a1':'#9c2358'}">${diff>=0?'赚了':'亏了'} ${money(Math.abs(diff))}</b><br>
+    <span style="font-size:11px;color:#794764">${pcCount?'整机在「仓库 · 整机」里，可以整机装到工作台，也可以拆成散件再挑。':'散件要自己拼'}</span>`,()=>{});
   const noEl=document.getElementById('mNo');if(noEl)noEl.style.display='none';
   const yesEl=document.getElementById('mYes');if(yesEl)yesEl.textContent='收下';
 }
@@ -4890,7 +4855,7 @@ function renderSlots(){
   box.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{
     if(readonly){toast('标题页只能读档');return;}
     const i=b.dataset.save;
-    try{localStorage.setItem(SLOT_KEY(i),JSON.stringify({v:3,ts:Date.now(),state,build}));}catch(e){toast('存档失败：浏览器空间不足');return;}
+    try{localStorage.setItem(SLOT_KEY(i),JSON.stringify({v:3,ts:Date.now(),state,build}));}catch(e){toast('存档失败，请检查本机剩余空间');return;}
     renderSlots();toast('已存到存档位 '+i);
   });
   box.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>loadData(slotData(b.dataset.load),'存档位 '+b.dataset.load));
@@ -5268,54 +5233,54 @@ function renderCaseArtSVG(){
    }}
   const mb=part('mb'),cpu=part('cpu'),gp=part('gpu1'),gp2=part('gpu2'),ps=part('psu'),cl=part('cooler'),cs=part('case');
   const ramN=build.rams.filter(Boolean).length,m2N=build.m2.filter(Boolean).length,sataN=build.sata.filter(Boolean).length;
-  const lit='rgba(255,176,84,.92)',litFill='rgba(255,150,60,.18)',litLine='rgba(255,176,84,.55)';
-  const dim='rgba(255,235,210,.26)',dimFill='rgba(255,235,210,.06)';
+  const lit='rgba(255,146,193,.92)',litFill='rgba(255,122,176,.18)',litLine='rgba(255,146,193,.55)';
+  const dim='rgba(255,233,244,.26)',dimFill='rgba(255,233,244,.06)';
   const rect=(x,y,w,h,r,f,s,cls)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="1"${cls?` class="${cls}"`:''}/>`;
   if(!cs){
     document.getElementById('art2d').innerHTML=`<svg viewBox="0 0 380 260" xmlns="http://www.w3.org/2000/svg">
-      <rect x="30" y="26" width="320" height="208" rx="18" fill="rgba(255,235,210,.02)"
-        stroke="rgba(255,220,180,.22)" stroke-width="1.4" stroke-dasharray="7 7"/>
-      <text x="190" y="122" fill="rgba(255,235,210,.55)" font-size="13" text-anchor="middle">还没有机箱</text>
-      <text x="190" y="144" fill="rgba(255,235,210,.28)" font-size="9.5" text-anchor="middle">先装一个机箱，才知道能塞进什么</text>
+      <rect x="30" y="26" width="320" height="208" rx="18" fill="var(--rose-blush)"
+        stroke="var(--rose-petal)" stroke-width="1.4" stroke-dasharray="7 7"/>
+      <text x="190" y="122" fill="var(--rose-ink)" font-size="13" text-anchor="middle">还没有机箱</text>
+      <text x="190" y="144" fill="var(--rose-muted)" font-size="9.5" text-anchor="middle">先装一个机箱，才知道能塞进什么</text>
     </svg>`;
     return;
   }
   let s=`<svg viewBox="0 0 380 260" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="caseG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#312820"/><stop offset="1" stop-color="#191512"/></linearGradient>
+      <stop offset="0" stop-color="#50213f"/><stop offset="1" stop-color="#291529"/></linearGradient>
     <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="rgba(255,240,220,.09)"/><stop offset=".5" stop-color="rgba(255,240,220,.015)"/>
-      <stop offset="1" stop-color="rgba(255,240,220,.05)"/></linearGradient>
+      <stop offset="0" stop-color="rgba(255,240,247,.09)"/><stop offset=".5" stop-color="rgba(255,240,247,.015)"/>
+      <stop offset="1" stop-color="rgba(255,240,247,.05)"/></linearGradient>
     <linearGradient id="mbG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2f2822"/><stop offset="1" stop-color="#211c17"/></linearGradient>
+      <stop offset="0" stop-color="#47243c"/><stop offset="1" stop-color="#33182c"/></linearGradient>
   </defs>
-  <rect x="8" y="8" width="364" height="244" rx="18" fill="url(#caseG)" stroke="rgba(255,220,180,.30)" stroke-width="1.3"/>
-  <rect x="16" y="16" width="348" height="228" rx="13" fill="url(#glassG)" stroke="rgba(255,220,180,.06)"/>
-  <path d="M24 26 L150 26 L60 232 L24 232 Z" fill="rgba(255,240,220,.03)"/>`;
+  <rect x="8" y="8" width="364" height="244" rx="18" fill="url(#caseG)" stroke="rgba(255,201,224,.30)" stroke-width="1.3"/>
+  <rect x="16" y="16" width="348" height="228" rx="13" fill="url(#glassG)" stroke="rgba(255,201,224,.06)"/>
+  <path d="M24 26 L150 26 L60 232 L24 232 Z" fill="rgba(255,240,247,.03)"/>`;
   // 前面板风扇
   for(let i=0;i<3;i++){
     const cy=70+i*62, on=!!cs;
     s+=`<circle cx="46" cy="${cy}" r="21" fill="${on?litFill:dimFill}" stroke="${on?litLine:dim}" stroke-width="1.3"/>
-        <g class="${on?'fan':''}"><circle cx="46" cy="${cy}" r="15" fill="none" stroke="${on?'rgba(255,196,120,.5)':dim}" stroke-width="1" stroke-dasharray="3 5"/></g>
+        <g class="${on?'fan':''}"><circle cx="46" cy="${cy}" r="15" fill="none" stroke="${on?'rgba(255,176,210,.5)':dim}" stroke-width="1" stroke-dasharray="3 5"/></g>
         <circle cx="46" cy="${cy}" r="3.4" fill="${on?lit:dim}"/>`;
   }
   // 主板
   s+=`<g class="${mb?'lit':''}">${rect(96,32,196,142,7, mb?'url(#mbG)':dimFill, mb?litLine:dim)}
-    <text x="188" y="170" fill="${mb?'rgba(255,207,143,.85)':'rgba(255,235,210,.30)'}" font-size="8" text-anchor="middle">${mb?(mb.s||'主板')+(mb.dimm?' · '+mb.dimm+' 槽':''):'主板'}</text></g>`;
+    <text x="188" y="170" fill="${mb?'rgba(255,185,213,.85)':'rgba(255,233,244,.30)'}" font-size="8" text-anchor="middle">${mb?(mb.s||'主板')+(mb.dimm?' · '+mb.dimm+' 槽':''):'主板'}</text></g>`;
   // CPU + 散热
   const cx=118,cy=54,cw=46,ch=44;
   s+=`<g class="${cpu?'lit':''}">${rect(cx,cy,cw,ch,5, cpu?litFill:dimFill, cpu?litLine:dim)}</g>`;
   if(cl){
     if(cl.rad>0){
-      s+=`<g class="lit">${rect(104,26,180,13,4,'rgba(255,150,60,.16)',litLine)}
-        <text x="194" y="36" fill="#ffcf8f" font-size="8" text-anchor="middle">${cl.rad}mm 冷排</text></g>`;
+      s+=`<g class="lit">${rect(104,26,180,13,4,'rgba(255,122,176,.16)',litLine)}
+        <text x="194" y="36" fill="#ffb9d5" font-size="8" text-anchor="middle">${cl.rad}mm 冷排</text></g>`;
     }else{
-      s+=`<g class="lit">${rect(cx-8,cy-8,cw+16,ch+16,5,'rgba(255,150,60,.14)',litLine)}
+      s+=`<g class="lit">${rect(cx-8,cy-8,cw+16,ch+16,5,'rgba(255,122,176,.14)',litLine)}
         <g class="fan"><circle cx="${cx+cw/2}" cy="${cy+ch/2-5}" r="9" fill="none"
-          stroke="rgba(255,207,143,.55)" stroke-width="1.4" stroke-dasharray="3 4"/></g>
-        <circle cx="${cx+cw/2}" cy="${cy+ch/2-5}" r="2.2" fill="rgba(255,207,143,.6)"/>
-        <text x="${cx+cw/2}" y="${cy+ch/2+13}" fill="#ffcf8f" font-size="7.5" text-anchor="middle">风冷</text></g>`;
+          stroke="rgba(255,185,213,.55)" stroke-width="1.4" stroke-dasharray="3 4"/></g>
+        <circle cx="${cx+cw/2}" cy="${cy+ch/2-5}" r="2.2" fill="rgba(255,185,213,.6)"/>
+        <text x="${cx+cw/2}" y="${cy+ch/2+13}" fill="#ffb9d5" font-size="7.5" text-anchor="middle">风冷</text></g>`;
     }
   }
   // 内存槽：按主板实际槽位数画（没主板时默认 4 条）
@@ -5328,18 +5293,18 @@ function renderCaseArtSVG(){
   const glen=gp?Math.max(96,Math.min(180,(gp.len||240)*0.55)):150;
   const shortName=n=>n.replace(/^(NVIDIA GeForce |NVIDIA |AMD Radeon |AMD |Intel )/,'');
   if(gp){
-    s+=`<g class="lit">${rect(110,120,glen,26,5,'rgba(255,150,60,.16)',litLine)}
+    s+=`<g class="lit">${rect(110,120,glen,26,5,'rgba(255,122,176,.16)',litLine)}
       <g class="fan slow"><circle cx="${110+glen-16}" cy="133" r="7" fill="none"
         stroke="${lit}" stroke-width="1.5" stroke-dasharray="2.5 3.5"/></g>
       <circle cx="${110+glen-16}" cy="133" r="1.8" fill="${lit}"/>
-      <text x="${110+glen/2-8}" y="140" fill="#ffcf8f" font-size="8" text-anchor="middle">${shortName(gp.n).length>13?shortName(gp.n).slice(0,13)+'…':shortName(gp.n)}</text></g>`;
-    if(gp2)s+=`<g class="lit">${rect(110,150,glen,20,5,'rgba(255,150,60,.12)',litLine)}</g>`;
+      <text x="${110+glen/2-8}" y="140" fill="#ffb9d5" font-size="8" text-anchor="middle">${shortName(gp.n).length>13?shortName(gp.n).slice(0,13)+'…':shortName(gp.n)}</text></g>`;
+    if(gp2)s+=`<g class="lit">${rect(110,150,glen,20,5,'rgba(255,122,176,.12)',litLine)}</g>`;
   }else{
     s+=rect(110,120,150,26,5,dimFill,dim);
   }
   // 电源仓
-  s+=`<g class="${ps?'lit':''}">${rect(104,192,150,40,6, ps?'rgba(255,150,60,.14)':dimFill, ps?litLine:dim)}
-    ${ps?`<text x="179" y="216" fill="#ffcf8f" font-size="8" text-anchor="middle">${ps.w}W</text>`:''}</g>`;
+  s+=`<g class="${ps?'lit':''}">${rect(104,192,150,40,6, ps?'rgba(255,122,176,.14)':dimFill, ps?litLine:dim)}
+    ${ps?`<text x="179" y="216" fill="#ffb9d5" font-size="8" text-anchor="middle">${ps.w}W</text>`:''}</g>`;
   // 硬盘位
   for(let i=0;i<3;i++){
     const on=i<sataN;
@@ -5349,7 +5314,7 @@ function renderCaseArtSVG(){
   for(let i=0;i<Math.min(2,m2N);i++){
     s+=`<g class="lit">${rect(178,112,72,5,2,litFill,litLine)}</g>`;
   }
-  s+=`<text x="196" y="249" fill="rgba(255,235,210,.34)" font-size="7.5" text-anchor="middle">${cs?cs.n+' · '+cs.ff.join('/'):'还没有机箱'}</text>`;
+  s+=`<text x="196" y="249" fill="rgba(255,233,244,.34)" font-size="7.5" text-anchor="middle">${cs?cs.n+' · '+cs.ff.join('/'):'还没有机箱'}</text>`;
   s+='</svg>';
   document.getElementById('art2d').innerHTML=s;
 }
@@ -5662,7 +5627,7 @@ function renderHeader(){
     if(rt){
       rt.style.display=repUnlocked()?'':'none';
       const s=repStars();
-      rt.innerHTML='口碑 <b style="color:'+(s>=4?'#7de0a8':(s>=3?'#ffd27a':'#ff9c92'))+'">'+'★'.repeat(s)+'☆'.repeat(5-s)+'</b>';
+      rt.innerHTML='口碑 <b style="color:'+(s>=4?'#7de0a8':(s>=3?'#ffc5db':'#fa8fb6'))+'">'+'★'.repeat(s)+'☆'.repeat(5-s)+'</b>';
     }
   }catch(e){}
   /* 允许带着没做完的单打烊：按钮不再因为有待办而禁用 */
@@ -5701,7 +5666,7 @@ function renderMobileBar(){
   const pct=Math.min(100,Math.round(cost/Math.max(budget,1)*100));
   bar.innerHTML=`<div class="mbTop">
       <div class="mbName">${j.story?'剧情 · ':''}${j.cat} · ${j.name}</div>
-      <div class="mbCost" style="color:${cost>budget?'#ff9a9a':'#7ee0a1'}">${money(cost)} / ${money(budget)}</div>
+      <div class="mbCost" style="color:${cost>budget?'#fa8fb6':'#7ee0a1'}">${money(cost)} / ${money(budget)}</div>
     </div>
     <div class="mbBar"><i class="${cost>budget?'over':''}" style="width:${pct}%"></i></div>
     ${(()=>{const list=takenJobs();if(list.length<2)return '';
@@ -5710,13 +5675,13 @@ function renderMobileBar(){
         <span>${idx} / ${list.length}</span>
         <button type="button" data-sw="1" aria-label="下一单">›</button></div>`;})()}
     ${j.repair?'':`<div class="mbSw">能跑 ${j.sw}</div>`}
-    ${j.bulkQty?`<div class="mbSw" style="color:#b8546a">批量进度 ${j.bulkDone||0}/${j.bulkQty} 台（每天 3~5 台）</div>`:''}
+    ${j.bulkQty?`<div class="mbSw" style="color:#9c2358">批量进度 ${j.bulkDone||0}/${j.bulkQty} 台（每天 3~5 台）</div>`:''}
     <div class="mbTgt">${(()=>{
       const bits=targetBits(j);
       if(!bits.length)return '目标 <b>能开机就行</b>';
       return '目标 '+bits.map(b=>`<i class="tchip">${b}</i>`).join('');
     })()}</div>
-    <div class="mbChk" style="color:${fails.length?'#ffa3a3':'#8ff0b3'}">${
+    <div class="mbChk" style="color:${fails.length?'#fa8fb6':'#8ff0b3'}">${
       fails.length?(fails.slice(0,3).map(f=>'✕ '+f.m).join('　')+(fails.length>3?`　等 ${fails.length} 项`:'')):'✓ 装机检查全部通过'}</div>`;
   bar.querySelectorAll('[data-sw]').forEach(b=>b.onclick=e=>{e.stopPropagation();switchJob(+b.dataset.sw);});
   let _bx=null,_by=null;
@@ -5760,7 +5725,7 @@ function renderModes(){
 }
 /* ===== 新手清单：跟着操作自动打勾，做完自动收起 ===== */
 const TUT_STEPS=[
-  {k:'accept', n:'接一单',   d:'在工单里点绿色「接受」，工作台就会亮起来'},
+  {k:'accept', n:'接一单',   d:'在工单里点粉色「接受」，工作台就会亮起来'},
   {k:'buy',    n:'进一个件', d:'在商店点「新」或「二手」，货会放进仓库'},
   {k:'install',n:'装上工作台', d:'点工作台上的空槽位，跳到仓库后点「装上」'},
   {k:'checks', n:'检查变绿', d:'右侧兼容性检查的红叉要全部消掉，机器才开得了机'},
@@ -6002,7 +5967,7 @@ function tutDeliverEl(){
 const TUT_SCRIPT=[
   {k:'accept', view:'docs', panel:'jobs',
    title:'先接一单',
-   text:'老同学这台剪辑机挂在「工单」里。点绿色的「接受」，工作台就归你了。',
+   text:'老同学这台剪辑机挂在「工单」里。点粉色的「接受」，工作台就归你了。',
    sel:()=>document.querySelector('[data-accept]'), scroll:'center',
    done:()=>!!(state.activeId||(state.tut&&state.tut.done&&state.tut.done.accept))},
 
@@ -6325,7 +6290,7 @@ let _coachHiddenAt=0;
 
 /* ---------- 旺财讲解员：立绘 + 语音 ---------- */
 let _coachVid=null,_coachVidKey='',_coachSpeakOn=true;
-let _tutVid=null,_tutMounted=false,_tutPose='';
+let _tutVid=null,_tutPose='';
 /* 教程里的旺财姿态：买件/装件用工作装，检查/交付用认真脸，其余默认。 */
 function tutPoseForStep(step){
   const k=(step&&step.k)||'';
@@ -6590,35 +6555,6 @@ try{
   if(window.visualViewport)window.visualViewport.addEventListener('resize',_sprRe,{passive:true});
 }catch(e){}
 
-function _tutReport(msg){try{const d=document.getElementById('tutDebug');if(d){d.style.display='block';d.textContent=msg;}}catch(e){}}
-function _tutTryMount(){
-  /* 引导只保留一个立绘（tutGal 里那个）。
-     这里以前还会再创建一个 #tutPortrait，于是同屏出现两个旺财。
-     现在直接不创建：一套图形，一条线。 */
-  return;
-  try{
-    const box=document.getElementById('tutPortrait'),cv=document.getElementById('tutCan');
-    if(!cv||_tutVid)return;
-    const key='wangcai_default',uri=window.PORTRAIT_VIDEO&&PORTRAIT_VIDEO[key];
-    if(!uri||typeof SpriteVid==='undefined'){_tutReport('no uri/SpriteVid');return;}
-    const v=(window.PORTRAIT_VIDS||{})[key];
-    if(v&&v.readyState<2&&_tutTries<20){_tutTries++;setTimeout(_tutTryMount,400);_tutReport('wait video rs='+v.readyState+' try'+_tutTries);return;}
-    _tutVid=SpriteVid.mount(cv,key,uri);
-    if(_tutVid){
-      _tutVid.play();
-      _tutReport('mounted rs='+(v?v.readyState:'-')+' '+cv.width+'x'+cv.height);
-      setTimeout(()=>{try{box.classList.add('video');}catch(e){}},600);
-    }else{
-      _tutTries++;
-      if(_tutTries<20){setTimeout(_tutTryMount,500);_tutReport('retry mount '+_tutTries);}
-      else _tutReport('mount failed');
-    }
-  }catch(e){_tutTries++;if(_tutTries<20)setTimeout(_tutTryMount,500);_tutReport('ERR '+(e&&e.message?e.message:e));}
-}
-
-/* 只留一个定义：这里以前写了三遍 coachFaceHide，后两遍把带 tutGalHide() 的那遍盖掉了，
-   于是引导一收，底下那张剧情提示框（旺财立绘 + 文字）永远挂在屏幕上——
-   玩家看到的就是「一张没有光圈的『点装上』卡片压在商店页上」，怎么点都不对。 */
 function coachFaceHide(){
   try{tutGalHide();}catch(e){}
   try{const box=document.getElementById('tutPortrait');if(box)box.classList.remove('on');}catch(e){}
@@ -7408,9 +7344,9 @@ function bindPcBox(){
       add('电源',bd.psu&&bd.psu.part.n);
       add('机箱',bd.case&&bd.case.part.n);
       modal(m.name,
-        '<div style="font-size:12.5px;line-height:1.95;color:#6b5b60">'
+        '<div style="font-size:12.5px;line-height:1.95;color:#794764">'
         +rows.join('<br>')
-        +(m.note?'<br><br><span style="color:#9b8088;font-size:11.5px">'+m.note+'</span>':'')
+        +(m.note?'<br><br><span style="color:#794764;font-size:11.5px">'+m.note+'</span>':'')
         +'</div>',null);
     };
   });
@@ -7459,7 +7395,7 @@ function jobsHTML(){
       ?`<button class="good" data-accept="${j.id}">接受</button>${j.story?'':`<button class="bad" data-reject="${j.id}">拒绝</button>`}`
       :(j.status==='taken'
         ?`<span class="takenTag">已接单 · 施工中</span>`
-        :`<span style="font-size:12px;color:${j.status==='done'?'#7ee0a1':'#8b93a1'}">${j.status==='done'?'已完成':'已拒绝'}</span>`);
+        :`<span style="font-size:12px;color:${j.status==='done'?'#7ee0a1':'#794764'}">${j.status==='done'?'已完成':'已拒绝'}</span>`);
     return `<div class="job${cls} ${j.status==='open'?'':(j.status==='taken'?' taken':' done')}">
       <div class="top"><div><span class="tag ${tag}">${tagText}</span><span class="nm">${j.name}</span></div>
       <div class="money">${money(j.partBudget)}<small>部件费</small></div></div>
@@ -7635,7 +7571,7 @@ function bindTut(){
     /* 跳过是不可逆的（当天不再提示），先确认一下 */
     modal('跳过新手引导？',
       `跳过之后，第 1 天不会再一步步提示你先点哪里。<br>
-       <span style="font-size:11.5px;color:#8b93a1">左侧「新手任务」清单还在，照着做也能过。以后不能恢复，只能重开新游戏。</span>`,
+       <span style="font-size:11.5px;color:#794764">左侧「新手任务」清单还在，照着做也能过。以后不能恢复，只能重开新游戏。</span>`,
       ()=>{
         state.tut=state.tut||{done:{},hidden:false};state.tut.guideOff=true;save();
         try{document.body.classList.remove('tut-run');}catch(e){}
@@ -7782,7 +7718,7 @@ function machinesHTML(){
         <button class="primary" data-mup="${md.mid}" ${mine?'':'disabled'}>${mine?'整机上台':'接了这一单才能上台'}</button>
         <button class="mini" data-mtear="${md.mid}">拆成散件</button>
       </div>
-      ${md.jobId?(mine?'<div class="mhint">整台机器一次装到工作台，客户的件金色描边、不能卖。</div>'
+      ${md.jobId?(mine?'<div class="mhint">整台机器一次装到工作台，客户的件粉色描边、不能卖。</div>'
                         :'<div class="mhint">拆成散件后，客户自带的件仍然只能装在他那一单上。</div>')
                :'<div class="mhint">整台装上去省事；拆成散件可以挑着用、也可以卖。</div>'}
     </div>`;
@@ -8083,10 +8019,10 @@ function bindShopList(){
         if(!window.__nagSell){
           window.__nagSell=1;
           modal('旺财',
-            '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+            '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
             +'「别卖呀。」<br>'
             +'「这些是我一件件挑回来给顾客装机的，卖了拿什么接单？」<br><br>'
-            +'<span style="color:#9b8088;font-size:12.5px">她挡在货架前面，一副不打算让开的样子。</span></div>',null);
+            +'<span style="color:#794764;font-size:12.5px">她挡在货架前面，一副不打算让开的样子。</span></div>',null);
           setTimeout(function(){ const y=document.getElementById('mYes'), n=document.getElementById('mNo');
             if(y) y.textContent='那我先去接单'; if(n) n.style.display='none'; },30);
         }else{
@@ -8214,7 +8150,7 @@ function repairHTML(j){
   return `<div class="diagbox">
     <div class="dh">故障现象</div>
     <div class="clues">${clues.map(c=>'<div class="cl">· '+c+'</div>').join('')}</div>
-    ${d.mistakes?`<div class="dnote" style="color:#ff9287">已经返工 ${d.mistakes} 次，这单人工费降到 ${money(labor)}</div>`:''}
+    ${d.mistakes?`<div class="dnote" style="color:#fa8fb6">已经返工 ${d.mistakes} 次，这单人工费降到 ${money(labor)}</div>`:''}
     <div class="dbtns">
       <button class="minibtn ${d.dust?'done':''}" data-fix="dust">${d.dust?'已清灰换硅脂':'清灰 + 换硅脂 ¥20'}</button>
       <button class="minibtn ${d.os?'done':''}" data-fix="os">${d.os?'系统已重装':'重装系统'}</button>
@@ -8496,7 +8432,7 @@ function renderBench(){
     客户：${j.client}<br>
     <span style="color:#9cc4ff">能运行 ${j.sw}（${lv}）</span><br>
     ${j.hideScore?`判定：${lvlName(j)}　·　要跑 ${j.sw}${t.ram?`　·　内存 ≥ ${t.ram}G`:''}<br>`:`判定：${fmtTarget(t)||'能开机就行'}<br>`}
-    部件费 <b style="color:#c2456b">${money(j.partBudget)}</b>　人工费 <b style="color:#7ee0a1">${money(Math.round(j.labor*laborMul()))}</b></div>`
+    部件费 <b style="color:#9c2358">${money(j.partBudget)}</b>　人工费 <b style="color:#7ee0a1">${money(Math.round(j.labor*laborMul()))}</b></div>`
     +(j.repair?repairHTML(j):'');
   document.querySelectorAll('#jobInfo [data-sw]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();switchJob(+b.dataset.sw);
@@ -8521,13 +8457,6 @@ const REQ_SLOTS=[
   ['disk',  '硬盘',  ()=>build.m2.some(Boolean)||build.sata.some(Boolean),   '缺少硬盘（没有存储装不了系统）']
 ];
 /* 部件图标：由 3D 引擎预渲染，随页面内联，离线可用 */
-/* 商品照片包约 11 MB，标题页可操作后再下载。未到达时使用分类图标。 */
-window.addEventListener('load',function(){
-  const photos=document.createElement('script');
-  photos.src='assets/art-extra-2.js?v=01433';
-  photos.fetchPriority='low';
-  document.head.appendChild(photos);
-},{once:true});
 /* 套条没有自己的实拍图：按型号退回同型号单条那张（"...16G×2 套条" → "...16G 单条"） */
 function photoOfModel(n){
   try{
@@ -8677,11 +8606,11 @@ function renderChecks(){
   const budget=j?j.partBudget:0;
   const bd=pwr.map(([n,w])=>`${n} ${w}`).join(' · ');
   /* 第三周起不再提示电源够不够：客户会验机，玩家得自己判断 */
-  const _powerHtml=repUnlocked()?'':`<div style="font-size:12px;color:#8b93a1">功耗 ${need}W / 电源 ${pw||'—'}W</div>
+  const _powerHtml=repUnlocked()?'':`<div style="font-size:12px;color:#794764">功耗 ${need}W / 电源 ${pw||'—'}W</div>
       <div class="pwrbd">${bd}</div>
       <div class="bar"><i style="width:${Math.min(100,Math.round(need/Math.max(pw||need,1)*100))}%" class="${pw&&need>pw?'over':''}"></i></div>`;
   document.getElementById('checks').innerHTML=
-    (j?`<div style="font-size:12px;color:#8b93a1">花掉 <b style="color:#fff">${money(cost)}</b> / 预算 ${money(budget)}</div>
+    (j?`<div style="font-size:12px;color:#794764">花掉 <b style="color:#fff">${money(cost)}</b> / 预算 ${money(budget)}</div>
       <div class="bar"><i style="width:${Math.min(100,Math.round(cost/Math.max(budget,1)*100))}%" class="${cost>budget?'over':''}"></i></div>${_powerHtml}`:'')
     +checks().map(c=>`<div class="chk ${c.soft?'warn':(c.ok?'ok':'no')}"><span class="i">${c.soft?'!':(c.ok?'✓':'✕')}</span><span>${c.m}</span></div>`).join('');
   {
@@ -8700,7 +8629,7 @@ function renderChecks(){
     document.getElementById('deliverBox').innerHTML=`<h3>交付</h3>
       <div style="font-size:12.5px;line-height:1.9">成本 <b>${money(cost)}</b>　部件费 <b>${money(budget)}</b><br>
       人工费 <b style="color:#7ee0a1">${money(labor)}</b><br>
-      预计利润 <b style="color:${spare+labor>=0?'#7ee0a1':'#f08a8a'}">${money(spare+labor)}</b></div>
+      预计利润 <b style="color:${spare+labor>=0?'#7ee0a1':'#9c2358'}">${money(spare+labor)}</b></div>
       <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
       <button class="primary" id="btnDeliver">开机测试并交付</button>
       ${j.story?`<button class="btn-soft" id="btnClearBench">清空工作台</button>`:`<button class="bad" id="btnAbandon">放弃本单</button>`}</div>`;
@@ -8903,21 +8832,21 @@ function openLife(){
     const can=state.cash>=it.price;
     return `<div class="slotrow" style="margin-bottom:7px">
       <div class="h"><div class="nm">${it.n}</div>
-        <div style="font-size:11px;color:${owned?'#7de0a8':(can?'#ffd27a':'#8b93a1')}">${owned?'已拥有':money(it.price)}</div></div>
+        <div style="font-size:11px;color:${owned?'#7de0a8':(can?'#ffc5db':'#794764')}">${owned?'已拥有':money(it.price)}</div></div>
       <div class="meta">${it.d}</div>
       <div class="btns">${owned?'':`<button class="mini" data-buy-life="${kind}:${it.id}" ${can?'':'disabled'}>${can?'买下':'钱不够'}</button>`}</div>
     </div>`;
   };
   modal('生活 · 花点钱',
-    `<div style="font-size:11.5px;color:#8b93a1;line-height:1.7;margin-bottom:10px">
+    `<div style="font-size:11.5px;color:#794764;line-height:1.7;margin-bottom:10px">
        车和房子不带来任何数值加成，就是花钱的地方。
      </div>
-     <div style="font-size:11px;color:#b08e63;letter-spacing:1.5px;margin:2px 0 7px">车</div>
+     <div style="font-size:11px;color:#794764;letter-spacing:1.5px;margin:2px 0 7px">车</div>
      ${LIFE_CARS.map(x=>row(x,'car')).join('')}
-     <div style="font-size:11px;color:#b08e63;letter-spacing:1.5px;margin:10px 0 7px">房子</div>
+     <div style="font-size:11px;color:#794764;letter-spacing:1.5px;margin:10px 0 7px">房子</div>
      ${LIFE_HOUSES.map(x=>row(x,'house')).join('')}
-     ${state.life&&state.life.pc?`<div style="font-size:11px;color:#b08e63;letter-spacing:1.5px;margin:12px 0 7px">电脑</div>
-     <div style="font-size:12px;color:#6b5b60;line-height:1.8">
+     ${state.life&&state.life.pc?`<div style="font-size:11px;color:#794764;letter-spacing:1.5px;margin:12px 0 7px">电脑</div>
+     <div style="font-size:12px;color:#794764;line-height:1.8">
        爸爸的旧电脑（柜台后面，用来上网接单、剪视频）<br>
        粉丝 <b>${state.fans||0}</b>
        <button class="mini" id="lifeVideo" style="margin-left:8px">拍条视频</button>
@@ -8951,15 +8880,15 @@ function openHistory(){
   const body=list.length?`<div style="max-height:58vh;overflow:auto;padding-right:2px">
     ${list.map(d=>`<div class="slotrow" style="margin-bottom:7px">
       <div class="h"><div class="nm">第 ${d.day} 天 · ${d.client}</div>
-        <div style="font-size:11.5px;color:${d.income>=0?'#7de0a8':'#ff9c92'}">利润 ${money(d.income)}</div></div>
+        <div style="font-size:11.5px;color:${d.income>=0?'#7de0a8':'#fa8fb6'}">利润 ${money(d.income)}</div></div>
       <div class="meta">${d.cat} · ${d.name||''}<br>软件 ${d.sw}</div>
       <div class="meta">要求 ${fmtT(d.target)}</div>
       ${d.bulkQty?`<div class="meta">已交付 ${d.bulkQty} 台</div>`:`
-      <div class="meta">实测 3DMark ${(d.ts||0).toLocaleString()}　Cinebench ${(d.cs||0).toLocaleString()}　内存 ${d.ram}G${d.caught?'　<span style="color:#ff9c92">被客户发现</span>':''}</div>
+      <div class="meta">实测 3DMark ${(d.ts||0).toLocaleString()}　Cinebench ${(d.cs||0).toLocaleString()}　内存 ${d.ram}G${d.caught?'　<span style="color:#fa8fb6">被客户发现</span>':''}</div>
       <div class="meta" style="font-size:10.5px;line-height:1.7">配置：${(d.parts||[]).join(' · ')||'—'}</div>`}
       <div class="meta" style="font-size:10.5px">部件费 ${money(d.budget)}　成本 ${money(d.cost)}　人工 ${money(d.labor)}　当日口碑 ${d.rep} 星</div>
     </div>`).join('')}</div>`
-    :'<div style="font-size:12px;color:#8b93a1;line-height:1.9">还没交付过工单。<br>交完一单就会记在这里：装了什么、要求多少、赚了多少。</div>';
+    :'<div style="font-size:12px;color:#794764;line-height:1.9">还没交付过工单。<br>交完一单就会记在这里：装了什么、要求多少、赚了多少。</div>';
   modal('已完成工单'+(list.length?`（${list.length} 单）`:''),body,()=>{});
   const no=document.getElementById('mNo');if(no)no.style.display='none';
   const yes=document.getElementById('mYes');if(yes)yes.textContent='关闭';
@@ -8968,9 +8897,9 @@ function gameOver(){
   const ov=document.createElement('div');
   ov.className='ho-overlay';ov.id='gameOverOverlay';
   ov.innerHTML=`<div class="ho-card" style="text-align:center">
-    <div style="font-size:11px;letter-spacing:4px;color:#b08e63">口碑 ${repLabel()}</div>
-    <div style="font-size:24px;font-weight:800;color:#ff9c92;margin:10px 0 6px">店，开不下去了</div>
-    <div style="font-size:12.5px;color:#c9bba6;line-height:1.9">
+    <div style="font-size:11px;letter-spacing:4px;color:#794764">口碑 ${repLabel()}</div>
+    <div style="font-size:24px;font-weight:800;color:#fa8fb6;margin:10px 0 6px">店，开不下去了</div>
+    <div style="font-size:12.5px;color:#794764;line-height:1.9">
       第 ${state.day} 天，街坊之间已经传开了：这家店的机器不太行。<br>
       门口那张「装机」的牌子，你摘下来的时候是下午。
     </div>
@@ -8993,8 +8922,8 @@ function confirmDeliver(){
   const labor=jobLabor(j);
   modal('确认交付？',
     `<b>${j.client}</b> 的《${j.sw}》<br>
-     <span style="font-size:12px;color:#b9aa96">本单成本 ${money(cost)}　人工费 ${money(labor)}</span><br>
-     <span style="font-size:11.5px;color:#8b93a1">交付后装机件随单交出、工单关闭，不能反悔。</span>`,
+     <span style="font-size:12px;color:#794764">本单成本 ${money(cost)}　人工费 ${money(labor)}</span><br>
+     <span style="font-size:11.5px;color:#794764">交付后装机件随单交出、工单关闭，不能反悔。</span>`,
     ()=>deliver());
   const no=document.getElementById('mNo'),yes=document.getElementById('mYes');
   if(no)no.textContent='再检查一下';
@@ -9196,10 +9125,10 @@ function deliver(){
     ${j.client} 的 ${j.sw}<br>实测 TS ${sc.ts.toLocaleString()}　CB ${sc.cs.toLocaleString()}　内存 ${sc.ram}G<br>
     成本 ${money(cost)}　部件费 ${money(j.partBudget)}　人工费 ${money(labor)}<br>
     <b style="color:#7ee0a1">利润 ${money(income)}</b>
-    ${notes.length?'<br><span style="color:#c2456b">'+notes.join('<br>')+'</span>':''}
-    ${storyAfter?`<div style="margin-top:9px;padding:8px 10px;border-radius:9px;background:rgba(255,203,107,.10);border-left:2px solid var(--gold);font-size:12px;color:#ffe0a3">「${storyAfter}」</div>`:''}
+    ${notes.length?'<br><span style="color:#9c2358">'+notes.join('<br>')+'</span>':''}
+    ${storyAfter?`<div style="margin-top:9px;padding:8px 10px;border-radius:9px;background:rgba(238,124,169,.10);border-left:2px solid var(--gold);font-size:12px;color:#ffc5db">「${storyAfter}」</div>`:''}
     ${storyReward?`<div style="margin-top:6px;font-size:11.5px;color:var(--gold)">${storyReward}</div>`:''}
-    ${_nextTaken?`<div style="margin-top:7px;font-size:11.5px;color:#c2456b" >已自动切到下一单：${_nextTaken.name}</div>`:''}
+    ${_nextTaken?`<div style="margin-top:7px;font-size:11.5px;color:#9c2358" >已自动切到下一单：${_nextTaken.name}</div>`:''}
     <div style="display:flex;gap:6px;margin-top:11px;flex-wrap:wrap">
       <button class="primary" id="btnBackJobs">回工单列表</button></div>
     <div style="font-size:11px;color:var(--dim);margin-top:7px">（已装的部件随单交出，本次工单不再出现在列表里）</div>`;
@@ -9213,15 +9142,15 @@ function deliver(){
     modal('交付完成',
       `<div style="font-size:13px;line-height:1.9">
         <b>${j.client}</b> 的《${j.sw}》已经收走了。<br>
-        <span style="font-size:11.5px;color:#8b93a1">实测 TS ${sc.ts.toLocaleString()}　CB ${sc.cs.toLocaleString()}　内存 ${sc.ram}G</span>
+        <span style="font-size:11.5px;color:#794764">实测 TS ${sc.ts.toLocaleString()}　CB ${sc.cs.toLocaleString()}　内存 ${sc.ram}G</span>
       </div>
-      <div style="margin-top:10px;padding:11px 13px;border-radius:11px;background:rgba(255,176,84,.10);border:1px solid rgba(255,176,84,.22)">
-        <div style="font-size:11px;color:#b08e63;letter-spacing:1px">本单利润</div>
+      <div style="margin-top:10px;padding:11px 13px;border-radius:11px;background:rgba(238,124,169,.10);border:1px solid rgba(238,124,169,.22)">
+        <div style="font-size:11px;color:#794764;letter-spacing:1px">本单利润</div>
         <div style="font-size:24px;font-weight:800;color:#7de0a8">${money(income)}</div>
-        <div style="font-size:11px;color:#8b93a1">部件费 ${money(j.partBudget)}　成本 ${money(cost)}　人工 ${money(labor)}</div>
+        <div style="font-size:11px;color:#794764">部件费 ${money(j.partBudget)}　成本 ${money(cost)}　人工 ${money(labor)}</div>
       </div>
-      <div style="margin-top:9px;font-size:12px;color:#d8c9b4">「${_fb}」</div>
-      ${storyAfter?`<div style="margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(255,203,107,.10);border-left:2px solid var(--gold);font-size:12px;color:#ffe0a3">「${storyAfter}」</div>`:''}
+      <div style="margin-top:9px;font-size:12px;color:#f4c3d8">「${_fb}」</div>
+      ${storyAfter?`<div style="margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(238,124,169,.10);border-left:2px solid var(--gold);font-size:12px;color:#ffc5db">「${storyAfter}」</div>`:''}
       `,()=>{backToJobs();});
     const no=document.getElementById('mNo');if(no)no.style.display='none';
     const yes=document.getElementById('mYes');if(yes)yes.textContent='继续接单';
@@ -9701,11 +9630,11 @@ function openSettings(){
   })();
   ov.innerHTML='<div class="setCard"><div class="setHd">设置</div>'+
     row('music','音乐',VOL.music)+row('sfx','音效',VOL.sfx)+row('voice','语音',VOL.voice)+
-    '<div style="margin:10px 2px 2px;font-size:11px;color:#9b8088;line-height:1.9">'+
+    '<div style="margin:10px 2px 2px;font-size:11px;color:#794764;line-height:1.9">'+
       '<div>内容版本　'+(typeof APP_BUILD!=='undefined'?APP_BUILD:'—')+'</div>'+
       '<div>壳版本　　'+shell+'</div>'+
       '<div style="margin-top:6px"><button class="mini" id="setCheckUpd">检查更新</button>'+
-      '<span id="setUpdMsg" style="margin-left:8px;color:#b8546a"></span></div>'+
+      '<span id="setUpdMsg" style="margin-left:8px;color:#9c2358"></span></div>'+
     '</div>'+
     '<div class="setActs"><button class="mini" id="setTest">试听</button>'+
     '<button class="primary" id="setOk">完成</button></div>'+
@@ -9770,8 +9699,8 @@ function openSettings(){
     try{ ov.classList.remove('on'); }catch(e){}
     setTimeout(()=>{ try{ov.remove();}catch(e){} },200);
     modal('返回主菜单',
-      '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
-      +'要回到标题画面吗？<br><span style="color:#9b8088;font-size:11.5px">进度是自动存的，随时能继续。</span></div>',null);
+      '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
+      +'要回到标题画面吗？<br><span style="color:#794764;font-size:11.5px">进度是自动存的，随时能继续。</span></div>',null);
     setTimeout(()=>{
       const y=document.getElementById('mYes'), n=document.getElementById('mNo');
       if(y){ y.textContent='回标题'; y.onclick=()=>{ saveOnLeave(); setTimeout(()=>{ location.reload(); },120); }; }
@@ -9783,8 +9712,8 @@ function openSettings(){
     try{ ov.classList.remove('on'); }catch(e){}
     setTimeout(()=>{ try{ov.remove();}catch(e){} },200);
     modal('退出游戏',
-      '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
-      +'要关掉旺财装机店吗？<br><span style="color:#9b8088;font-size:11.5px">进度是自动存的，下次进来接着干。</span></div>',null);
+      '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
+      +'要关掉旺财装机店吗？<br><span style="color:#794764;font-size:11.5px">进度是自动存的，下次进来接着干。</span></div>',null);
     setTimeout(()=>{
       const y=document.getElementById('mYes'), n=document.getElementById('mNo');
       if(y){ y.textContent='退出'; y.onclick=()=>{ saveOnLeave();
@@ -10146,7 +10075,7 @@ function maybeOnboard(after){
       `<div style="line-height:1.85">
         旺财会在屏幕下方一步一步带你：<b>接单 → 买件 → 装上 → 涂硅脂 → 检查 → 交付 → 打烊</b>。
       </div>
-      <div style="margin-top:10px;font-size:11.5px;color:#8b93a1;line-height:1.75">
+      <div style="margin-top:10px;font-size:11.5px;color:#794764;line-height:1.75">
         照着卡片框住的地方点就行，点别处会被拦下来。<br>
         客户给的部件费是预算，花得越少赚得越多——但别省到跑不动客户的软件。
       </div>`,
@@ -10209,38 +10138,6 @@ function showTitle(){
 })();
 (function bindTitle(){
   const st=document.getElementById('tStart'),ld=document.getElementById('tLoad');
-  const beginWithDiff=(k)=>{ try{ window.__DIFF=k; }catch(e){} startNewRaw('guide'); };
-  const stStart=()=>{ pickDifficulty(beginWithDiff); };
-  /* ===== 难度 =====
-     只影响"被抢之后追回多少"和初始负债，不改其它数值。 */
-  const DIFFS=[
-    {k:'wangcai',n:'旺财难度',d:'赃物全部追回——被抢的货一件不少地回来了。最轻松的一档。',tag:'超简单'},
-    {k:'mojie',  n:'墨桀难度',d:'追回几件——大部分没了，好歹回来一点。',tag:'简单'},
-    {k:'mogu',   n:'某菇难度',d:'一件都没追回来，手里只剩借来的八千。',tag:'中等'},
-    {k:'486',    n:'486 难度',d:'一件没追回，八千是借的，重建又借了三万：12 期、单利 5 个点。每月还要交房租 5000、水电 1000。',tag:'困难'}
-  ];
-  function pickDifficulty(cb){
-    const old=document.getElementById('diffPick'); if(old) old.remove();
-    const ov=document.createElement('div'); ov.id='diffPick';
-    ov.innerHTML='<div class="dp-box"><div class="dp-hd">选个难度</div>'
-      + DIFFS.map(function(x,i){
-          return '<button class="dp-item" data-d="'+x.k+'">'
-            +'<span class="dp-tag">'+x.tag+'</span>'
-            +'<b>'+x.n+'</b>'
-            +'<span class="dp-desc">'+x.d+'</span></button>';
-        }).join('')
-      +'</div>';
-    document.body.appendChild(ov);
-    requestAnimationFrame(function(){ ov.classList.add('on'); });
-    ov.querySelectorAll('.dp-item').forEach(function(b){
-      b.onclick=function(){
-        const k=b.dataset.d;
-        ov.classList.remove('on');
-        setTimeout(function(){ try{ov.remove();}catch(e){} cb(k); },220);
-      };
-    });
-  }
-
   const startNew=(mode)=>{
     /* 先盖加载页，再动标题/底页；否则会闪出一帧没有 UI 的游戏页面。 */
     try{ window.__bootLoadDone=false; hideBootStill(); showBootLoad(); }catch(e){}
@@ -10326,7 +10223,7 @@ function showTitle(){
   if(ts)ts.onclick=(e)=>{e.stopPropagation();try{if(typeof aeInit==='function')aeInit();}catch(err){}try{openSettings();}catch(err){}};
 
   if(ld)ld.onclick=()=>openSave('title');
-  showTitle();
+  WCAssets.ready.then(showTitle);
   watchModals();
 })();
 
@@ -10582,11 +10479,11 @@ function showTitle(){
 
   /* ---- 弹窗：统一用游戏自带的 modal 风格 ---- */
   function discCard(d,ownedFlag){
-    return '<div class="rowbox" style="margin:10px 0;padding:10px 12px;border:1px solid #f0cdd6;border-radius:12px;background:#fffdfb">'
-      + '<div style="font-weight:700;color:#b8546a">'+d.name+'</div>'
-      + '<div style="font-size:11.5px;color:#9b8088;margin:4px 0 6px;line-height:1.6">'+d.desc+'</div>'
+    return '<div class="rowbox" style="margin:10px 0;padding:10px 12px;border:1px solid #f0cdd6;border-radius:12px;background:#fffafd">'
+      + '<div style="font-weight:700;color:#9c2358">'+d.name+'</div>'
+      + '<div style="font-size:11.5px;color:#794764;margin:4px 0 6px;line-height:1.6">'+d.desc+'</div>'
       + '<div style="display:flex;justify-content:space-between;align-items:center">'
-      +   '<b style="color:#d2768a">¥'+d.price+'</b>'
+      +   '<b style="color:#9c2358">¥'+d.price+'</b>'
       +   (ownedFlag?'<span style="font-size:11px;color:#8fb98f">已拥有</span>':'')
       + '</div></div>';
   }
@@ -10626,7 +10523,7 @@ function showTitle(){
            +'上回倒是半夜发来一张猫的照片，配文：这猫像你。</span></div>',
          ok:'拆第一个'},
         {t:'爸爸寄来的留声机',
-         html:'<img src="assets/gramo.webp?v=01230" alt="" class="ic-img">'
+         html:'<img src="'+WCAssets.url('assets/gramo.webp')+'" alt="" class="ic-img">'
            +'<div class="ic-text">'
            +'第一个箱子里是一台旧留声机，铜喇叭擦得能照出人影。<br>'
            +'底下压着一张字条，字迹还是他那手歪歪扭扭的字：<br><br>'
@@ -10689,7 +10586,7 @@ function showTitle(){
 
   function offerLegend(){
     modal('神秘人',
-      '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
       + '<b>旁白</b>：快打烊的时候，门口探进来一个脑袋。灰外套，帽檐压得很低，围巾裹到鼻子。<br>'
       + '<b>神秘人</b>：老板，收碟不？<br>'
       + '<b>旺财</b>：什么碟？<br>'
@@ -10699,7 +10596,7 @@ function showTitle(){
       + '<b>旺财</b>：……一张碟？<br>'
       + '<b>神秘人</b>：一口价。你看我像讲价的吗？<br>'
       + '<b>旺财</b>：（像。太像了。但是柜台底下那台留声机，还空着。）<br><br>'
-      + '<span style="color:#9b8088;font-size:12.5px">碟面上一片空白，连个名字都没有。</span></div>', null);
+      + '<span style="color:#794764;font-size:12.5px">碟面上一片空白，连个名字都没有。</span></div>', null);
     setTimeout(function(){
       var yes=document.getElementById('mYes'), no=document.getElementById('mNo');
       if(yes){
@@ -10731,10 +10628,10 @@ function showTitle(){
     try{save();}catch(e){}
     setTimeout(function(){
       modal('柜台上的纸条',
-        '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
+        '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
         + '那人把碟收回怀里，在柜台留了张纸条，上面写着一个号码。<br>'
         + '「想通了就打这个号，我随时在。」<br><br>'
-        + '<span style="color:#b8546a;font-weight:700">号码收进了「生活」里，随时可以打过去。</span>'
+        + '<span style="color:#9c2358;font-weight:700">号码收进了「生活」里，随时可以打过去。</span>'
         + '</div>', null);
     },600);
   }
@@ -10745,9 +10642,9 @@ function showTitle(){
     if(g.own.legend){ modal('神秘人','<div style="font-size:12.5px;line-height:1.8">「碟还好听吧？」他笑了一声，挂了。</div>',null); return; }
     var cash=state.cash||0;
     modal('拨打纸条上的号码',
-      '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
       + '响了两声就接了。<br>「我就知道你会打来。碟还在，一千五。」<br><br>'
-      + '<span style="color:#9b8088;font-size:11.5px">当前现金 ¥'+cash+'</span></div>', null);
+      + '<span style="color:#794764;font-size:11.5px">当前现金 ¥'+cash+'</span></div>', null);
     setTimeout(function(){
       var yes=document.getElementById('mYes');
       if(yes){
@@ -10866,10 +10763,10 @@ function showTitle(){
     try{save();}catch(e){}
     try{renderAll();}catch(e){}
     modal('刘警官',
-      '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
       +'「旺财，我头儿批了。」<br>'
       +'「所里那三台老机器，一起换。」<br><br>'
-      +'<span style="color:#9b8088;font-size:12.5px">三台办公机，接了这一单，每天装几台，装完一起结。</span></div>',null);
+      +'<span style="color:#794764;font-size:12.5px">三台办公机，接了这一单，每天装几台，装完一起结。</span></div>',null);
     setTimeout(function(){
       var y=document.getElementById('mYes'),n=document.getElementById('mNo');
       if(y)y.textContent='接了';
@@ -10914,12 +10811,12 @@ function showTitle(){
         try{save();}catch(e){}
         setTimeout(function(){
           modal('某菇',
-            '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
+            '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
             + '「修好了！我的宝贝资料全在！」<br>'
             + '他抱着机箱笑，然后压低声音：<br><br>'
-            + '<i style="color:#b8546a">「我是某菇，你修好了我的电脑，真是我的救命恩人，'
+            + '<i style="color:#9c2358">「我是某菇，你修好了我的电脑，真是我的救命恩人，'
             + '以后你可以到我这里来买好汀的～我家还蛮大的，买完了可以直接睡，没问题的。」</i><br><br>'
-            + '<span style="color:#9b8088;font-size:11.5px">生活 里解锁了「7co 典藏集」的购买。</span>'
+            + '<span style="color:#794764;font-size:11.5px">生活 里解锁了「7co 典藏集」的购买。</span>'
             + '</div>', null);
         },1200);
       }
@@ -10997,12 +10894,12 @@ function showTitle(){
           var body=document.getElementById('mBody');
           if(body){
             var html='<div style="margin-top:14px;border-top:1px dashed #eccfd7;padding-top:12px">'
-              + '<div style="font-weight:700;color:#b8546a;margin-bottom:6px">留声机 · 碟片</div>';
+              + '<div style="font-weight:700;color:#9c2358;margin-bottom:6px">留声机 · 碟片</div>';
             if(g.phone&&!g.own.legend){
               html+='<div style="margin:8px 0"><button class="mini" data-gramo="call">拨打陌生号码（买碟 ¥1500）</button></div>';
             }
             if(!g.boughtLegend&&!g.own.legend&&!g.phone){
-              html+='<div style="font-size:11.5px;color:#b39aa2;margin-bottom:8px">留声机还空着。第 3 天会有人上门卖碟。</div>';
+              html+='<div style="font-size:11.5px;color:#794764;margin-bottom:8px">留声机还空着。第 3 天会有人上门卖碟。</div>';
             }
             if(g.own.legend) html+=discCard(DISCS.legend,true);
             else if(g.boughtLegend===0&&state.day>=3){
@@ -11012,7 +10909,7 @@ function showTitle(){
               if(g.own.seven) html+=discCard(DISCS.seven,true);
               else html+='<div style="margin:8px 0"><button class="mini" data-gramo="seven">买下 7co 典藏集 ¥2200</button></div>';
             }else{
-              html+='<div style="font-size:11.5px;color:#b39aa2;margin-top:8px">某菇说：帮她修好电脑，就能来买碟了。</div>';
+              html+='<div style="font-size:11.5px;color:#794764;margin-top:8px">某菇说：帮她修好电脑，就能来买碟了。</div>';
             }
             html+='</div>';
             body.innerHTML=body.innerHTML+html;
@@ -11069,6 +10966,7 @@ function showTitle(){
 
   /* ---- 内容更新通知：换了内容版本，进游戏弹一次游戏风弹窗 ---- */
   var BUILD_NOTES={
+    '01435':['客户端首次启动下载资源，后续更新复用已校验的文件','统一樱花粉界面，提高读档和操作按钮对比度'],
     '01434':['修复安卓启动卡在店门口的问题，图片和立绘按需加载，弱网可重试'],
     '01433':['批量单每天自动推进，跨天保留维修记录和工作台进度','修复内存套条重复拆装、读档和重新开张时的存档问题，避免游戏中自动刷新'],
     '01432':['不是阿妈头像（用户给的图，256×256 webp）'],
@@ -11322,12 +11220,12 @@ function showTitle(){
       var notes=BUILD_NOTES[cur]||[];
       setTimeout(function(){
         modal('内容更新',
-          '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
-          + '<div style="color:#b8546a;font-weight:700;margin-bottom:6px">这次更新了什么</div>'
+          '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
+          + '<div style="color:#9c2358;font-weight:700;margin-bottom:6px">这次更新了什么</div>'
           + (notes.length
               ? notes.map(function(t){return '<div style="margin:3px 0">· '+t+'</div>';}).join('')
               : '<div style="margin:3px 0">· 内容已更新到 '+cur+'</div>')
-          + '<div style="margin-top:10px;color:#9b8088;font-size:11.5px">更新说明会存在这里，旧版本可以直接跳过。</div>'
+          + '<div style="margin-top:10px;color:#794764;font-size:11.5px">更新说明会存在这里，旧版本可以直接跳过。</div>'
           + '</div>', null);
         setTimeout(function(){
           var y=document.getElementById('mYes'), n=document.getElementById('mNo');
@@ -11357,8 +11255,8 @@ function showTitle(){
       setTimeout(function(){
         var el=document.createElement('div');
         el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--navh,60px) + 78px);'
-          +'z-index:9600;padding:9px 16px;border-radius:20px;background:rgba(255,253,249,.97);'
-          +'border:1.5px solid #f2c3cc;color:#b8546a;font-size:12px;box-shadow:0 8px 20px -8px rgba(180,90,110,.45);'
+          +'z-index:9600;padding:9px 16px;border-radius:20px;background:rgba(255,249,253,.97);'
+          +'border:1.5px solid #f2c3cc;color:#9c2358;font-size:12px;box-shadow:0 8px 20px -8px rgba(195,75,130,.45);'
           +'opacity:0;transition:opacity .35s';
         el.textContent='内容已更新到 '+cur;
         document.body.appendChild(el);
@@ -11402,10 +11300,10 @@ function showTitle(){
     progEl=document.createElement('div');
     progEl.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(20,16,18,.55);display:flex;'
       +'align-items:center;justify-content:center;backdrop-filter:blur(2px)';
-    progEl.innerHTML='<div style="width:min(320px,86vw);background:linear-gradient(170deg,#fffdf9,#fff3f4);'
-      +'border:2px solid #f2c3cc;border-radius:20px;padding:20px 18px 18px;box-shadow:0 18px 42px -14px rgba(180,90,110,.5)">'
-      +'<div style="text-align:center;color:#b8546a;font-weight:700;font-size:15px">正在下载更新</div>'
-      +'<div id="__apkSub" style="text-align:center;color:#a98e95;font-size:11.5px;margin:6px 0 12px">连接中…</div>'
+    progEl.innerHTML='<div style="width:min(320px,86vw);background:linear-gradient(170deg,#fffafd,#fff3f4);'
+      +'border:2px solid #f2c3cc;border-radius:20px;padding:20px 18px 18px;box-shadow:0 18px 42px -14px rgba(195,75,130,.5)">'
+      +'<div style="text-align:center;color:#9c2358;font-weight:700;font-size:15px">正在下载更新</div>'
+      +'<div id="__apkSub" style="text-align:center;color:#794764;font-size:11.5px;margin:6px 0 12px">连接中…</div>'
       +'<div style="height:7px;border-radius:99px;background:#f6dfe3;overflow:hidden">'
       +'<div id="__apkBar" style="height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ffc2ce,#ff8fa8);transition:width .2s"></div>'
       +'</div></div>';
@@ -11434,11 +11332,11 @@ function showTitle(){
   /* ---- 检查 + 弹窗 ---- */
   function showUpdate(o){
     modal('发现新版本',
-      '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
-      + '<div style="color:#b8546a;font-weight:800;font-size:14px">'+(o.name||('版本 '+o.code))+'</div>'
-      + '<div style="color:#9b8088;font-size:11.5px;margin-top:2px">当前壳版本 '+shellVer()
+      '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
+      + '<div style="color:#9c2358;font-weight:800;font-size:14px">'+(o.name||('版本 '+o.code))+'</div>'
+      + '<div style="color:#794764;font-size:11.5px;margin-top:2px">当前壳版本 '+shellVer()
       + ' → 最新 '+((o.name)||o.code)+'　更新包 '+fmt(o.size)+'</div>'
-      + '<div style="color:#a98e95;font-size:11px;margin-top:6px">直接更新到最新版，不需要逐版本升级</div>'
+      + '<div style="color:#794764;font-size:11px;margin-top:6px">直接更新到最新版，不需要逐版本升级</div>'
       + (o.note?'<div style="margin-top:10px">'+o.note+'</div>':'')
       + '</div>', null);
     setTimeout(function(){
@@ -11511,9 +11409,9 @@ function showTitle(){
     if(asking) return 'asking';
     asking=true;
     modal('退出游戏',
-      '<div style="font-size:12.5px;line-height:1.9;color:#6b5b60">'
+      '<div style="font-size:12.5px;line-height:1.9;color:#794764">'
       + '要关掉旺财装机店吗？<br>'
-      + '<span style="color:#9b8088;font-size:11.5px">进度是自动存的，下次进来接着干。</span>'
+      + '<span style="color:#794764;font-size:11.5px">进度是自动存的，下次进来接着干。</span>'
       + '</div>', null);
     setTimeout(function(){
       var y=document.getElementById('mYes'), n=document.getElementById('mNo');
@@ -11540,70 +11438,12 @@ function showTitle(){
     d.id='runModeBadge';
     d.textContent=(online?'在线 ':'离线副本 ')+((typeof APP_BUILD!=='undefined')?APP_BUILD:'');
     d.style.cssText='position:fixed;right:10px;bottom:8px;z-index:9999;padding:3px 8px;border-radius:999px;'
-      +'font:10px/1.6 system-ui;color:#fff;background:'+(online?'rgba(60,140,90,.75)':'rgba(190,90,90,.8)')
+      +'font:10px/1.6 system-ui;color:#fff;background:var(--rose-berry)'
       +';pointer-events:none;letter-spacing:.5px';
     function put(){ if(!document.body.contains(d)) document.body.appendChild(d); }
     if(document.body) put(); else document.addEventListener('DOMContentLoaded',put);
   }catch(e){}
 })();
-
-
-/* ==================== 开机动画（App 一打开就播） ====================
-   注意：<source> 用 innerHTML 插进去不会触发加载，必须用 DOM 创建 + 直接设 src。 */
-(function(){
-  try{
-    if(document.getElementById('bootCinema')) return;
-    if(window.WCBridge) return;              /* 在 APK 壳里：开场 CG 由原生播放器负责 */
-    var el=document.createElement('div');
-    el.id='bootCinema';
-
-    var v=document.createElement('video');
-    v.className='bc-video';
-    v.muted=true; v.defaultMuted=true; v.autoplay=true; v.loop=false;
-    v.playsInline=true; v.setAttribute('playsinline','');
-    v.setAttribute('webkit-playsinline','');
-    v.preload='auto';
-    v.controls=false;
-    v.poster='assets/boot_poster.jpg';
-    var srcs=['assets/boot.mp4','assets/boot.webm'];
-    /* 先用 mp4（WebView 兼容性最好），失败再退回 webm */
-    v.src=srcs[0];
-    v.addEventListener('error', function(){
-      if(v.src.indexOf('webm')<0){ v.src=srcs[1]; v.load(); try{v.play().catch(function(){});}catch(e){} }
-    });
-
-    var wrap=document.createElement('div');
-    wrap.className='bc-wrap';
-    wrap.innerHTML='<div class="bc-title">旺财装机店</div>'
-      +'<div class="bc-sub">一间小店 · 一台台机器 · 一单单生意</div>'
-      +'<div class="bc-bar"><i></i></div>';
-    el.appendChild(v); el.appendChild(wrap);
-
-    function mount(){
-      document.body.appendChild(el);
-      v.load();
-      function kick(){ try{ var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
-      kick();
-      v.addEventListener('loadeddata', kick, {once:true});
-      v.addEventListener('canplay', kick, {once:true});
-      /* 首帧真正上屏后再显形，避免看到灰底 */
-      v.addEventListener('playing', function(){ el.classList.add('on'); }, {once:true});
-
-      var done=false;
-      function bye(){
-        if(done) return; done=true;
-        try{ v.pause(); }catch(e){}
-        el.classList.add('bye');
-        setTimeout(function(){ try{ el.remove(); }catch(e){} }, 520);
-      }
-      v.addEventListener('ended', bye, {once:true});
-      el.addEventListener('click', bye, {once:true});
-      setTimeout(bye, 13000);
-    }
-    if(document.body) mount(); else document.addEventListener('DOMContentLoaded', mount, {once:true});
-  }catch(e){}
-})();
-
 
 
 /* 七段数码管：纯 SVG 绘制，带辉光 */
@@ -11629,14 +11469,14 @@ function segSvg(code){
     Object.keys(P).forEach(function(k){
       const pts=P[k].map(function(q){return (q[0]+i*(W+GAP))+','+q[1];}).join(' ');
       const lit=on.indexOf(k)>=0;
-      out+='<polygon points="'+pts+'" fill="'+(lit?'#ff4b3a':'#2a1a18')+'" '
+      out+='<polygon points="'+pts+'" fill="'+(lit?'#ff629c':'#3b2039')+'" '
         +(lit?'filter="url(#glow)"':'')+' opacity="'+(lit?1:.55)+'"/>';
     });
   });
   return '<svg width="'+TW+'" height="'+H+'" viewBox="0 0 '+TW+' '+H+'">'
     +'<defs><filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/>'
     +'<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
-    +'<rect x="0" y="0" width="'+TW+'" height="'+H+'" rx="8" fill="#12100f"/>'
+    +'<rect x="0" y="0" width="'+TW+'" height="'+H+'" rx="8" fill="#1e1420"/>'
     +out+'</svg>';
 }
 
@@ -11670,16 +11510,16 @@ function segSvg(code){
       ['A0','自检通过','硬件没事，问题在系统或硬盘']
     ].map(r=>'<tr>'
         +'<td style="padding:6px 4px;text-align:center;font-family:ui-monospace,Menlo,monospace;'
-        +'font-weight:800;color:#c2456b;letter-spacing:1px;white-space:nowrap">'+r[0]+'</td>'
-        +'<td style="padding:6px 4px;color:#6b5b60;white-space:nowrap">'+r[1]+'</td>'
-        +'<td style="padding:6px 4px;color:#9b8088;font-size:12.5px">'+r[2]+'</td>'
+        +'font-weight:800;color:#9c2358;letter-spacing:1px;white-space:nowrap">'+r[0]+'</td>'
+        +'<td style="padding:6px 4px;color:#794764;white-space:nowrap">'+r[1]+'</td>'
+        +'<td style="padding:6px 4px;color:#794764;font-size:12.5px">'+r[2]+'</td>'
       +'</tr>').join('');
     modal('故障码纸条',
-      '<div style="font-size:13px;line-height:1.8;color:#9b8088;margin-bottom:8px">'
+      '<div style="font-size:13px;line-height:1.8;color:#794764;margin-bottom:8px">'
       +'一张夹在维修手册里的便条，字迹是自己的。</div>'
       +'<table style="width:100%;border-collapse:collapse;'
       +'border-top:1px solid #f0dfe4;border-bottom:1px solid #f0dfe4">'+rows+'</table>'
-      +'<div style="font-size:12px;color:#b39aa2;line-height:1.8;margin-top:9px">'
+      +'<div style="font-size:12px;color:#794764;line-height:1.8;margin-top:9px">'
       +'数码管不亮，先量电源；有代码就按代码找。代码停在那儿不动，就是卡在那一步。</div>',null);
     setTimeout(function(){
       const y=document.getElementById('mYes'),n=document.getElementById('mNo');
@@ -11701,24 +11541,24 @@ function segSvg(code){
     if(box){
       box.innerHTML='<div class="pd-bar"><span>店铺发展</span><span class="pd-x">✕</span></div>'
         +'<div class="pd-body">'
-        +'<b style="color:#b8546a">请师傅（外包）</b><br>'
+        +'<b style="color:#9c2358">请师傅（外包）</b><br>'
         +'今天接不完的单可以交给师傅做：拿 <b>四成</b> 人工费，不用自己装。<br>'
-        +'<span style="color:#9b8088;font-size:12px">外包单数：'+(state.overflowJobs||0)+' 单</span><br><br>'
+        +'<span style="color:#794764;font-size:12px">外包单数：'+(state.overflowJobs||0)+' 单</span><br><br>'
         +'<button class="mini" id="pdHire" style="'+(state.overflowJobs?'':'opacity:.5')+'">交一单给师傅</button><br><br>'
-        +'<b style="color:#b8546a">雇师傅（长期）</b><br>'
-        +'<span style="color:#9b8088;font-size:12px">每人 ¥30,000，之后每天自动装一台（按 70% 利润结算）。</span><br>'
-        +'<span style="color:#9b8088;font-size:12px">已雇：'+(state.hireN||0)+' 人</span> '
+        +'<b style="color:#9c2358">雇师傅（长期）</b><br>'
+        +'<span style="color:#794764;font-size:12px">每人 ¥30,000，之后每天自动装一台（按 70% 利润结算）。</span><br>'
+        +'<span style="color:#794764;font-size:12px">已雇：'+(state.hireN||0)+' 人</span> '
         +'<button class="mini" id="pdHireLong" style="margin-left:6px">雇一个</button><br><br>'
-        +'<b style="color:#b8546a">故障检测卡</b><br>'
+        +'<b style="color:#9c2358">故障检测卡</b><br>'
         + (state.hasDiagCard
             ? '<span style="color:#7a9a5a;font-size:12px">已在工具箱里。维修单可以插卡检测。</span>'
-            : '<span style="color:#9b8088;font-size:12px">一块 POST 卡，¥80。插上能看到跑码到哪一步。</span>'
+            : '<span style="color:#794764;font-size:12px">一块 POST 卡，¥80。插上能看到跑码到哪一步。</span>'
               +'<button class="mini" id="pdBuyDiag" style="margin-left:6px;'+(state.cash>=80?'':'opacity:.5')+'">买一张</button>')
         +'<br><br>'
-        +'<b style="color:#b8546a">盘下这家店</b><br>'
+        +'<b style="color:#9c2358">盘下这家店</b><br>'
         + (state.ownShop
             ? '<span style="color:#7a9a5a;font-size:12px">这家店是你的了，不用再交房租。</span>'
-            : '<span style="color:#9b8088;font-size:12px">房东开价 <b>¥1,000,000</b>。买下来就不用再交房租。</span><br>'
+            : '<span style="color:#794764;font-size:12px">房东开价 <b>¥1,000,000</b>。买下来就不用再交房租。</span><br>'
               +'<button class="mini" id="pdBuyShop" style="margin-top:6px;'
               +((state.cash||0)>=1000000?'':'opacity:.5')+'">'
               +((state.cash||0)>=1000000?'盘下来':'钱不够')+'</button>')
@@ -11751,10 +11591,10 @@ function segSvg(code){
         try{ save(); renderAll(); }catch(e){}
         try{
           modal('这家店是你的了',
-            '<div style="font-size:14.5px;line-height:1.9;color:#6b5b60">'
+            '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
             +'钥匙、房本、还有柜台底下那个铁盒子，房东一样一样交给你。<br>'
             +'从此不用再交房租。<br><br>'
-            +'<span style="color:#9b8088;font-size:12.5px">'
+            +'<span style="color:#794764;font-size:12.5px">'
             +'（开店那天想着：什么时候能把这块牌子买下来。）</span></div>',null);
           setTimeout(function(){ const y=document.getElementById('mYes'); if(y)y.textContent='收起来'; },30);
         }catch(e){}

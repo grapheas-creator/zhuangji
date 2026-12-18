@@ -15,13 +15,13 @@
       if(done&&done===cur){
         sessionStorage.removeItem(DONEFLAG);
         setTimeout(function(){
-          /* 不要用游戏自带的 toast（那是深棕色），统一走下面这套奶油樱花样式 */
+          /* 启动更新提示 */
           var t=document.createElement('div');
           t.textContent='游戏已更新到 v'+cur;
           t.style.cssText='position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:100000;'+
-            'padding:11px 22px;border-radius:14px;background:linear-gradient(180deg,#fffdfa,#fdf2e7);'+
-            'color:#8c4351;font:400 14px/1.5 "WCCute","PingFang SC",sans-serif;letter-spacing:.5px;'+
-            'box-shadow:0 14px 30px -16px rgba(160,90,110,.6);'+
+            'padding:11px 22px;border-radius:14px;background:linear-gradient(180deg,#fffafd,#fff0f7);'+
+            'color:#9c2358;font:400 14px/1.5 "WCCute","PingFang SC",sans-serif;letter-spacing:.5px;'+
+            'box-shadow:0 14px 30px -16px rgba(195,75,130,.6);'+
             'border:1px solid rgba(242,138,164,.55);'+
             'pointer-events:none;opacity:0;transition:opacity .3s ease';
           document.body.appendChild(t);
@@ -50,9 +50,9 @@
         const b=document.createElement('div');
         b.textContent='发现新版本 v'+remote+'，正在更新…';
         b.style.cssText='position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:100000;'+
-          'padding:11px 22px;border-radius:14px;background:linear-gradient(180deg,#fffdfa,#fdf2e7);'+
-          'color:#8c4351;font:400 14px/1.5 "WCCute","PingFang SC",sans-serif;letter-spacing:.5px;'+
-          'box-shadow:0 14px 30px -16px rgba(160,90,110,.6);'+
+          'padding:11px 22px;border-radius:14px;background:linear-gradient(180deg,#fffafd,#fff0f7);'+
+          'color:#9c2358;font:400 14px/1.5 "WCCute","PingFang SC",sans-serif;letter-spacing:.5px;'+
+          'box-shadow:0 14px 30px -16px rgba(195,75,130,.6);'+
           'border:1px solid rgba(242,138,164,.55);pointer-events:none';
         document.body.appendChild(b);
         await new Promise(resolve=>setTimeout(resolve,900));

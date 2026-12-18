@@ -1,4 +1,5 @@
 """Run with python tests/test_game.py (Playwright for Python and Chromium)."""
+import hashlib
 import json
 import shutil
 import threading
@@ -10,6 +11,22 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_client_release(self):
+        build = json.loads((ROOT / "apk/version.json").read_text())["content"]
+        wc = ROOT / "wc"
+        self.assertIn(f"APP_BUILD='{build}'", (wc / "assets/game.js").read_text())
+        self.assertIn(f'boot.js?v={build}" data-build="{build}"', (wc / "index.html").read_text())
+        files = json.loads((wc / "assets/resources.json").read_text())
+        self.assertEqual(len(files), len({f["path"] for f in files}))
+        for item in files:
+            with self.subTest(path=item["path"]):
+                data = (wc / item["path"]).read_bytes()
+                hint = "Run node tools/prepare-boot-media.mjs after changing game assets"
+                self.assertEqual(item["size"], len(data), hint)
+                self.assertEqual(item["sha256"], hashlib.sha256(data).hexdigest(), hint)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -39,16 +56,56 @@ class GameTests(unittest.TestCase):
     def setUp(self):
         self.p = self.browser.new_page()
         self.addCleanup(self.p.close)
-        self.p.set_default_timeout(10000)
+        self.p.set_default_timeout(30000)
+        self.p.add_init_script("window.WCBridge={shellVersion:()=>1238}")
         self.errors = []
         self.p.on("pageerror", lambda err: self.errors.append(str(err)))
         self.js = self.p.evaluate
         self.p.goto(self.url)
+        self.wait_ready()
+
+    def wait_ready(self):
+        self.p.wait_for_function("window.__bootStillDone===true")
+        self.p.locator("#bootStill").wait_for(state="detached")
 
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
-    def test_android_boot_retry_and_missing_art(self):
+    def test_browser_redirect_and_legacy_export(self):
+        page=self.browser.new_page()
+        self.addCleanup(page.close)
+        page.add_init_script("localStorage.setItem('pcbs2_biz_v17','{}')")
+        page.goto(self.url)
+        page.locator("#btnApk").wait_for()
+        self.assertEqual(page.locator("#btnPlay").count(),0)
+        self.assertEqual(page.locator("#saves a").count(),1)
+        self.assertEqual(page.evaluate("typeof APP_BUILD"),"undefined")
+
+    def test_cached_boot_does_not_redownload_resources(self):
+        requests=[]
+        self.p.on("request",lambda req:requests.append(req.url) if "?sha=" in req.url else None)
+        self.p.reload()
+        self.wait_ready()
+        self.assertEqual(requests,[])
+        self.assertTrue(self.js("WCAssets.url('assets/robbery.webp').startsWith('blob:')"))
+        self.assertTrue(self.js("Object.keys(window.PART_PHOTO).length>100"))
+
+    def test_only_corrupt_cached_file_is_replaced(self):
+        damaged = self.js("""async ()=>{
+          const cache=await caches.open('wc-verified-v1');
+          const key=(await cache.keys()).find(k=>k.url.includes('/gramo.webp?'));
+          const bytes=new Uint8Array(await (await cache.match(key)).arrayBuffer());
+          bytes[0]^=1;
+          await cache.put(key,new Response(bytes));
+          return key.url;
+        }""")
+        requests=[]
+        self.p.on("request",lambda req:requests.append(req.url) if "?sha=" in req.url else None)
+        self.p.reload()
+        self.wait_ready()
+        self.assertEqual(requests,[damaged])
+
+    def test_android_boot_retry_and_corrupt_download(self):
         page = self.browser.new_page(
             viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True,
             user_agent="Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 "
@@ -57,16 +114,21 @@ class GameTests(unittest.TestCase):
         self.addCleanup(page.close)
         page.set_default_timeout(15000)
         page.add_init_script("window.WCBridge={shellVersion:()=>1238}")
-        page.route("**/assets/art-*.js*", lambda route: route.abort())
-        page.route("**/assets/game.js*", lambda route: route.abort(), times=1)
+        bad_path="**/assets/art-extra-2.js*"
+        page.route(bad_path, lambda route:route.fulfill(body="broken"))
         page.goto(self.url, wait_until="domcontentloaded")
         page.locator("#bootRetry").wait_for()
+        self.assertEqual(page.evaluate("typeof APP_BUILD"),"undefined")
+        self.assertLess(page.locator("#bootProgress").evaluate("el=>el.value"),100)
+        self.assertIn("MB",page.locator("#bootSize").inner_text())
+        page.unroute(bad_path)
         page.evaluate("""localStorage.setItem('pcbs2_biz_v17', JSON.stringify({
           v:3,state:{date:'2026-12-01',day:7,cash:5432,jobs:[],inv:[],tut:{done:{},guideOff:true}}
         }))""")
         page.on("pageerror", lambda err: self.errors.append(str(err)))
         with page.expect_navigation(wait_until="domcontentloaded"):
             page.locator("#bootRetry").tap()
+        page.wait_for_function("window.__bootStillDone===true",timeout=30000)
         page.locator("#bootStill").wait_for(state="detached")
         self.assertEqual(page.evaluate("Object.keys(PORTRAIT_VIDS).length"), 0)
         page.locator("#tLoad").tap()
@@ -76,7 +138,6 @@ class GameTests(unittest.TestCase):
         self.assertEqual(page.evaluate("autoSaveData().state.cash"), 5432)
 
     def test_new_game_first_order(self):
-        self.p.locator("#bootCinema").click()
         self.p.locator("#tStart").click()
         self.p.locator("#plotEvent").wait_for()
         self.js("""()=>{
@@ -126,6 +187,7 @@ class GameTests(unittest.TestCase):
         }""")
         with self.p.expect_navigation():
             self.js("document.getElementById('goRestart').click()")
+        self.wait_ready()
         self.assertTrue(self.js("!localStorage.getItem(SAVE)&&!!slotData(1)"))
 
     def test_import_from_title(self):
@@ -135,7 +197,7 @@ class GameTests(unittest.TestCase):
           localStorage.setItem(SLOT_KEY(2),'{"state":{"jobs":{}}}');
         }""")
         self.p.reload()
-        self.p.locator("#bootCinema").click()
+        self.wait_ready()
         self.p.locator("#tLoad").click()
         self.assertEqual(self.p.locator("[data-load-auto]").count(), 0)
         data = self.js("({v:3,state:{...state,cash:4321},build})")
@@ -168,6 +230,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js("state.cash"), 8000)
         self.assertTrue(self.js("state.diag.repair.dust&&state.benches.repair.mb&&machinesInInv().length===0"))
         self.p.reload()
+        self.wait_ready()
         # Isolate settlement from unrelated random same-day orders and their late fees.
         self.js("""()=>{
           hideTitle();

@@ -8,7 +8,7 @@
     const box=document.createElement('div');
     box.id='dbgPanel';
     box.style.cssText='position:fixed;left:6px;top:64px;z-index:100000;max-width:74vw;padding:8px 10px;'+
-      'background:rgba(20,12,8,.94);color:#ffd9c8;font:11px/1.45 monospace;border-radius:8px;'+
+      'background:rgba(80,33,63,.94);color:#ffe9f4;font:11px/1.45 monospace;border-radius:8px;'+
       'white-space:pre-wrap;pointer-events:none;max-height:52vh;overflow:hidden';
     document.body.appendChild(box);
     /* 测试按钮：一键完成新手引导并跳到第 2 天（零元购剧情） */

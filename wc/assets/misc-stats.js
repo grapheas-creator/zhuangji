@@ -34,16 +34,3 @@ try{
     }catch(e){}
   },1500);
 }catch(e){}
-setTimeout(function(){
-  try{
-    var t=document.getElementById('tVer');
-    if(t&&!window.__BOOT_OK){
-      t.textContent=(typeof APP_FULL==='string'?APP_FULL:'v0.12.0.x')+' · 脚本失败';
-      t.style.color='#ff9f8f';
-      var b=document.getElementById('tStart');
-      if(b&&!b.__fallback){b.__fallback=1;b.onclick=function(){alert('脚本加载失败：请强制刷新页面（或换浏览器）');};}
-    }else if(t&&window.__BOOT_OK){
-      t.textContent=(typeof APP_VER_TXT==='string'?APP_VER_TXT:(typeof APP_FULL==='string'?APP_FULL:'v0.12.0.x'));
-    }
-  }catch(e){}
-},1600);

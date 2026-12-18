@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>旺财装机店</title>
-<meta name="description" content="旺财装机店 —— 网页版直接开玩，也可以下载 APK 装到手机上，离线也能玩。">
-<link rel="canonical" href="wc/index.html">
+<meta name="description" content="旺财装机店 —— 安卓版客户端下载，经营自己的电脑装机店。">
+<link rel="canonical" href="./">
 <style>
   :root{
-    --ink:#7a3f4c; --ink2:#9b8088; --pink:#f286a6; --pink-d:#e0658a;
-    --cream1:#fffdfa; --cream2:#fdf0e6; --line:#f3d4dc;
+    --ink:#9c2358; --ink2:#794764; --pink:#f286a6; --pink-d:#9c2358;
+    --cream1:#fffafd; --cream2:#fff0f7; --line:#f3d4dc;
   }
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
   body{
-    background:radial-gradient(120% 80% at 50% 0%,#fff8f4 0%,#fbe9ee 55%,#f6dfe7 100%);
+    background:radial-gradient(120% 80% at 50% 0%,#fffafd 0%,#fbe9ee 55%,#f6dfe7 100%);
     color:var(--ink);font:15px/1.7 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     display:flex;align-items:center;justify-content:center;padding:24px 18px;
   }
   .card{
     width:100%;max-width:420px;background:linear-gradient(170deg,var(--cream1),var(--cream2));
     border:1px solid var(--line);border-radius:24px;padding:30px 24px 26px;
-    box-shadow:0 26px 60px -30px rgba(160,90,110,.55),inset 0 1px 0 rgba(255,255,255,.9);
+    box-shadow:0 26px 60px -30px rgba(195,75,130,.55),inset 0 1px 0 rgba(255,255,255,.9);
     text-align:center;position:relative;overflow:hidden;
   }
   .card::before{
@@ -37,15 +37,12 @@
     -webkit-tap-highlight-color:transparent}
   .btn:active{transform:scale(.985)}
   .btn.main{color:#fff;background:linear-gradient(180deg,var(--pink),var(--pink-d));
-    box-shadow:0 12px 24px -12px rgba(224,101,138,.9)}
-  .btn.ghost{color:var(--ink);background:#fff;border:1.5px solid var(--line);
-    box-shadow:0 8px 18px -14px rgba(160,90,110,.7)}
-  .btn+.btn{margin-top:11px}
-  .btn small{display:block;font-size:11.5px;font-weight:600;opacity:.75;margin-top:3px;letter-spacing:0}
+    box-shadow:0 12px 24px -12px rgba(238,124,169,.9)}
+  .btn small{display:block;font-size:11.5px;font-weight:600;opacity:1;margin-top:3px;letter-spacing:0}
   .meta{margin-top:18px;font-size:11.5px;color:var(--ink2);line-height:1.9;
     border-top:1px dashed var(--line);padding-top:14px}
   .meta b{color:var(--ink)}
-  .hint{margin-top:8px;font-size:11px;color:#b39aa2}
+  .hint{margin-top:8px;font-size:11px;color:#794764}
   @media (max-width:360px){ h1{font-size:23px} .card{padding:24px 18px} }
 </style>
 </head>
@@ -55,16 +52,14 @@
     <h1>旺财装机店</h1>
     <p class="sub">街边一间小装机店。<br>接单、配机、修机、攒口碑，一单一单把店撑起来。</p>
 
-    <a class="btn main" id="btnPlay" href="wc/index.html">
-      直接开玩<small>浏览器版 · 不用安装 · 建议 WiFi</small>
+    <a class="btn main" id="btnApk" href="apk/wangcai-01238.apk" download>
+      下载安卓客户端<small id="apkSub">旺财装机店 APK</small>
     </a>
-    <a class="btn ghost" id="btnApk" href="apk/wangcai-01238.apk" download>
-      下载 APK<small id="apkSub">装到手机 · 带离线包，没网也能玩</small>
-    </a>
+    <div id="saves"></div>
 
     <div class="meta">
       版本 <b id="verTxt">0.12.28-01238</b>　·　<span id="sizeTxt">37.4 MB</span>
-      <div class="hint" id="hintTxt">安卓 6.0 以上；首次打开会自动比对版本</div>
+      <div class="hint" id="hintTxt">首次联网启动需下载约 43 MB 游戏资源，建议使用 Wi-Fi。</div>
     </div>
   </main>
 
@@ -83,22 +78,25 @@
       if(d.name) ver.textContent=d.name;
       if(d.size) size.textContent=mb(d.size);
       if(d.url) apk.href=d.url;
-      if(d.name) sub.textContent='装到手机 · v'+d.name+' · 带离线包，没网也能玩';
+      if(d.name) sub.textContent='APK · v'+d.name;
     })
     .catch(function(){ /* 读不到就用默认值，不影响下载 */ });
 
-  /* 手机上直接把 APK 放主按钮：网页版在小屏幕上体验一般 */
-  try{
-    var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    if(mobile){
-      var play=document.getElementById('btnPlay');
-      apk.className='btn main';
-      play.className='btn ghost';
-      var box=apk.parentNode;
-      box.insertBefore(apk,play);
-      document.getElementById('hintTxt').textContent='安卓 6.0 以上；APK 里自带离线副本，断网也能玩';
-    }
-  }catch(e){}
+  // 老网页玩家可将本机进度导出到客户端，数据不上传。
+  var saves=document.getElementById('saves');
+  ['pcbs2_biz_v17','pcbs2_biz_slot1','pcbs2_biz_slot2','pcbs2_biz_slot3'].forEach(function(key,i){
+    try{
+      var raw=localStorage.getItem(key);
+      if(!raw)return;
+      if(!saves.childElementCount)saves.innerHTML='<p>旧网页存档可在客户端「读档 → 导入存档」中恢复。</p>';
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+      a.textContent='导出'+(i?'存档位 '+i:'自动存档');
+      a.download='旺财装机店-'+a.textContent+'.json';
+      a.style.cssText='display:block;color:#794764;padding:5px';
+      saves.appendChild(a);
+    }catch(e){}
+  });
 })();
 </script>
 </body>

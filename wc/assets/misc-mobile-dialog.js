@@ -153,7 +153,7 @@ function playChatScene(id,onDone){
       const avSrc=(side==='me')?myAv:A.av;
       const b=document.createElement('div');b.className='cb';b.textContent=txt;
       const AVSTYLE='width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;'+
-        'border-radius:6px;display:block;flex:0 0 40px;background:#f1e6da';
+        'border-radius:6px;display:block;flex:0 0 40px;background:var(--rose-blush)';
       if(side==='me'){
         row.appendChild(b);
         if(avSrc){const im=document.createElement('img');im.className='cav';im.alt='';im.src=avSrc;
