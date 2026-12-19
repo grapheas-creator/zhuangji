@@ -104,12 +104,14 @@
     }
   }
   // 营业时可以换曲，场景仍是 shop，剧情接管和唱片暂停都按场景判断。
-  const shopTracks=Object.freeze({
+  const baseTracks=Object.freeze({
     shop:'店门口的风',cafe:'猫压着我手机了',title:'开门之前',
     story:'柜台边的闲话',night:'凌晨两点十七分',report:'等一个电话'
   });
-  let shopTrack='shop';
-  function setShopTrack(name){
+  const filmTracks=Object.freeze({...baseTracks,ticket:'零号票'});
+  let shopTrack='shop',shopTracks=baseTracks;
+  function setShopTrack(name,film=shopTracks===filmTracks){
+    shopTracks=film?filmTracks:baseTracks;
     shopTrack=typeof name==='string'&&Object.prototype.hasOwnProperty.call(shopTracks,name)?name:'shop';
     if(ready&&theme==='shop')startScore();
   }
@@ -472,7 +474,7 @@
     get muted(){return muted;},
     get coachOn(){return coachOn;},
     get canRecord(){return canRecord();},
-    shopTracks,setShopTrack,
+    get shopTracks(){return shopTracks;},setShopTrack,
     get shopTrack(){return shopTrack;},
     get status(){
       return {theme,hidden,muted,hold,score:deck&&!deck.el.paused?deck.name:null,record:!!record,

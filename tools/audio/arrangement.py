@@ -200,3 +200,33 @@ for chord, notes in {
 }.items():
     VOICES[chord] = tuple(map(pitch,notes.split()))
 PIECES['cafe'] = [('milk',CAFE[:8]),('cat',CAFE[8:16]),('lazy',CAFE[16:])]
+
+# 《零号票》 The low C glints through each phrase. Start on keys, let the
+# acoustic guitar take the middle eight, then bring the two back together.
+TICKET = [
+    ('F',        '0:C5:3 4:A4:2 6:G4:5 13:A4:1 14:C5:2'),
+    ('CE',       '0:D5:5 6:C5:2 8:G4:4'),
+    ('Dm',       '2:A4:2 4:C5:3 8:E5:4 12:D5:3'),
+    ('Cm/F13',   '0:C5:6 8:A4:3'),
+    ('Bb9',      '0:C5:3 4:A4:2 6:F4:4 12:D4:2 14:F4:2'),
+    ('Am7/D7',   '0:G4:6 8:F#4:3 11:E4:1 12:D4:3'),
+    ('Gm',       '0:F4:6 8:G4:2 11:A4:3'),
+    ('GmC/C13',  '0:Bb4:3 4:A4:2 6:G4:4'),
+    ('FA',       '2:F4:2 4:G4:2 6:A4:3 10:C5:4'),
+    ('Bb6',      '0:D5:3 4:F5:2 6:D5:5'),
+    ('Bbm',      '0:Db5:5 6:C5:2 8:Ab4:4 12:F4:3'),
+    ('F',        '0:G4:5 6:A4:4'),
+    ('Eo/A7',    '2:Bb4:2 4:G4:2 6:E4:2 8:C#4:3 12:E4:2'),
+    ('Dm/DC',    '0:F4:4 6:A4:2 8:C5:5'),
+    ('Bb9',      '0:A4:3 4:C5:2 6:D5:3 10:F5:4'),
+    ('GmC/C',    '0:G5:4 6:F5:2 8:E5:4 12:D5:3'),
+    ('F',        '0:C5:3 4:A4:2 6:G4:5 13:A4:1 14:C5:2'),
+    ('Am7',      '0:E5:4 6:D5:2 8:C5:4'),
+    ('Dm',       '2:A4:2 4:C5:2 6:D5:2 8:E5:5'),
+    ('Cm/F7',    '0:Eb5:3 4:D5:2 6:C5:4 12:A4:3'),
+    ('Bb9/Bbm',  '0:F5:5 6:D5:2 8:Db5:5 14:C5:2'),
+    ('Am7/D7',   '0:A4:3 4:G4:2 6:E4:2 8:F#4:5'),
+    ('Gm/C13',   '0:G4:3 4:D4:3 8:E4:4 12:G4:3'),
+    ('F6/GmC',   '0:F4:7')
+]
+PIECES['ticket'] = [('seats',TICKET[:8]),('screen',TICKET[8:16]),('credits',TICKET[16:])]

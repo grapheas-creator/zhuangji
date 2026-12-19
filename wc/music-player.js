@@ -225,17 +225,24 @@
                     'Shop','Disc','Songs','Records','Shelf','Player','Choices']){
     ui[id.charAt(0).toLowerCase()+id.slice(1)]=document.getElementById('wcMp'+id);
   }
-  for(const [key,name] of Object.entries(audio.shopTracks)){
-    const b=document.createElement('button');
-    b.dataset.track=key;
-    b.textContent=name;
-    b.onclick=()=>{
-      window.__GRAMO.chooseMusic(key);
-      if(S.requested)pause();
-      else paint();
-      if(audio.muted||!audio.levels.music)showMessage('配乐已选好，打开音乐就能听到');
-    };
-    ui.choices.appendChild(b);
+  // 曲目跟着当前存档走，只有曲库变化时才重建按钮。
+  let shownTracks=null;
+  function syncChoices(){
+    if(shownTracks===audio.shopTracks)return;
+    shownTracks=audio.shopTracks;
+    ui.choices.textContent='';
+    for(const [key,name] of Object.entries(audio.shopTracks)){
+      const b=document.createElement('button');
+      b.dataset.track=key;
+      b.textContent=name;
+      b.onclick=()=>{
+        window.__GRAMO.chooseMusic(key);
+        if(S.requested)pause();
+        else paint();
+        if(audio.muted||!audio.levels.music)showMessage('配乐已选好，打开音乐就能听到');
+      };
+      ui.choices.appendChild(b);
+    }
   }
   function showRecords(on){
     ui.shop.setAttribute('aria-pressed',String(!on));
@@ -331,6 +338,7 @@
   function applyAllow(list,unlocked=!!list?.length){
     CFG.allow=Array.isArray(list)?list:[];
     CFG.unlocked=unlocked;
+    syncChoices();
     const keep=S.packOriginal.filter(t=>CFG.allow.includes(t.f));
     nav.classList.toggle('has-record',unlocked);
     if(!unlocked)toggleOpen(false);

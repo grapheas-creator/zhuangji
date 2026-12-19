@@ -18,6 +18,9 @@ def location(source):
     if source.startswith("CHAT_SCENES."):
         scene = source.split(".")[1]
         return ("opening" if scene == "chat_chenmo_d1" else "chenmo"), "chat:" + scene
+    street = re.fullmatch(r"WCScreening\.(street_[a-z]+_(?:before|after))\.lines\[\d+\]", source)
+    if street:
+        return "street", "plot:" + street[1]
     if source.startswith("PLOT_EVENTS."):
         scene = source.split(".")[1]
         pack = {"opening": "opening", "robberyCase": "case", "policeCaseVisit": "case",

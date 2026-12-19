@@ -57,7 +57,7 @@ window.WCEconomy=(()=>{
     const dual=j.cat==='工作机'&&j.tier===1, archive=j.cat==='工作机'&&j.tier===2;
     const water=j.cat==='游戏机'&&j.tier===2;
     const gb=Math.max(1,t.ram||0,j.cat==='工作机'&&j.tier===0?128:0);
-    const key=[stock.key,t.cs,t.ts,gb,j.minMhz||0,dual,archive,water,!!j.ultra,!!j.igOnly,j.gpuPref||''].join('/');
+    const key=[stock.key,t.cs,t.ts,gb,j.minMhz||0,dual,archive,water,!!j.ultra,!!j.igOnly,!!j.quiet,!!j.smallCase,j.solidMin||0,j.gpuPref||''].join('/');
     if(quotes.has(key))return quotes.get(key);
     const gpus=stock.gpu.filter(g=>brandOK(g.part,j.gpuPref)&&(!j.ultra||g.part.ts>=48000));
     const mem=new Map(), cases=new Map(), watts=new Map(), disks=new Map();
@@ -85,7 +85,10 @@ window.WCEconomy=(()=>{
         const ram=mem.get(mk);
         if(!ram)continue;
         const dk=(b.m2>0?2:0)+(b.sata>0?1:0);
-        if(!disks.has(dk))disks.set(dk,stock.disk.find(d=>archive?d.part.kind==='hdd':d.part.kind==='m2'?b.m2:b.sata));
+        if(!disks.has(dk))disks.set(dk,stock.disk.find(({part:p})=>{
+          if(j.solidMin&&(p.kind==='hdd'||p.cap<j.solidMin))return false;
+          return archive?p.kind==='hdd':p.kind==='m2'?b.m2:b.sata;
+        }));
         const disk=disks.get(dk);
         if(!disk)continue;
         const subtotal=base+board.price+ram.price+disk.price*diskCount;
@@ -97,8 +100,9 @@ window.WCEconomy=(()=>{
           for(const fan of stock.cooler){
             const h=fan.part;
             if(h.cap<need||!h.s.includes(c.s)||water&&!h.rad)continue;
+            if(j.quiet&&(h.rad||h.cap<150))continue;
             if(pair&&fan.price>=pair.price)break;
-            const box=stock.case.find(k=>!caseConflict(k.part,b,h,gpu?.part,sata));
+            const box=stock.case.find(k=>(!j.smallCase||!k.part.ff.includes('ATX'))&&!caseConflict(k.part,b,h,gpu?.part,sata));
             if(box&&(!pair||box.price+fan.price<pair.price))pair={box,fan,price:box.price+fan.price};
           }
           cases.set(ck,pair);
@@ -146,10 +150,10 @@ window.WCEconomy=(()=>{
       j.partBudget=roundUp(estimate.cost*1.15,50);
   }
 
-  function service(day,i,rand,os){
+  function service(day,i,rand,os,client=pick(CLIENT_NAMES,rand)){
     const clues=os?['一进桌面就蓝屏，进安全模式倒是好好的。','文件都备份了，系统可以重装。']:
       ['一跑游戏就自动关机，吹出来的风烫手。','进风口堵了厚厚一层灰。'];
-    return {id:'J'+day+'-'+i,dailyOffer:true,cat:'办公机',tier:0,client:pick(CLIENT_NAMES,rand),
+    return {id:'J'+day+'-'+i,dailyOffer:true,cat:'办公机',tier:0,client,
       name:os?pick(['维修 · 一进桌面就蓝屏','维修 · 前台电脑进不了系统','维修 · 开机反复重启'],rand):
         pick(['保养 · 跑一会儿就关机','保养 · 机箱里像吹风机','保养 · 温度降不下来'],rand),
       repair:{fault:os?'os':'dust',clues},target:{ts:0,cs:0,ram:0},sw:os?'办公软件':'日常应用',level:'m',
@@ -160,12 +164,21 @@ window.WCEconomy=(()=>{
   function regular(s,day,count,rand){
     const d=operatingDay(s,day), level=profile(s), flags=s.story.flags;
     const cap=weeklyLimit(d), pocket=Math.max(0,s.cash||0), jobs=[], used=new Set(), names=new Set();
+    // 来信里还记着原机的老顾客、未交机的客人，不再同时生成一份陌生人的需求。
+    const busy=new Set((s.jobs||[]).filter(j=>accepted(s,j)).map(j=>j.client));
+    for(const id of s.journal?.contacts||[])busy.add(s.customers?.[id]?.name);
+    function newClient(){
+      const pool=CLIENT_NAMES.filter(n=>!busy.has(n)&&!names.has(n));
+      const client=pick(pool.length?pool:CLIENT_NAMES.filter(n=>!names.has(n)),rand);
+      names.add(client);
+      return client;
+    }
     // 第一张给当前现金能做的活。留出一部分周转金，避免所有客人都要求垫一整台大机器。
     const upkeep=pocket<780||rand()<(d<8?.10:.16);
     for(let i=0;i<count;i++){
       if(i===0&&upkeep){
-        const job=service(day,i,rand,pocket<100||rand()<.5);
-        jobs.push(job);names.add(job.client);continue;
+        jobs.push(service(day,i,rand,pocket<100||rand()<.5,newClient()));
+        continue;
       }
       const small=i===0&&!upkeep||i===1&&upkeep&&pocket<1600;
       const ceiling=Math.min(cap,small?Math.min(2700,Math.max(500,pocket)):Math.max(2400,pocket*.95));
@@ -233,15 +246,14 @@ window.WCEconomy=(()=>{
         if(urgent)extra.push('今天交机，已加急付费');
         ids.forEach(id=>used.add(id));
         const sw=sws.map(x=>x.n).join(' + ');
-        const client=pick(CLIENT_NAMES.filter(n=>!names.has(n)),rand);
-        names.add(client);
+        const client=newClient();
         job={...spec,id:'J'+day+'-'+i,dailyOffer:true,baseCost:cost,client,clientRole:pick(CLIENT_ROLES,rand),
           name:(urgent?'急单 · ':'')+jobNameFor(cat,sws,rand,ultra),sw,swList:sw,level:lvl,
           partBudget,labor,extra,status:'open',deadline,dueDay:day+deadline-1,bornDay:day,
           hideScore:d>4&&!high&&rand()>=level.show};
         break;
       }
-      jobs.push(job||service(day,i,rand,pocket<100||i%2===0));
+      jobs.push(job||service(day,i,rand,pocket<100||i%2===0,newClient()));
     }
     return jobs;
   }
@@ -267,11 +279,17 @@ window.WCEconomy=(()=>{
     const total=fixed+principal+interest;
     return {days,principal,interest,fixed,total};
   }
+  // 每次进出账都归到分。只在显示时取整，会让 8099.99 还掉 8000 后买不起 99.99 的卡。
+  function post(s,delta){
+    const field=delta<0?'todayOut':'todayIn';
+    s.cash=yuan(s.cash+delta);
+    s[field]=yuan((s[field]||0)+Math.abs(delta));
+  }
   function settle(s){
     if(s.lastEconomyDay===s.day)return null;
     s.lastEconomyDay=s.day;
     const income=hiredIncome(s);
-    s.cash+=income;s.todayIn=(s.todayIn||0)+income;
+    post(s,income);
     const r=s.rent,d=s.debt2;
     const b=bill(s),lines=[];
     let due=s.arrears||0;
@@ -291,7 +309,7 @@ window.WCEconomy=(()=>{
     // 到期先留一笔周转金，未付部分记账，之后有结余就补上。延期不抹掉欠款。
     const paid=Math.min(due,Math.floor(Math.max(0,s.cash-reserve)));
     s.arrears=due-paid;
-    s.cash-=paid;s.todayOut=(s.todayOut||0)+paid;
+    post(s,-paid);
     if(monthly&&s.arrears)lines.push('余款 '+money(s.arrears)+' 暂记账，以后每天从超过 '+money(reserve)+' 的现金中补缴。');
     return {income,monthly,lines,paid};
   }
@@ -330,6 +348,6 @@ window.WCEconomy=(()=>{
     }
     return {expired,carry,penalty};
   }
-  return {quote,storyTerms,regular,weeklyLimit,operatingDay,profile,service,
-    settle,bill,reserve,readyToRepay,ledger,hireLimit,dailyRate,hiredIncome,accepted,closing};
+  return {quote,stock:()=>shelf({}),storyTerms,regular,weeklyLimit,operatingDay,profile,service,
+    post,settle,bill,reserve,readyToRepay,ledger,hireLimit,dailyRate,hiredIncome,accepted,closing};
 })();

@@ -11,7 +11,7 @@ from engine import (RATE, ROOT, TAU, drum, encode, env, filter_audio, hz, mix,
 # Inversions and suspended chords don't always take the fifth above the bass.
 PICKUPS = {'FA':'C3','F7A':'C3','GmC':'G2','CBb':'C3','DC':'A2','Eo':'Bb2','CE':'G2'}
 REFRAIN = {'hook','finish','reprise'}
-LIGHT = {'pickup','porch','turn'}
+LIGHT = {'pickup','porch','turn','seats','screen','credits'}
 CAFE = {'milk','cat','lazy'}
 SPARSE = {'door','window','shutters'}
 
@@ -40,6 +40,26 @@ def kit(bus, start, section, i):
             hit(15,'hh_closed',1,.041,.36,3,.022)
         if i%4==3:
             hit(14,'ride_ride',1,.064,-.45,rr)
+        return
+
+    if section in ('seats','screen','credits'):
+        # A consistent pair of soft cross-sticks, with the last bar left
+        # open for the guitar answering the first note of the next loop.
+        final = section=='credits' and i==7
+        if not final:
+            for k in (0,8 if not i%2 else 10):
+                hit(k,'kick_snon',2,.52 if not k else .36,rr=rr)
+            for k in (4,12):
+                hit(k,'snare_crossstick',4 if i%2 else 6,.206,.08,late=.009)
+        for k in (4,12) if final else range(0,16,2):
+            up = k%4==2
+            if up and section=='screen':
+                hit(k,'ride_ride',1,.047,.26,(k//4)%2+1,late=.005)
+            elif not up or section=='credits' or i%2:
+                hit(k,'hh_closed' if up else 'hh_pedal',1,.054 if up else .068,
+                    -.33,(k//2+i)%2+1,late=.007 if up else 0)
+        if i in (3,7) and not final:
+            hit(14,'snare_offcenter',4,.079,.14,late=.009)
         return
 
     # Leave the title's first two bars open for the guitar.
@@ -233,8 +253,10 @@ def melody(bus, harmony, start, section, i, line, chords):
         inst = 'felt'
     elif section in ('window','porch','turn'):
         inst = 'guitar' if section!='window' or i>=8 else 'piano'
-    elif section in ('verse','cat','reprise'):
+    elif section in ('verse','cat','reprise','screen'):
         inst = 'guitar'
+    elif section in ('seats','credits'):
+        inst = 'rhodes'
     elif section in ('lift','reply','lazy'):
         inst = 'piano' if i<4 else 'tine'
     else:
@@ -249,6 +271,11 @@ def melody(bus, harmony, start, section, i, line, chords):
             level *= .72
         if section in CAFE:
             level *= .77
+        if section in ('seats','screen','credits'):
+            level *= .87
+            if section=='credits' and d>=3:
+                mix(harmony,chime(n+12,gate),at+.012,.061,.31)
+                mix(harmony,played('felt',n,gate),at+.008,.098,-.24)
         primary = 'rhodes' if inst=='tine' and n>=71 else inst
         mix(bus,played(primary,n,gate),at,level*.88,-.056)
         if section in ('door','shutters'):
@@ -282,6 +309,13 @@ def melody(bus, harmony, start, section, i, line, chords):
         ('turn',3):'4:Bb4:2 6:A4:2 8:G4:5',
         ('porch',7):'8:E4:2 10:G4:2 12:C5:4',
         ('milk',3):'2:D5:2 4:Bb4:4',
+        ('seats',1):'12:D4:2 14:E4:2',
+        ('seats',3):'11:G4:1 12:F4:2 14:D4:2',
+        ('seats',7):'10:E4:2 12:G4:2 14:C5:2',
+        ('screen',1):'11:C4:1 12:D4:2 14:F4:2',
+        ('screen',3):'10:C4:2 12:E4:2 14:F4:2',
+        ('credits',1):'12:E4:2 14:G4:2',
+        ('credits',7):'8:D4:2 10:F4:2 12:G4:3',
         ('lazy',7):'8:Ab4:2 10:F4:2 12:D4:4',
     }.get((section,i),'')
     for raw in reply.split():
@@ -377,7 +411,7 @@ def score(name):
             backing(keys,guitar,at,section,i,chords)
         melody(lead,echo,at,section,i,line,chords)
     dreamy = name=='cafe'
-    intimate = name in ('night','report','story')
+    intimate = name in ('night','report','story','ticket')
     if name not in ('night','report'):
         drift(keys,.27 if dreamy else .16,len(bars)//2)
     if dreamy:
@@ -413,7 +447,7 @@ def score(name):
     song *= gain[:,None]
     song = np.tanh(song/(reference*4.65))
     encode(song,name,{'shop':-19.8,'title':-20.7,'story':-22.4,'report':-23.2,
-                      'night':-23.8,'cafe':-21.6}[name])
+                      'night':-23.8,'cafe':-21.6,'ticket':-21.4}[name])
 
 
 if __name__=='__main__':

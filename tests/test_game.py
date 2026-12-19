@@ -1,7 +1,9 @@
 """Run with python tests/test_game.py (Playwright for Python and Chromium)."""
 import hashlib
 import json
+import runpy
 import shutil
+import subprocess
 import threading
 import unittest
 from functools import partial
@@ -27,6 +29,22 @@ class ReleaseTests(unittest.TestCase):
                 hint = "Run node tools/prepare-boot-media.mjs after changing game assets"
                 self.assertEqual(item["size"], len(data), hint)
                 self.assertEqual(item["sha256"], hashlib.sha256(data).hexdigest(), hint)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the street script export")
+    def test_street_script_matches_voice_importer(self):
+        rows = json.loads(subprocess.check_output(["node", ROOT / "tools/street-lines.mjs"]))
+        location = runpy.run_path(str(ROOT / "tools/import-voices.py"))["location"]
+        self.assertEqual(len(rows), 107)
+        self.assertEqual(len(set(r["group"] for r in rows)), 10)
+        self.assertEqual(len({r["id"] for r in rows}), len(rows))
+        self.assertEqual(len({(r["scope"], r["person"], r["text"]) for r in rows}), len(rows))
+        self.assertEqual({r["person"] for r in rows}, {"旺财", "墨桀", "陈默", "周芹", "不是阿妈", "刘警官"})
+        for r in rows:
+            with self.subTest(line=r["id"]):
+                self.assertEqual(location(r["source"]), ("street", r["scope"]))
+                self.assertEqual(r["file"], r["id"] + ".wav")
+                self.assertTrue(r["spoken"] and r["voice"])
+        self.assertEqual([r["text"] for r in rows if r["condition"]], ["你看，还是这招管用。"])
 
     def test_voice_packs(self):
         folder = ROOT / "wc/assets/voice"
@@ -142,6 +160,48 @@ class GameTests(unittest.TestCase):
         self.wait_ready()
         self.assertEqual(requests,[damaged])
 
+    def test_mid_download_release_reloads_once_before_running_any_game_code(self):
+        current=json.loads((ROOT/"wc/assets/resources.json").read_text())
+        old=[dict(x) for x in current]
+        js=next(x for x in old if x["path"]=="assets/game.js")
+        js.update(size=js["size"]-50,sha256="a"*64)
+        manifests=[]
+        def swap(route):
+            manifests.append(route.request.url)
+            route.fulfill(json=old if len(manifests)==1 else current)
+        self.p.route("**/assets/resources.json*",swap)
+        self.js("save();sessionStorage.setItem('beforeSwitch',localStorage.getItem(SAVE))")
+        self.p.goto(self.url+"?debug=1",wait_until="domcontentloaded")
+        self.wait_ready()
+        self.assertEqual(len(manifests),3)
+        self.assertTrue(self.js("""()=>location.search==='?debug=1'&&
+          sessionStorage.getItem('beforeSwitch')===localStorage.getItem(SAVE)&&
+          typeof window.__DBG_FINISH_TUT==='function'"""))
+
+    def test_interrupted_resource_only_retries_missing_file_and_keeps_the_save(self):
+        seen=[]
+        self.js("""async()=>{
+          save();sessionStorage.setItem('beforeOffline',localStorage.getItem(SAVE));
+          const cache=await caches.open('wc-verified-v1');
+          const k=(await cache.keys()).find(x=>x.url.includes('/opening-print.webp?'));
+          await cache.delete(k);
+        }""")
+        block="**/assets/opening-print.webp*"
+        self.p.on("request",lambda r:seen.append(r.url) if "?sha=" in r.url else None)
+        self.p.route(block,lambda r:r.abort("internetdisconnected"))
+        self.p.reload(wait_until="domcontentloaded")
+        self.p.locator('#bootRetry').wait_for()
+        self.assertEqual(len(seen),2)
+        self.assertEqual(self.js("typeof APP_BUILD"),"undefined")
+        self.assertIn("网络",self.p.locator("#bootMessage").inner_text())
+        self.p.unroute(block)
+        with self.p.expect_navigation(wait_until="domcontentloaded"):
+            self.p.locator("#bootRetry").click()
+        self.wait_ready()
+        self.assertTrue(self.js("sessionStorage.getItem('beforeOffline')===localStorage.getItem(SAVE)"))
+        self.assertEqual(len(seen),3)
+        self.assertTrue(all("opening-print.webp" in u for u in seen))
+
     def test_android_boot_retry_and_corrupt_download(self):
         page = self.browser.new_page(
             viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True,
@@ -184,6 +244,9 @@ class GameTests(unittest.TestCase):
           for(let i=0;i<100;i++)plot.click();
         }""")
         self.p.locator("#chatPop.on").wait_for()
+        # A tap during the first 150 ms cancels the notification. Exercise the
+        # normal arrival so a fast test runner cannot skip the sound we check.
+        self.p.wait_for_function("starts.includes('message')",timeout=4000)
         self.js("""async()=>{
           const chat=document.getElementById('chatPop');
           for(let i=0;i<40&&chat.classList.contains('on');i++){
@@ -218,7 +281,7 @@ class GameTests(unittest.TestCase):
         self.p.locator("#mYes").click()
         self.p.wait_for_function("coachStep().k==='install:mb' && state.panel==='inv'")
         self.assertTrue(self.js("!!tutInvEl('mb')"))
-        self.assertEqual(self.js("starts"),[])  # No taps, pages, chat, order or purchase sounds.
+        self.assertEqual(self.js("starts"),["message"])  # No tap, page, order or purchase sounds.
 
     def begin_first_build(self):
         self.js("""()=>{
@@ -2193,6 +2256,19 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.p.locator("#chatBody .chatRow").count(),2)
         self.assertEqual(self.js("starts"),["message"])
 
+    def test_opening_the_chat_immediately_cancels_the_pending_ring(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.track_effects()
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;WCAudio.setVolume('sfx',.6);
+          playChatScene('chat_chenmo_d1');
+          chatPop.click();
+        }""")
+        self.p.wait_for_function("!document.getElementById('wxWake') && document.querySelector('#chatBody .cb')")
+        self.p.wait_for_timeout(400)
+        self.assertEqual(self.js("""[starts,chatBody.querySelectorAll('.chatRow').length,
+            chatBody.querySelector('.cb').textContent]"""),[[],1,"开门了没，旺老板"])
+
     def test_notification_skip_mute_and_resume_do_not_lose_first_message(self):
         self.p.set_viewport_size({"width":320,"height":568})
         self.track_effects()
@@ -2587,6 +2663,292 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js("state.cash"), 10520)
         self.assertFalse(self.js("state.jobs.some(j=>j.id==='batch')"))
         self.assertEqual(self.js("state.done.filter(j=>j.id==='batch').length"), 1)
+        self.assertEqual(self.js("autoSaveData().state.journal.total"), 1)
+
+    def prepare_street(self,day=4):
+        self.p.set_viewport_size({"width":390,"height":844})
+        self.js("""d=>{
+          hideTitle();document.body.classList.add('no-motion');
+          state.day=d+16;state.date='2027-01-07';state.tut.guideOff=state.tut.hidden=true;
+          state.story.flags={opening:1,robbery:1,policeDone:1,reopen:1,reopenDay:17,
+            day3end:1,plot_mojie15:1,repaid:true,plot_mojie27:1,plot_mojie30:1};
+          STORY.filter(Boolean).forEach(x=>state.story.done[x.id]=true);
+          state.diff='486';state.cash=18841;state.jobs=[];state.dayTotal=0;state.done=[];
+          __GRAMO.G().intro=1;__GRAMO.sync();state.tut.done.close=true;
+          const old=chenmoStarterPC();
+          old.gpu1={part:MAP.gpu.find(g=>g.ts>=2400&&g.tbp<160),paid:120};
+          state.customers['陈默']={name:'陈默',day:17,machine:old};
+          state.customers['周芹']={name:'周芹',day:18,machine:chenmoStarterPC()};
+          state.panel='jobs';mViewSet('docs',true);renderAll();save();
+        }""",day)
+
+    def finish_street_scene(self):
+        self.p.locator('#plotEvent').wait_for()
+        self.js("()=>{const old=plotEvent;for(let i=0;i<125;i++)old.click()}")
+        self.p.wait_for_function("!document.getElementById('plotEvent') || !document.getElementById('plotEvent').style.opacity")
+
+    def test_return_assembly_matrix(self):
+        stats=self.js((ROOT/'tests/return-sim.js').read_text(),{'machines':96})
+        self.assertEqual(stats["returns"],384)
+        self.assertEqual(set(stats["plans"]),{"drive","memory","video","care"})
+        self.assertGreater(stats['psu'],0)
+        self.assertGreater(stats['full'],0)
+
+    def test_street_offer_preserves_original_and_settles_once(self):
+        self.prepare_street(1)
+        self.assertEqual(self.js("WCJournal.invitations()"),[])
+        self.js("state.day=19;renderAll()")
+        self.assertEqual(self.js("WCJournal.invitations()"),[])
+        self.js("state.day=20;renderAll()")
+        self.p.locator('#leftBody [data-letter=still]').click()
+        self.finish_street_scene()
+        self.assertFalse(self.js("StoryReader.enabled"))
+        self.assertIn("500G",self.p.locator('#mBody').inner_text())
+        self.p.locator('#mNo').click()
+        self.p.wait_for_function("!mask.classList.contains('on')")
+        self.assertFalse(self.js("!!state.activeId"))
+        self.p.locator('#leftBody [data-letter=still]').click()
+        self.p.locator('#mYes').click()
+        self.assertTrue(self.js("""()=>job().visit==='still'&&job().carry==='陈默'&&totalCost()===0&&
+          build.gpu1.owner===job().id&&build.paste&&
+          inspection(job()).some(x=>x.contract&&x.m.includes('固态'))"""))
+        self.js("deliver()")
+        self.assertEqual(self.js('[state.cash,state.done.length]'),[18841,0])
+        self.js("""()=>{
+          const j=job(),slot=[...build.sata,...build.m2].find(Boolean);
+          const plan=WCReturnJobs.plan(state,WCScreening.episodes[0]);
+          const disk=plan.ref.items.find(x=>x.cat==='disk');
+          state.cash-=disk.price;
+          if(placePart('disk',disk.part,disk.price,disk.shop,null,'testdisk')!=='ok')throw Error('disk');
+          slot.owner=null;deliver();slot.owner=j.id;
+        }""")
+        self.assertTrue(self.js("!!job()&&!state.done.length&&state.inv.every(i=>i.owner!==job().id)"))
+        self.js("deliver()")
+        self.p.wait_for_function("state.journal.pending?.id==='still'&&mask.classList.contains('receipt-open')")
+        amount=self.js('state.cash')
+        self.assertEqual(amount,18841+self.js('state.done[0].income'))
+        self.p.reload()
+        self.wait_ready()
+        self.js("restoreSave(autoSaveData());document.body.classList.add('no-motion')")
+        self.p.locator('#plotEvent').wait_for()
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("""()=>galCg.getAttribute('src')===WCAssets.url('assets/opening-print.webp')&&
+          !document.querySelector('#plotEvent .scene-stage').dataset.actor"""))
+        self.finish_street_scene()
+        self.p.wait_for_function("!!state.journal.completed.still")
+        self.assertEqual(self.js("[state.cash,state.done.length,state.journal.visits,state.journal.pending]"),
+                         [amount,1,1,None])
+        self.assertEqual(self.js("state.customers['陈默'].machine.sata.filter(Boolean).length"),2)
+        self.assertFalse(self.js("state.machines.length||state.inv.some(x=>x.owner)"))
+
+    def test_street_overnight_cancel_and_service(self):
+        self.prepare_street()
+        self.js("""()=>{
+          const s=state,ep=WCScreening.episodes[0],j=WCReturnJobs.plan(s,ep).job;
+          j.id='V0';s.jobs=[j];s.dayTotal=1;acceptJob(j.id);
+          const disk=WCReturnJobs.plan(s,ep).ref.items.find(x=>x.cat==='disk');
+          if(placePart('disk',disk.part,disk.price,disk.shop,null,'extra')!=='ok')throw Error('disk');
+          save();
+          playDayOpen=(data,go)=>go();
+          btnClose.click();daySkip.click();
+        }""")
+        self.assertTrue(self.js("""()=>{
+          const d=autoSaveData();applyState(d.state,d.build);
+          const old=state.jobs.find(j=>j.id==='V0');
+          if(!old||old.status!=='open'||!jobsHTML().includes('继续施工'))return false;
+          acceptJob(old.id);
+          return build.paste&&build.cpu.owner===old.id&&build.sata.filter(Boolean).length===2&&
+            state.machines.filter(m=>m.jobId===old.id).length===1&&machinesInInv().length===0;
+        }"""))
+        self.js("btnAbandon.click();mYes.click()")
+        self.assertEqual(self.js("""[state.jobs.some(j=>j.id==='V0'),state.rep.bad,
+          WCJournal.invitations()[0].key,state.inv.filter(x=>x.uid==='extra').length,
+          state.inv.filter(x=>x.owner==='V0').length,state.machines.length]"""),[False,0,'still',1,0,0])
+        self.js("""()=>{
+          const ep=WCScreening.episodes.find(e=>e.key==='stubs');
+          const j=WCReturnJobs.plan(state,ep).job;
+          j.id='care';state.jobs=[j];acceptJob(j.id);
+        }""")
+        self.assertEqual(self.js("mView"),"checks")
+        self.assertIn('故障未排除',self.p.locator('#mobileBar').inner_text())
+        cash=self.js('state.cash')
+        self.js("""()=>{doRepairFix('care','dust');doRepairFix('care','dust')}""")
+        self.assertEqual(self.js("[state.cash,totalCost(),inspection(job()).filter(x=>!x.ok&&!x.soft).length]"),[cash-20,20,0])
+        self.js("deliver()")
+        self.assertEqual(self.js("[state.cash,state.done.at(-1).income,state.done.at(-1).cost]"),[cash+180,180,20])
+
+    def test_street_finale_choice_replay_music_and_save_boundary(self):
+        self.prepare_street(52)
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          window.earlier=autoSaveData();
+          for(const e of WCScreening.episodes.filter(e=>e.day<52))
+            state.journal.completed[e.key]={id:e.key,date:state.date};
+          renderAll();save();
+        }""")
+        self.assertFalse(self.js("!!document.querySelector('[data-track=ticket]')"))
+        self.p.locator('#btnHistory').click()
+        self.p.locator('[data-book=visits]').click()
+        self.assertTrue(self.js("bookPage.scrollWidth<=bookPage.clientWidth+1&&mYes.getBoundingClientRect().bottom<=innerHeight"))
+        self.p.locator('#bookPage [data-letter=night]').click()
+        self.finish_street_scene()
+        self.assertEqual(self.p.locator('[data-film]').count(),2)
+        self.assertFalse(self.js("StoryReader.enabled||!!state.journal.completed.night"))
+        self.p.locator('[data-film="1"]').click()
+        self.p.locator('#plotEvent').wait_for()
+        self.assertIn('小孩',self.p.locator('#galText').inner_text())
+        self.assertTrue(self.js("""()=>plotEvent.dataset.music==='ticket'&&
+            galCg.getAttribute('src')===WCAssets.url('assets/street-cinema.webp')&&
+            !plotEvent.querySelector('.scene-stage').dataset.actor"""))
+        self.p.wait_for_function("WCAudio.status.score==='ticket'&&WCAudio.status.position>0")
+        self.finish_street_scene()
+        self.p.wait_for_function("state.journal.completed.night?.choice===1")
+        self.js("MusicPlayer.open()")
+        self.p.locator('[data-track=ticket]').click()
+        self.p.wait_for_function("WCAudio.status.score==='ticket'&&WCAudio.status.theme==='shop'")
+        self.js("MusicPlayer.close();openHistory('visits')")
+        self.p.locator('[data-memory=night]').click()
+        self.finish_street_scene()
+        self.assertIn('小孩',self.p.locator('#galText').inner_text())
+        self.finish_street_scene()
+        self.p.locator('[data-memory=night]').wait_for()
+        self.assertEqual(self.js("[state.done.length,state.cash,state.journal.visits,autoSaveData().state.gramo.bgm]"),
+                         [0,18841,0,"ticket"])
+        self.assertTrue(self.js("""()=>{
+          const later=autoSaveData();
+          applyState(earlier.state,earlier.build);
+          if(WCAudio.shopTrack!=='shop'||wcMpChoices.children.length!==6)return false;
+          __GRAMO.chooseMusic('ticket');
+          const locked=WCAudio.shopTrack==='shop';
+          applyState(later.state,later.build);
+          state.day=78;delete state.story.flags.plot_mojie15;
+          const waiting=!WCJournal.invitations().length;
+          state.story.flags.plot_mojie15=1;
+          return locked&&waiting&&WCJournal.invitations()[0]?.key==='flyer'
+            &&WCAudio.shopTrack==='ticket'&&wcMpChoices.children.length===7;
+        }"""))
+
+    def test_regular_customer_survives_busy_weeks_and_uses_own_machine(self):
+        self.prepare_street(8)
+        self.js("""()=>{
+          const b=state.journal;
+          window.earnedSeals=[];
+          const first=state.day;
+          for(let d=0;d<20;d++){
+            state.day=first+d;
+            for(let i=0;i<5;i++){
+              const id='J'+state.day+'-'+i;
+              const j={id,client:CLIENT_NAMES[(d*5+i)%CLIENT_NAMES.length],dailyOffer:true};
+              const m=chenmoStarterPC();
+              const rec={...j,day:state.day,date:state.date,cat:i?'游戏机':'办公机',ram:8,
+                cost:410,budget:600,igpu:true,ts:350,cs:3200,parts:['测试']};
+              earnedSeals.push(...WCJournal.delivered(state,j,m,rec));
+            }
+            WCJournal.invitations();
+          }
+          save();
+          const a=autoSaveData();applyState(a.state,a.build);renderAll();
+        }""")
+        self.assertTrue(self.js("earnedSeals.length===5&&earnedSeals.every((s,i)=>s===state.journal.seals[i].label)"))
+        self.assertEqual(self.js("""[state.journal.total,state.journal.contacts.length,
+          state.journal.invited,state.journal.sealCount]"""), [100,8,'reg_J24-0',5])
+        self.assertTrue(self.js("""()=>Object.keys(state.customers).filter(k=>k.startsWith('reg_')).length===8&&
+          state.customers[state.journal.invited].name===CLIENT_NAMES[0]"""))
+        self.p.locator('#btnHistory').click()
+        self.p.locator('[data-book=visits]').click()
+        self.p.locator('#bookPage [data-letter=regular]').click()
+        self.finish_street_scene()
+        self.assertIn('i5-4590',self.p.locator('#mBody').inner_text())
+        self.p.locator('#mYes').click()
+        self.assertEqual(self.js("""[job().visit,job().carry,job().client,totalCost(),!!build.paste,
+          !!state.journal.invited,WCJournal.invitations().map(x=>x.key)]"""),
+            ['regular','reg_J24-0','王建国',0,True,True,['still']])
+
+    def test_new_orders_do_not_duplicate_returning_or_booked_customers(self):
+        self.prepare_street(20)
+        self.assertTrue(self.js("""()=>{
+          const b=state.journal,rand=rngFrom(8147),reserved=CLIENT_NAMES.slice(0,10);
+          b.contacts=reserved.slice(0,8).map((name,i)=>{
+            const k='reg_'+i;
+            state.customers[k]={name,machine:chenmoStarterPC(),day:state.day};
+            return k;
+          });
+          state.jobs=reserved.slice(8).map((client,i)=>({id:'old_'+i,client,
+            status:i?'taken':'open',acceptedDay:state.day-1}));
+          for(let i=0;i<60;i++){
+            state.cash=i%3?12500:0;
+            const names=WCEconomy.regular(state,state.day,5,rand).map(j=>j.client);
+            if(new Set(names).size!==5||names.some(n=>reserved.includes(n)||!n))return false;
+          }
+          return true;
+        }"""))
+
+    def test_street_legacy_machine_missing_and_full_slots(self):
+        self.prepare_street(10)
+        self.assertTrue(self.js("""()=>{
+          const pc=state.customers['周芹'].machine;
+          const d={client:'周芹',id:'S3',date:'2027-01-03',day:18,ram:8,
+            parts:[pc.case,pc.mb,pc.cpu,pc.cooler,pc.psu,...pc.rams,...pc.sata,...pc.m2]
+              .filter(Boolean).map(x=>x.part.n)};
+          delete state.journal;
+          state.done=[d];state.customers={};
+          WCJournal.restore(state);
+          const [chen,zhou]=WCScreening.episodes;
+          const j=WCReturnJobs.plan(state,zhou).job;
+          const a=WCReturnJobs.plan(state,chen).job;
+          if(!j.carry||j.visitMode!=='memory'||a.visitMode!=='copy'||a.solidMin!==500||a.carry)return false;
+          const saved=state.customers['周芹'];
+          state.customers['陈默']=saved;
+          const b=saved.machine;
+          for(const r of ['sata','m2']){
+            for(let i=0;i<Math.min(b.mb.part[r],r==='sata'?b.case.part.bay:4);i++)
+              b[r][i]={part:MAP.disk.find(x=>x.kind===r)};
+          }
+          const alt=WCReturnJobs.plan(state,chen);
+          if(alt.job.carry||alt.job.visitMode!=='copy')return false;
+          return alt.ref.items.some(x=>x.cat==='disk'&&x.part.cap>=500&&x.part.kind!=='hdd')
+             &&!WCReturnJobs.recover({...d,parts:[...d.parts,'未知配件']});
+        }"""))
+
+    def test_exact_price_purchase_after_repaying_debt_and_paying_monthly_bill(self):
+        self.prepare_street(3)
+        self.assertEqual(self.js("""()=>{
+          const card=MAP.gpu.find(x=>x.u===99.99);
+          const monthly={cash:26541.03,day:47,story:state.story,diff:'486',
+             debt2:{remain:30000,monthly:2500,periods:12,paid:0,rate:.05},
+             rent:{month:15000,util:1000,tax:2000,lastDay:0}};
+          WCEconomy.settle(monthly);
+          state.cash=8099.99;
+          state.story.flags.repaid=false;
+          if(!settleDebt())throw Error('debt');
+          state.panel='shop';curCat='gpu';filt=defaultFilt();filt.q=card.n;renderAll();
+          const before=state.cash;
+          const button=[...document.querySelectorAll('[data-buy]')].find(b=>b.dataset.buy===card.n&&b.dataset.kind==='used');
+          button.click();
+          if(mask.classList.contains('on'))mYes.click();
+          return [before,state.cash,state.todayOut,monthly.cash,monthly.todayOut];
+        }"""),[99.99,0,8099.99,5916.03,20625])
+
+    def test_real_fractional_prices_match_checkout_and_reversed_cash_animation(self):
+        self.prepare_street(3)
+        self.assertEqual(self.js("""()=>{
+          const card=MAP.gpu.find(x=>x.u===99.99);
+          const cheaper=MAP.gpu.find(x=>x.u===58.8);
+          state.cash=158.79;state.panel='shop';curCat='gpu';filt=defaultFilt();renderAll();
+          const purchase=part=>{
+            filt.q=part.n;renderLeft();
+            const btn=[...document.querySelectorAll('[data-buy]')].find(b=>b.dataset.buy===part.n&&b.dataset.kind==='used');
+            if(!btn)throw new Error(part.n);
+            btn.click();
+            if(!mBody.innerText.includes(money(part.u)))throw new Error(mBody.innerText);
+            mYes.click();
+          };
+          purchase(card);purchase(cheaper);
+          return [state.cash,autoSaveData().state.cash,state.todayOut,money(card.u),money(cheaper.u)];
+        }"""),[0,0,158.79,'¥99.99','¥58.80'])
+        self.js("setCash(0);setCash(562.9);setCash(0)")
+        self.p.wait_for_timeout(500)
+        self.assertEqual(self.p.locator('#cashTxt').inner_text(),'¥0')
 
     def test_update_does_not_interrupt_play(self):
         build=json.loads((ROOT/"apk/version.json").read_text())["content"]

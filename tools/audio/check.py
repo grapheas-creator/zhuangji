@@ -68,7 +68,7 @@ def check_music(name, parts, index):
     assert np.mean(x.mean(axis=1)**2)>.53*np.mean(x*x),name
     check_parts(ROOT/(name+'.ogg'),x,index)
     info = [name,f'{bars} bars',f'{len(x)/RATE:.1f} s']
-    if name in ('shop','cafe','title'):
+    if name in ('shop','cafe','title','ticket'):
         measured = tempo(x)
         assert abs(measured-BPM)<.5, (name,measured)
         info.append(f'{measured} BPM')

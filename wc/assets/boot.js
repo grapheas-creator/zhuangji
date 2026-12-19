@@ -4,6 +4,8 @@
   if(!window.WCBridge && !/WCShell\//i.test(navigator.userAgent))return;
   const byId=id=>document.getElementById(id);
   const build=document.currentScript.dataset.build;
+  const refresh=new URLSearchParams(location.search).get('assetSync');
+  const manifest='assets/resources.json?v='+build;
   const message=byId('bootMessage'), retry=byId('bootRetry');
   const urls=new Map(),packs=new Map();
   let cache, saved=0, received=0, network=0, total=0, started=false;
@@ -41,17 +43,23 @@
     return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')===file.sha256;
   }
   // 读到新数据就重置超时，低速连接也能继续。
-  async function download(url,file){
+  function mismatch(){
+    const e=new Error('资源校验失败');
+    e.mismatch=true;
+    return e;
+  }
+  async function download(url,file,timeout=25000){
     const controller=new AbortController();
     active.add(controller);
     let timer, pending=0;
     function reset(){
       clearTimeout(timer);
-      timer=setTimeout(()=>controller.abort(),25000);
+      timer=setTimeout(()=>controller.abort(),timeout);
     }
     try{
       reset();
       const response=await fetch(url,{signal:controller.signal,cache:'no-store'});
+      if(file&&response.status===404)throw mismatch();
       if(!response.ok)throw new Error('HTTP '+response.status);
       if(!file)return await response.json();
       const bytes=new Uint8Array(file.size);
@@ -60,11 +68,12 @@
         const {value,done}=await reader.read();
         if(done)break;
         reset();
+        if(value.byteLength>bytes.byteLength-pending){controller.abort();throw mismatch();}
         bytes.set(value,pending);
         pending+=value.length;
         received+=value.length;network+=value.length;
       }
-      if(pending!==file.size||!await valid(bytes,file))throw new Error('资源校验失败');
+      if(pending!==file.size||!await valid(bytes,file))throw mismatch();
       return bytes;
     }catch(e){
       received-=pending;
@@ -116,9 +125,28 @@
     });
   }
 
-  let stopped=false, ticker;
+  // 发布期间可能同时拿到旧清单和新文件。仅在资源清单确实更新时自动重载一次。
+  // 新入口按新清单重新校验。切换前不运行脚本，也不清理原版本缓存。
+  async function checkRelease(files){
+    message.textContent='正在核对更新版本';
+    const url=new URL(location.href);
+    const stamp=String(Date.now());
+    try{
+      const latest=await download(manifest+'&sync='+stamp,null,4800);
+      if(!Array.isArray(latest)||!latest.length)return false;
+      const next=new Map(latest.map(x=>[x.path,x.sha256]));
+      if(!next.has('assets/game.js')||files.length===latest.length&&
+         files.every(x=>next.get(x.path)===x.sha256))return false;
+      url.searchParams.set('assetSync',stamp);
+      message.textContent='发现新版资源，正在重新加载';
+      location.replace(url.href);
+      return true;
+    }catch(e){return false;}
+  }
+
+  let stopped=false,ticker,files;
   try{
-    const files=await download('assets/resources.json?v='+build);
+    files=await download(manifest+(refresh?'&sync='+encodeURIComponent(refresh):''));
     total=files.reduce((sum,file)=>sum+file.size,0);
     message.textContent='正在检查本地资源';
     window.clearTimeout(window.wcBootTimer);
@@ -161,6 +189,11 @@
     }
     window.removeEventListener('error',onError);
     ready();
+    if(refresh)try{
+      const url=new URL(location.href);
+      url.searchParams.delete('assetSync');
+      history.replaceState(history.state,'',url.href);
+    }catch(e){}
     // 仅清理本游戏缓存中被更新替换的文件。
     if(cache){
       const keep=new Set(files.map(f=>new URL(f.path+'?sha='+f.sha256,location.href).href));
@@ -172,8 +205,9 @@
     clearInterval(ticker);
     clearTimeout(window.wcBootTimer);
     if(total){speed=0;paint();}
-    message.textContent=started?'游戏启动失败，请重试':'资源未下载完成，请检查网络';
     byId('bootSpeed').textContent='已暂停';
+    if(!started&&!refresh&&files&&e.mismatch&&await checkRelease(files))return;
+    message.textContent=started?'游戏启动失败，请重试':e.mismatch?'资源校验失败，请重新加载':'资源未下载完成，请检查网络';
     retry.hidden=false;
     console.error('启动失败',e);
   }
