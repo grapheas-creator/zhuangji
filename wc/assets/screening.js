@@ -93,11 +93,11 @@ window.WCScreening=(()=>{
       afterShots:{0:work,2:listen,5:tease}
     },{
       key:'quiet',day:28,who:'墨桀',title:'今晚不开飞机',task:'quiet',
-      note:'机箱灯线扎好了。薯片最后剩了半包。',
+      note:'机箱灯线扎好了。薯片最后剩了半包。',cover:WCAssets.url('assets/people-vr.webp'),afterArt:1,
       before:[
         '墨桀：我那张配置单，你垫桌脚了？',
         '我：压在玻璃底下呢。机箱别亮，麦里别听见风扇。',
-        '墨桀：还有，今晚得让我打上两把。',
+        '墨桀：还有 VRChat。约好今晚一起看灯了，她都在等我了。',
         '我：那你先把胳膊抬一下。',
         '墨桀：嗯？',
         '我：你压着单子了。'
@@ -105,14 +105,14 @@ window.WCScreening=(()=>{
       shots:{0:{pose:'serious'},1:work,2:{pose:'smirk'},3:listen,5:tease},
       after:[
         '我把灯线单独扎好，贴了张小纸条。「这根别接。」',
-        '墨桀：上号上号。现在你听听，还有声儿吗？',
+        '墨桀：头显连上了！你听听，现在还有声儿吗？',
         '我：有。咔嚓，咔嚓。',
         '墨桀：不可能吧，我刚开机。',
         '我：你把薯片先放下。',
         '耳机里安静了三秒。',
         '墨桀：……我已经嚼得很轻了。'
       ],
-      afterShots:{0:{actor:'我',pose:'work'},1:{pose:'smirk'},2:listen,3:{pose:'serious'},4:tease,6:{pose:'smirk'}}
+      afterShots:{0:{actor:'我',pose:'work'}}
     },
 
     {

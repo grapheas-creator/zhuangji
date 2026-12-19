@@ -3,6 +3,30 @@
 window.WCEconomy=(()=>{
   'use strict';
   const prices=new Map(), quotes=new Map();
+  // 墨桀常去多人房。这里是她的用机要求，和软件商标注的最低门槛分开。
+  const vr={n:'VRChat（VR 模式）',g:'游戏',r:{cs:11000,ts:8900,ram:32},
+    vram:12,ssd:1000,psu:650,mhz:3200,gpu:'RTX 3060 12G / RX 6700 XT',cpu:'R5 5600 / i5-12400F'};
+  // 只在墨桀点名的家用平台上比较多核分。老至强的多核分不代表 VR 帧时间。
+  const vrCpu=p=>p&&(['LGA1700','LGA1851','AM5'].includes(p.s)||
+    p.s==='AM4'&&/^AMD Ryzen [3579] 5\d{3}/.test(p.n));
+  const vrGpu=p=>p&&/^(NVIDIA GeForce RTX [3-9]|AMD Radeon RX [6-9])\d{3}/.test(p.n);
+  const capacities=new Map();
+  for(const [gb,names] of [
+    [4,'GTX 970|GTX 980|GTX 1630|GTX 1650|GTX 1650 GDDR6|GTX 1650 Super|RX 6400|RX 6500 XT|RX 5500'],
+    [6,'GTX 980 Ti|GTX 1660|GTX 1660 Super|GTX 1660 Ti|RTX 2060|RX 5600|RX 5600 XT'],
+    [8,'GTX 1070|GTX 1070 Ti|GTX 1080|RTX 2060 Super|RTX 2070|RTX 2070 Super|RTX 2080|RTX 2080 Super|RTX 3060 Ti|RTX 3060 Ti G6X|RTX 3070|RTX 3070 Ti|RTX 4060|RTX 5050|RTX 5060|RTX 5060 Ti|RX 5500 XT|RX 5700|RX 5700 XT|RX 6600|RX 6600 XT|RX 6650 XT|RX 7600|RX 9060 XT|Arc A750'],
+    [10,'RX 6700'],[11,'GTX 1080 Ti|RTX 2080 Ti'],
+    [12,'Titan X (Pascal)|Titan Xp|Titan V|RTX 3080 Ti|RTX 4070|RTX 4070 Super|RTX 4070 Ti|RTX 5070|RX 6700 XT|RX 6750 XT|RX 7700 XT|Arc B580'],
+    [16,'RTX 4070 Ti SUPER|RTX 4080|RTX 4080 Super|RTX 5070 Ti|RTX 5080|VII|RX 6800|RX 6800 XT|RX 6900 XT|RX 6950 XT|RX 7600 XT|RX 7800 XT|RX 7900 GRE|RX 9070|RX 9070 XT'],
+    [20,'RX 7900 XT'],[24,'RTX 3090|RTX 3090 Ti|RTX 4090|RTX 4090 D|RX 7900 XTX'],
+    [32,'RTX 5090|RTX 5090 D']
+  ])for(const name of names.split('|'))capacities.set(name,gb);
+  // 型号有多种容量时优先按库中明确的后缀。未拆分的 5060 Ti、9060 XT 按 8G 款。
+  function vram(p){
+    const n=p?.n||'';
+    return Number(n.match(/ (\d+)G$/)?.[1])||
+      capacities.get(n.replace(/^(NVIDIA (GeForce )?|AMD Radeon |Intel )/,''))||0;
+  }
   let catalog='';
   const byPrice=(a,b)=>a.price-b.price;
   function shelf(j){
@@ -57,19 +81,25 @@ window.WCEconomy=(()=>{
     const dual=j.cat==='工作机'&&j.tier===1, archive=j.cat==='工作机'&&j.tier===2;
     const water=j.cat==='游戏机'&&j.tier===2;
     const gb=Math.max(1,t.ram||0,j.cat==='工作机'&&j.tier===0?128:0);
-    const key=[stock.key,t.cs,t.ts,gb,j.minMhz||0,dual,archive,water,!!j.ultra,!!j.igOnly,!!j.quiet,!!j.smallCase,j.solidMin||0,j.gpuPref||''].join('/');
+    const diskCount=archive?4:j.diskCount||1;
+    const key=[stock.key,t.cs,t.ts,gb,j.minMhz||0,dual,archive,water,!!j.ultra,!!j.igOnly,!!j.quiet,
+      !!j.smallCase,j.solidMin||0,j.gpuPref||'',diskCount,!!j.spareDisk,j.ramRoom||0,!!j.dedicated,
+      j.supplied?.cat||'',j.supplied?.n||'',j.cpuLimit||0,!!j.ssdOnly,j.minVram||0,j.minPsu||0,!!j.vrHeadset].join('/');
     if(quotes.has(key))return quotes.get(key);
-    const gpus=stock.gpu.filter(g=>brandOK(g.part,j.gpuPref)&&(!j.ultra||g.part.ts>=48000));
+    // 有客供件的工单固定使用那件，算尺寸、插槽、功耗，但不算采购费。
+    const candidates=cat=>j.supplied?.cat===cat?
+      stock[cat].filter(r=>r.part.n===j.supplied.n).map(r=>({...r,price:0,shop:'own'})):stock[cat];
+    const gpus=candidates('gpu').filter(g=>brandOK(g.part,j.gpuPref)&&(!j.ultra||g.part.ts>=48000)
+      &&(!j.vrHeadset||vrGpu(g.part))&&(!j.minVram||vram(g.part)>=j.minVram&&g.part.ts>=t.ts));
     const mem=new Map(), cases=new Map(), watts=new Map(), disks=new Map();
-    const diskCount=archive?4:1;
     let best=null;
-    for(const cpu of stock.cpu){
+    for(const cpu of candidates('cpu')){
       const c=cpu.part;
-      if(c.cs<t.cs)continue;
+      if(c.cs<t.cs||j.cpuLimit&&c.t>j.cpuLimit||j.vrHeadset&&!vrCpu(c))continue;
       if(best&&cpu.price>=best.cost)break;
       const boards=stock.boards.get(c.s);
       if(!boards)continue;
-      const integrated=!!c.ig&&igScore(c)>=t.ts&&!dual&&!j.gpuPref&&!j.ultra&&j.grade!=='high';
+      const integrated=!!c.ig&&igScore(c)>=t.ts&&!dual&&!j.minVram&&!j.dedicated&&j.supplied?.cat!=='gpu'&&!j.gpuPref&&!j.ultra&&j.grade!=='high';
       if(j.igOnly&&!integrated)continue;
       const gpu=integrated?null:gpus.find(g=>g.part.ts+cpuBonusTS(c)+(dual?Math.round(g.part.ts*.85):0)>=t.ts);
       if(!gpu&&!integrated)continue;
@@ -79,22 +109,26 @@ window.WCEconomy=(()=>{
       for(const board of boards){
         const b=board.part;
         if(best&&base+board.price>=best.cost)break;
-        if(b.max<gb||dual&&b.pcie<2||archive&&b.sata<4)continue;
+        if(b.max<Math.max(gb,j.ramRoom||0)||dual&&b.pcie<2||archive&&b.sata<4)continue;
         const mk=[b.m,b.dimm,b.max].join('/');
         if(!mem.has(mk))mem.set(mk,memory(stock.ram,b,gb,j.minMhz||0));
         const ram=mem.get(mk);
         if(!ram)continue;
-        const dk=(b.m2>0?2:0)+(b.sata>0?1:0);
+        const dk=(b.m2>=diskCount?2:0)+(b.sata>=diskCount?1:0);
         if(!disks.has(dk))disks.set(dk,stock.disk.find(({part:p})=>{
+          if(j.ssdOnly&&p.kind==='hdd')return false;
           if(j.solidMin&&(p.kind==='hdd'||p.cap<j.solidMin))return false;
-          return archive?p.kind==='hdd':p.kind==='m2'?b.m2:b.sata;
+          return archive?p.kind==='hdd':p.kind==='m2'?b.m2>=diskCount:b.sata>=diskCount;
         }));
         const disk=disks.get(dk);
         if(!disk)continue;
         const subtotal=base+board.price+ram.price+disk.price*diskCount;
         if(best&&subtotal>=best.cost)continue;
         const sata=disk.part.kind==='m2'?0:diskCount;
-        const ck=[c.s,b.ff,need,gpu?.part.len||0,sata].join('/');
+        // 预留盘位要同时有主板接口和机箱托架。M.2 不占托架。
+        const bays=sata+(j.spareDisk&&b.m2===diskCount-sata?1:0);
+        if(bays>b.sata)continue;
+        const ck=[c.s,b.ff,need,gpu?.part.len||0,bays].join('/');
         if(!cases.has(ck)){
           let pair=null;
           for(const fan of stock.cooler){
@@ -102,7 +136,7 @@ window.WCEconomy=(()=>{
             if(h.cap<need||!h.s.includes(c.s)||water&&!h.rad)continue;
             if(j.quiet&&(h.rad||h.cap<150))continue;
             if(pair&&fan.price>=pair.price)break;
-            const box=stock.case.find(k=>(!j.smallCase||!k.part.ff.includes('ATX'))&&!caseConflict(k.part,b,h,gpu?.part,sata));
+            const box=stock.case.find(k=>(!j.smallCase||!k.part.ff.includes('ATX'))&&!caseConflict(k.part,b,h,gpu?.part,bays));
             if(box&&(!pair||box.price+fan.price<pair.price))pair={box,fan,price:box.price+fan.price};
           }
           cases.set(ck,pair);
@@ -111,7 +145,7 @@ window.WCEconomy=(()=>{
         if(!pair)continue;
         const w=30+c.t+ram.watts+(gpu?gpu.part.tbp*(dual?2:1):0)
           +({hdd:9,m2:5}[disk.part.kind]||4)*diskCount+(pair.fan.part.rad?15:4);
-        if(!watts.has(w))watts.set(w,stock.psu.find(p=>p.part.w>=w));
+        if(!watts.has(w))watts.set(w,stock.psu.find(p=>p.part.w>=Math.max(w,j.minPsu||0)));
         const psu=watts.get(w);
         if(!psu)continue;
         const cost=subtotal+pair.price+psu.price;
@@ -348,6 +382,6 @@ window.WCEconomy=(()=>{
     }
     return {expired,carry,penalty};
   }
-  return {quote,stock:()=>shelf({}),storyTerms,regular,weeklyLimit,operatingDay,profile,service,
+  return {vr,vrCpu,vrGpu,vram,quote,stock:()=>shelf({}),storyTerms,regular,weeklyLimit,operatingDay,profile,service,
     post,settle,bill,reserve,readyToRepay,ledger,hireLimit,dailyRate,hiredIncome,accepted,closing};
 })();

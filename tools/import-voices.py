@@ -21,12 +21,27 @@ def location(source):
     street = re.fullmatch(r"WCScreening\.(street_[a-z]+_(?:before|after))\.lines\[\d+\]", source)
     if street:
         return "street", "plot:" + street[1]
+    people = re.fullmatch(r"WCPeople\.(people_[a-z]+_(?:before|after))\.lines\[\d+\]", source)
+    if people:
+        # Keep each story arc separate so replacing one line on mobile only
+        # invalidates its own download. The independent shop has its own pack.
+        chapter = people[1].split("_")[1]
+        bank = {
+            "seat": "cafe", "album": "cafe", "window": "cafe",
+            "pencil": "mojie", "proof": "mojie", "lamp": "mojie",
+            "needle": "mogu", "studio": "mogu", "encore": "mogu",
+            "lesson": "lesson", "backup": "lesson", "credits": "lesson",
+            "drawer": "dad", "tape": "dad", "handle": "dad", "mini": "mini",
+        }[chapter]
+        return bank, "plot:" + people[1]
     if source.startswith("PLOT_EVENTS."):
         scene = source.split(".")[1]
         pack = {"opening": "opening", "robberyCase": "case", "policeCaseVisit": "case",
-                "mojie2": "gpu", "chenmoPickup": "chenmo"}[scene]
+                "mojie2": "gpu", "mojie27": "mojie", "chenmoPickup": "chenmo"}[scene]
         return pack, "plot:" + scene
     group = source.split(".")[0]
+    if group == "g5":
+        return "mogu", ("after:" if source.endswith(".after") else "order:") + group
     if group in ("c1d1", "c3d1"):
         kind = "after:" if source.endswith(".after") else "order:"
         return ("opening" if group == "c1d1" else "chenmo"), kind + group

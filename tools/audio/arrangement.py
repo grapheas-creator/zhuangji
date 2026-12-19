@@ -230,3 +230,33 @@ TICKET = [
     ('F6/GmC',   '0:F4:7')
 ]
 PIECES['ticket'] = [('seats',TICKET[:8]),('screen',TICKET[8:16]),('credits',TICKET[16:])]
+
+# 《最后一排》 The falling A–F–E is answered by a delayed pair of notes.
+# Leave the first three bars to the recording inside the record sleeve.
+ENCORE = [
+    ('Dm',     '4:A4:5 10:F4:2 12:E4:4'),
+    ('Bb9',    '1:D4:7 10:F4:2 12:A4:3'),
+    ('Gm',     '0:Bb4:6 8:A4:3'),
+    ('Eo/A7',  '0:G4:5 6:E4:2 8:C#4:3 14:E4:2'),
+    ('Dm/DC',  '0:F4:6 8:C5:5'),
+    ('Bb9',    '2:A4:4 8:F4:2 10:G4:4'),
+    ('Am7/D7', '0:E4:3 4:G4:2 6:C5:3 10:A4:2 12:F#4:4'),
+    ('Gm/C13', '0:G4:5 8:E4:4'),
+    ('F',      '2:C5:4 6:A4:2 8:G4:4 14:A4:2'),
+    ('FA',     '0:C5:6 8:E5:4 12:D5:3'),
+    ('Bb9',    '0:C5:5 6:A4:2 8:F4:4'),
+    ('Bbm',    '2:Ab4:3 6:C5:2 8:Db5:5 14:C5:2'),
+    ('Am',     '0:B4:3 4:G4:4 10:E4:2 12:G4:3'),
+    ('D7',     '0:A4:5 6:F#4:2 8:E4:3 12:D4:3'),
+    ('Gm',     '2:D4:2 4:F4:2 6:G4:4 10:A4:3 14:Bb4:2'),
+    ('Eo/A7',  '0:D5:5 6:C5:2 8:C#5:4 12:E5:3'),
+    ('Dm',     '0:D5:4 4:A4:5 10:F4:2 12:E4:4'),
+    ('Bb9',    '1:D4:6 8:F4:2 10:A4:3 14:C5:2'),
+    ('Gm',     '0:D5:5 6:Bb4:2 8:A4:3 12:F4:3'),
+    ('GmC/C',  '0:G4:5 6:A4:2 8:E4:5'),
+    ('FA/F7',  '0:F4:6 8:C5:3 12:Eb5:3'),
+    ('Bb9',    '0:D5:5 6:C5:2 8:A4:5 14:F4:2'),
+    ('Gm/Eo',  '0:G4:3 4:D4:4 10:F4:2 12:G4:3'),
+    ('As/A7',  '0:A4:6 8:E4:4'),
+]
+PIECES['encore'] = [('sleeve',ENCORE[:8]),('aisle',ENCORE[8:16]),('stars',ENCORE[16:])]

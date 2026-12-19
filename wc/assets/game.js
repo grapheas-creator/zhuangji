@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01447';
+const APP_BUILD='01448';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2202,7 +2202,8 @@ const SOFTWARE=[
  {n:'本地 AI 推理（7B~14B）',g:'工作站',m:{ts:3000,cs:9000,ram:32},r:{ts:6000,cs:14000,ram:64}},
  {n:'Blender 多机渲染农场',g:'工作站',m:{ts:2000,cs:12000,ram:32},r:{ts:3000,cs:20000,ram:64}},
  {n:'4K 家庭影院播放',g:'办公',m:{ts:0,cs:4000,ram:8},r:{ts:500,cs:6000,ram:16}},
- {n:'剪映多轨道 4K',g:'办公',m:{ts:2000,cs:9000,ram:16},r:{ts:4000,cs:14000,ram:32}}];
+ {n:'剪映多轨道 4K',g:'办公',m:{ts:2000,cs:9000,ram:16},r:{ts:4000,cs:14000,ram:32}},
+ WCEconomy.vr];
 const POOL={'0-0':[0,1,2,3,29,35],'0-1':[4,5,6,1,30,31,36],'0-2':[4,5,6,32,36],
  '1-0':[7,8,13,21,22,23,24],'1-1':[9,10,11,12,25,26,27,28],'1-2':[9,10,11,12,25,27],
  '2-0':[14,15,16,17,19,32,33,34],'2-1':[18,15,16,33],'2-2':[19,17,34]};
@@ -2630,6 +2631,7 @@ const SpriteVid=(function(){
 
 const SPRITES={
   '刘警官':{default:WCAssets.url('assets/officer-liu.webp')},
+  '某菇':{default:WCAssets.url('assets/people-mogu.webp')},
   '不是阿妈':{
     cups:WCAssets.url('assets/ama-cups.webp'),
     phone:WCAssets.url('assets/ama-phone.webp'),
@@ -2667,6 +2669,8 @@ const PLOT_SPRITE_WC={mojie6:'work',mojie9:'work',mojie15:'serious',mojie17:'ser
 const PLOT_CG_PORTRAIT=__IMG21;
 const CHAR_AVATAR={'我':__IMG22,
   '不是阿妈':WCAssets.url('assets/ama-avatar.webp'),
+  '某菇':SPRITES['某菇'].default,
+  '爸爸':PLOT_ARTS.gramo,
   '墨桀':__IMG23};
 const CHAR_COL={'我':'#be3873','墨桀':'#4fc4a8','韩经理':'#8a7dff','陈默':'#5b8cff','周芹':'#db639c'};
 /* 剧情里主角也叫旺财，头像/颜色跟「我」共用 */
@@ -2810,9 +2814,9 @@ const PLOT_EVENTS={
       '我：这回又是哪门亲戚？',
       '墨桀：我。排到我了吧？',
       '我：你家那台不是还能用吗？',
-      '墨桀：每回我开麦，队友都问我在哪儿坐飞机。',
+      '墨桀：我一进 VRChat，朋友就问我在哪儿坐飞机。风扇太吵了。',
       '我：行。就按这张单子来？',
-      '墨桀：嗯，机箱别带灯。我晚上还要睡觉。'
+      '墨桀：嗯。我要戴头显逛人多的房间。机箱别亮，我晚上还要睡觉。'
     ],
     tip:'墨桀给自己订了台电脑。'},
   mojie30:{id:'mojie30',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
@@ -2971,6 +2975,7 @@ function playPlotEvent(evId,onDone,ending=[]){
   ov.className='plotCg';ov.id='plotEvent';
   ov.dataset.scene=evId;
   if(ev.musicAt)ov.dataset.music=valueAt(ev.musicAt,0);
+  if(ev.listen)ov.dataset.listen=ev.listen;
   ov.dataset.closed=String(!!state?.story?.flags?.robbery&&!state.story.flags.reopen);
   ov.innerHTML=`<div class="scene-stage">
     <img class="scene-art" id="galCg" alt="">
@@ -3046,6 +3051,8 @@ function playPlotEvent(evId,onDone,ending=[]){
       actor='wangcai';key='wangcai_'+pose;src=SPRITES.wangcai[pose];
     }else if(who==='不是阿妈'){
       actor='ama';pose=poseOverride||'default';src=SPRITES[who][pose];
+    }else if(who==='某菇'){
+      actor='mogu';src=SPRITES[who].default;
     }else if(who==='陈默'||who==='周芹'||who==='刘警官'){
       actor=who==='陈默'?'chenmo':who==='周芹'?'zhouqin':'officer';
       src=SPRITES[who]?.default;
@@ -3098,6 +3105,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     if(whoEl.textContent===label&&avEl.dataset.pose===scene.dataset.pose)return;
     avEl.dataset.pose=scene.dataset.pose;
     avEl.classList.toggle('is-ama',label==='不是阿妈');
+    avEl.classList.toggle('is-mogu',label==='某菇');
     whoEl.textContent=label;
     avEl.textContent='';
     if(!speaker)return;
@@ -3114,6 +3122,15 @@ function playPlotEvent(evId,onDone,ending=[]){
     hint.textContent=StoryReader.enabled?'轻触暂停':typing?'轻触显示全文':moreBelow()?'轻触翻页':idx>=lines.length?'轻触结束':'轻触继续';
   }
   const reader=StoryReader.attach(ov,ov,advance,updateHint);
+  const view=document.createElement('button');
+  view.id='galView';view.textContent='看图';view.hidden=true;
+  view.onclick=e=>{
+    e.stopPropagation();
+    if(closed||view.hidden)return;
+    StoryReader.stop();
+    ov.classList.add('view-art');
+  };
+  ov.appendChild(view);
   function lineReady(wasTyped){
     updateHint();
     // 超长对白按可见页依次读完，一次只前进一页。
@@ -3142,6 +3159,10 @@ function playPlotEvent(evId,onDone,ending=[]){
     idx=number+1;
     const {line,art,actor,pose}=frames[number];
     if(cg.getAttribute('src')!==art)cg.src=art;
+    const photo=WCPeople.gallery.get(art);
+    scene.dataset.photo=photo||'';
+    scene.classList.toggle('is-photo',!!photo||WCScreening.episodes.some(ep=>ep.cover===art));
+    view.hidden=!scene.classList.contains('is-photo');
     const gramophone=art===PLOT_ARTS.gramo;
     scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list);
     scene.classList.toggle('is-tea',art===PLOT_ARTS.tea);
@@ -3212,7 +3233,10 @@ function playPlotEvent(evId,onDone,ending=[]){
       displayLine(idx);
     }
   }
-  ov.onclick=()=>{if(!StoryReader.stop())advance();};
+  ov.onclick=()=>{
+    if(ov.classList.contains('view-art')){ov.classList.remove('view-art');return;}
+    if(!StoryReader.stop())advance();
+  };
   displayLine(0);
   return true;
 }
@@ -3309,9 +3333,9 @@ function chapterBanner(){
 const SEVEN_STORY={
   id:'g5',who:'某菇',role:'7co 的歌迷',av:'菇',col:'#b73775',
   lines:[
-    '跳闸以后，电脑就只会嘀嘀响了。',
-    '硬盘里有张演唱会的合影。那天下大雨，我抱着相机跑了两条街。',
-    '机器能修就修，千万别把那张照片弄丢了。'
+    '这台机器，昨晚遭了雷劫。',
+    '……好吧。楼里跳闸了。',
+    '硬盘里有张演唱会的合影。别的都能不要，那张得留着。'
   ],
   tip:'接单当天修好。保留原来的硬盘，先检查处理器和供电。',
   job:{cat:'办公机',tier:0,name:'维修单 · 某菇的旧电脑',
@@ -3322,8 +3346,8 @@ const SEVEN_STORY={
       '机箱里积了灰，处理器的触点有烧灼痕迹',
       '上周楼里跳闸，来电以后再也没开过机'
     ]}},
-  after:'就是这张！你看，站最后一排，头发还往下滴水的那个就是我。',
-  reward:{note:'某菇留了联系方式。现在可以在「生活」里买 7co 典藏集。'}
+  after:'就是这张！最后一排，斗篷还在滴水的那个……咳。那是我的分身。',
+  reward:{note:'某菇留了联系方式。去「生活」找她，可以买手办和 7co 典藏集。'}
 };
 function storyDef(id){
   if(id==='g5')return SEVEN_STORY;
@@ -4795,7 +4819,8 @@ const EXTRA_FILTERS={
  gpu:[['n','NVIDIA',x=>isNVIDIA(x),'brand'],['a','AMD',x=>isAMD(x),'brand'],
       ['s10','10系',x=>x.series==='10系','series'],['s16','16系',x=>x.series==='16系','series'],
       ['s20','20系',x=>x.series==='20系','series'],['s30','30系',x=>x.series==='30系','series'],
-      ['s40','40系',x=>x.series==='40系','series'],['s50','50系',x=>x.series==='50系','series']],
+      ['s40','40系',x=>x.series==='40系','series'],['s50','50系',x=>x.series==='50系','series'],
+      ['v12','显存 ≥ 12G',x=>WCEconomy.vram(x)>=12,'vram']],
  cooler:[['w','水冷',x=>x.rad>0,'type'],['a','风冷',x=>x.rad===0,'type'],['c','≤70元',x=>x.p!=null&&x.p<=70,'price']],
  psu:[['a','200–400W',x=>x.w<=400,'watt'],['b','450–650W',x=>x.w>=450&&x.w<=650,'watt'],
       ['c','750–850W',x=>x.w>=750&&x.w<=850,'watt'],['d','≥1000W',x=>x.w>=1000,'watt']],
@@ -5291,7 +5316,15 @@ function targetBits(j){
     if(j.cat==='游戏机'&&j.tier===2)out.push('水冷');
   }
   if(j.smallCase)out.push('小机箱');
-  if(j.solidMin)out.push((j.carry?'加装 ':'')+'SSD ≥ '+j.solidMin+'G');
+  if(j.solidMin)out.push((j.carry?'加装 ':'')+'SSD ≥ '+j.solidMin+'G'+(j.diskCount?' ×'+j.diskCount:''));
+  if(j.cpuLimit)out.push('CPU ≤ '+j.cpuLimit+'W');
+  if(j.ssdOnly)out.push('全固态');
+  if(j.spareDisk)out.push('留一个盘位');
+  if(j.ramRoom)out.push('主板上限 ≥ '+j.ramRoom+'G');
+  if(j.minVram)out.push('单卡显存 ≥ '+j.minVram+'G');
+  else if(j.dedicated)out.push('独立显卡');
+  if(j.minPsu)out.push('电源 ≥ '+j.minPsu+'W');
+  if(j.supplied)out.push('自带'+CNAME[j.supplied.cat]);
   if(j.quiet)out.push('风冷 ≥ 150W');
   if(j.carry)out.push('客户旧机');
   return out;
@@ -5303,12 +5336,16 @@ function fmtTarget(t){
   if(t&&t.ram)bits.push('内存 ≥ '+t.ram+'G');
   return bits.join('　');
 }/* 槽位里只写型号太干了：装上去之后顺手把关键参数带出来（插槽/功耗/限长这些） */
+function vramText(gpu){
+  const gb=WCEconomy.vram(gpu);
+  return gb?' · 显存 '+gb+'G':'';
+}
 function slotSpec(cat,p){
   if(!p)return '';
   if(cat==='cpu')return [p.s, p.t+'W', '多核 '+p.cs, p.ig?'核显':'无核显',build.paste?'已涂硅脂':'待涂硅脂'].join(' · ');
   if(cat==='mb')return [p.s, p.m+'×'+p.dimm, p.ff, 'SATA '+p.sata].join(' · ');
   if(cat==='ram')return [p.m+(p.mhz?'-'+p.mhz:''), p.cap+'G'].join(' · ');
-  if(cat==='gpu')return [p.len+'mm', p.tbp+'W', 'TS '+p.ts].join(' · ');
+  if(cat==='gpu')return [p.len+'mm', p.tbp+'W', 'TS '+p.ts].join(' · ')+vramText(p);
   if(cat==='cooler')return [p.cap+'W', p.rad?('冷排 '+p.rad):('高 '+p.h+'mm')].join(' · ');
   if(cat==='psu')return '额定 '+p.w+'W';
   if(cat==='case'){
@@ -5348,7 +5385,7 @@ function renderBenchDOM(){
   Object.keys(_benchNew).forEach(k=>{if(now-_benchNew[k]>1200)delete _benchNew[k];});
   const ownOf=k=>build[k]&&build[k].shop==='own';
   const cpu=part('cpu'),order=job();
-  const integrated=cpu?.ig&&!build.gpu1&&order&&!isChenmoUpgrade(order)
+  const integrated=cpu?.ig&&!build.gpu1&&order&&!isChenmoUpgrade(order)&&!order.dedicated
     &&!(order.cat==='工作机'&&order.tier===1)&&order.grade!=='high'&&!order.ultra&&!order.gpuPref
     &&igScore(cpu)>=(order.target?.ts||0);
   document.getElementById('rowTop').innerHTML=
@@ -6999,6 +7036,10 @@ function acceptJob(jid){
         curCat=({video:'gpu',memory:'ram',drive:'disk'})[jj.visitMode]||'mb';
         filt=defaultFilt();
       }
+      if(jj.supplied){
+        const {cat,n}=jj.supplied,part=MAP[cat].find(p=>p.n===n);
+        if(part)addInv({cat,part,owner:jid,paid:0,shop:'own'});
+      }
       const cm=jj.carry&&state.customers[jj.carry]&&state.customers[jj.carry].machine;
       let placed=0;
       if(cm&&benchIsEmpty()){
@@ -7015,6 +7056,7 @@ function acceptJob(jid){
       else if(cm&&placed&&jj.repair)toast('旧机已上台，先看看故障现象');
       else if(cm&&placed)toast('客户的旧机已整机上台（'+placed+' 个件），缺什么再买');
       else if(cm)toast('客户的旧机在仓库里，到「仓库 · 整机」点上台');
+      else if(jj.supplied)toast('爸爸带来的'+CNAME[jj.supplied.cat]+'放在仓库了');
       else if(takenJobs().length>1)toast('已接第 '+takenJobs().length+' 单，顶部可切换');
       return;
     }
@@ -7037,7 +7079,8 @@ function softHTML(){
       const row=(lv,cls,label)=>{const q=s[lv];if(!q)return '';
         return `<div class="reqrow"><div class="lv ${cls}">${label}</div><div class="val">
           3DMark <b>${q.ts.toLocaleString()}</b>　Cinebench <b>${q.cs.toLocaleString()}</b>　内存 <b>${q.ram}G</b>
-          <div class="ref">参考显卡 ${refGpuName(q.ts)}　·　参考 CPU ${refCpuName(q.cs)}</div></div></div>`;};
+          <div class="ref">参考显卡 ${s.gpu||refGpuName(q.ts)}　·　参考 CPU ${s.cpu||refCpuName(q.cs)}</div>
+          ${s===WCEconomy.vr?'<div class="ref">多人房装机建议 · 单卡显存 '+s.vram+'G，内存 '+s.mhz+'MHz 起，1TB 固态，额定 '+s.psu+'W 电源</div>':''}</div></div>`;};
       html+=`<div class="sw ${open?'open':''}" data-sw="${i}">
         <div class="hd"><div><span class="cat" style="background:rgba(255,255,255,.06);color:${gc[g]}">${s.g}</span>
         <span class="nm">${s.n}</span></div><span class="arr">▾</span></div>
@@ -7386,7 +7429,7 @@ function specOf(k,x){
   if(k==='cpu'){let s=`${x.s} · ${x.m} · ${x.t}W · 多核${x.cs}`;s+=x.ig?` · 核显TS ${igScore(x)}`:' · 无核显';return s;}
   if(k==='mb')return `${x.s} · ${x.m}×${x.dimm} · ${x.ff} · M.2 ${x.m2}（${x.m2spec}） · SATA ${x.sata}`;
   if(k==='ram')return `${x.m}${x.mhz?'-'+x.mhz:''}${x.cl?' · CL'+x.cl:''} · ${x.mult>1?('套条 '+x.cap+'G×2（共'+(x.cap*x.mult)+'G）'):('单条 '+x.cap+'G')}`;
-  if(k==='gpu')return `${x.series} · ${x.len}mm · ${x.tbp}W · TS ${x.ts}`;
+  if(k==='gpu')return `${x.series}${vramText(x)} · ${x.len}mm · ${x.tbp}W · TS ${x.ts}`;
   if(k==='cooler')return `${x.cap}W · ${x.rad?'冷排'+x.rad:'高'+x.h}mm`;
   if(k==='psu')return `额定 ${x.w}W`;
   if(k==='case')return `${x.ff.join('/')} · 卡≤${x.mg} · 散热≤${x.mc} · 盘位${x.bay}`;
@@ -8597,12 +8640,13 @@ function openLife(){
        <button class="mini" id="lifeVideo">拍条视频</button></div>`:'';
   modal('生活',`<div class="life-page">
     ${WCEconomy.ledger(state)}
-    ${pc}<div id="lifeShelf"></div>
+    ${pc}<div id="lifeFigures"></div><div id="lifeShelf"></div>
     <div class="life-shop"><span>添置</span><b>现金 ${money(state.cash)}</b></div>
     ${group('代步车',LIFE_CARS,'car')}
     ${group('住处',LIFE_HOUSES,'house')}
     <p class="life-note">车和房子只影响生活，不改变店铺收入。</p>
   </div>`);
+  window.WCFigure?.addShelf(document.getElementById('lifeFigures'),state);
   window.__GRAMO?.addShelf(document.getElementById('lifeShelf'));
   const lv=document.getElementById('lifeVideo');
   if(lv)lv.onclick=()=>window.__ARC.videoUI();
@@ -8966,6 +9010,7 @@ function playStory(sd,j,onDone){
     const guest=new Image();
     guest.alt='';guest.src=portrait;
     guest.onerror=()=>{stage.remove();ov.classList.remove('with-guest');};
+    if(sd.who==='某菇')ov.classList.add('guest-mogu');
     stage.className='sp-guest';stage.appendChild(guest);
     ov.prepend(stage);ov.classList.add('with-guest');
     ov.style.setProperty('--guest-bg','url("'+PLOT_CG_PORTRAIT+'")');
@@ -10018,7 +10063,8 @@ function showTitle(){
   function allow(){ var a=[],o=owned(); for(var i=0;i<o.length;i++) a=a.concat(DISCS[o[i]].tracks); return a; }
   function sync(){
     const g=G();
-    WCAudio.setShopTrack(g.intro?g.bgm:null,!!state.journal?.completed?.night);
+    const finished=state.journal?.completed;
+    WCAudio.setShopTrack(g.intro?g.bgm:null,!!finished?.night,!!finished?.encore);
     window.MusicPlayer?.setAllow(allow(),!!g.intro);
   }
   function receiveGift(){
@@ -10060,7 +10106,7 @@ function showTitle(){
     if(!disc||G().own[id])return;
     const cash=state.cash||0;
     const body=id==='legend'?'「还是那张，一千五。要的话我给你送去。」':
-      '「合影我多洗了一张，给你夹在封套里了。」';
+      '「契约写在封套背面了。……就是价签。」';
     modal(id==='legend'?'神秘人的电话':'某菇的电话',body+discCard(disc,false)+
       '手头现金 '+money(cash)+(cash<disc.price?'，还差 '+money(disc.price-cash):''),()=>buy(id));
     const yes=document.getElementById('mYes');
@@ -10189,6 +10235,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01448':['点「记录 → 人物」，看看谁给你留了信。接下委托可以跨天做，重温故事不重复花钱。','剧情里的「看图」会收起花框，轻触回到原句。手账里的照片可以设成店内电脑桌面。','认识某菇后，去「生活」看看她带来的盒子。买下喜欢的墨桀手办，收下某菇写的收藏卡。把手办摆到店内电脑桌面，轻触就能和她互动。'],
     '01447':['重开后，点「记录」看成长簿和街坊回访。原来的交机明细留在「工单」里。','重开第 4 天起，工单里会有街坊来信。等你有空再接，不催单。','老顾客会带着你亲手配的电脑回来。每周有两个小目标，做完盖章，不做也没关系。'],
     '01446':['四档难度重新调过了，客户会按在售配件给预算。先接哪一单，由你来挑。','没有接的询价不扣钱。点「生活」看下次账单，现金紧张时可接维修单周转。','原有配件的新旧售价都保留。'],
     '01445':['工作台和仓库同步更新。装拆遇到限制时，会提示下一步该做什么。','微信来信时手机会亮屏响一声，轻触就能查看。','旺财多了两种表情，递奶茶时换了新配音。精简了 B 站和唱片架的提示。'],
@@ -10581,6 +10628,11 @@ function canAutoUpdate(){
     try{
       const skip=document.getElementById('postSkip');
       if(skip){skip.click();return true;}
+      const photo=document.getElementById('photoView');
+      if(photo){photo.remove();return true;}
+      const viewing=document.querySelector('#plotEvent.view-art');
+      if(viewing){viewing.classList.remove('view-art');return true;}
+      if(window.WCFigure?.close())return true;
       const desktop=document.getElementById('pcDesk');
       if(desktop&&!desktop.classList.contains('leaving')){
         desktop.querySelector('#pdClose').click();
@@ -10828,6 +10880,8 @@ function segSvg(code){
     if(el){closePcDesk();return;}
     const desk=el=document.createElement('div');
     desk.id='pcDesk';
+    const wallpaper=WCPeople.wallpaper(state);
+    if(wallpaper)desk.style.setProperty('--pc-wall','url("'+wallpaper+'")');
     el.innerHTML='<div class="pd-monitor"><div class="pd-screen"><div class="pd-icons">'
       + ICONS.map(function(x){
           return '<div class="pd-ic" data-k="'+x.k+'"><div class="pd-badge">'+x.ic+'</div><span>'+x.n+'</span></div>';
@@ -10845,6 +10899,7 @@ function segSvg(code){
       el.querySelector('#pdCash').textContent='现金 ¥'+Math.round(state.cash||0);
     }catch(e){}
     const close=desk.querySelector('#pdClose');
+    if(!guide)window.WCFigure?.decorate(desk,state);
     if(guide){
       desk.classList.add('film-guide');
       close.textContent='先收工';

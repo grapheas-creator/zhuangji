@@ -69,6 +69,7 @@
     gain(voiceGain,levels.voice);
     for(const channel of [deck,record]){
       if(channel&&!channel.bus)channel.el.volume=clamp(m*channel.trim);
+      if(channel?.intro&&!channel.intro.bus)channel.intro.el.volume=clamp(m);
     }
     if(voice?.el&&!voice.bus)voice.el.volume=clamp(levels.voice*voice.trim);
   }
@@ -84,6 +85,7 @@
   function dispose(ch){
     if(!ch)return;
     clearTimeout(ch.timeout);
+    if(ch.intro)dispose(ch.intro);
     ch.el.onplaying=ch.el.onended=ch.el.onerror=null;
     ch.el.pause();
     ch.source?.disconnect();
@@ -100,6 +102,7 @@
     dispose(retired);retired=null;
     if(deck){
       deck.el.pause();
+      deck.intro?.el.pause();
       gain(deck.bus,0,0);
     }
   }
@@ -109,16 +112,33 @@
     story:'柜台边的闲话',night:'凌晨两点十七分',report:'等一个电话'
   });
   const filmTracks=Object.freeze({...baseTracks,ticket:'零号票'});
-  let shopTrack='shop',shopTracks=baseTracks;
-  function setShopTrack(name,film=shopTracks===filmTracks){
-    shopTracks=film?filmTracks:baseTracks;
+  const plus=tracks=>Object.freeze({...tracks,encore:'最后一排'});
+  const encoreTracks=plus(baseTracks),allTracks=plus(filmTracks);
+  let shopTrack='shop',shopTracks=baseTracks,audition='';
+  function setShopTrack(name,film=!!shopTracks.ticket,encore=!!shopTracks.encore){
+    shopTracks=encore?(film?allTracks:encoreTracks):(film?filmTracks:baseTracks);
     shopTrack=typeof name==='string'&&Object.prototype.hasOwnProperty.call(shopTracks,name)?name:'shop';
     if(ready&&theme==='shop')startScore();
+  }
+  // 试听会把玩家录的七秒叠在第一个乐句上。店里循环播放只听到乐曲。
+  function playIntro(current){
+    if(!current.audition||current.el.currentTime>7.2)return;
+    const key=current.audition;
+    if(key!=='rain'&&key!=='clap')return;
+    if(!current.intro){
+      const el=new Audio();
+      current.intro=channel(el,current.bus);
+      el.src=asset('encore-'+key);
+    }
+    const el=current.intro.el;
+    if(!current.intro.bus)el.volume=current.el.volume;
+    if(el.paused&&!el.ended)el.play().catch(()=>{});
   }
   function startScore(){
     if(!usableMusic()){pauseScore();return;}
     const track=theme==='shop'?shopTrack:theme;
-    if(deck?.name!==track){
+    // 同名营业曲和某菇的试听共用母带，进出试听时要从头对齐、分别释放录音。
+    if(deck?.name!==track||deck.audition!==audition){
       dispose(retired);
       retired=deck;
       if(retired){
@@ -141,6 +161,7 @@
       }
       scoreSerial++;
       deck.name=track;
+      deck.audition=audition;
       if(deck.bus)gain(deck.bus,0,0);
       else deck.el.volume=levels.music*duck();
       const current=deck,el=current.el;
@@ -153,6 +174,7 @@
       };
       el.onplaying=()=>{
         if(deck!==current||!usableMusic()){el.pause();return;}
+        playIntro(current);
         if(current.bus){
           const t=ctx.currentTime;
           current.bus.gain.cancelScheduledValues(t);
@@ -388,7 +410,9 @@
     if(!ready)return;
     const next=scene();
     const busy=next!=='shop'||!!byId('hoOverlay')||!!byId('dayOpen');
-    if(next===theme&&busy===hold)return;
+    const layer=next==='encore'?(byId('plotEvent')?.dataset.listen||''):'';
+    if(next===theme&&busy===hold&&audition===layer)return;
+    audition=layer;
     if(next!==theme)sceneEffects.forEach(stopCue);
     theme=next;hold=busy;
     if(hold)stopVoice('guide');

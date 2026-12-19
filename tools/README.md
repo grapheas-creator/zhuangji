@@ -41,12 +41,20 @@ python tools/check-economy.py --days 365 --seeds 6
 - `wc/assets/journal.js` 负责成长簿、邀约和回放。交机记录和待播剧情同时落盘，读档接着播，回放不重复结算。旧档首次按现有的最多 60 份工单补记。成长簿保留累计数、最近 12 枚章、8 位普通老客的旧机和最近 5 次回访。
 - `tests/return-sim.js` 在独立页面中验证装配、升级、取机与旧工单恢复。运行 `python tests/test_game.py GameTests.test_return_assembly_matrix` 可单独执行。
 
+## 人物来信和手办
+
+01448 在「记录 → 人物」加入五个人的十五段故事。`people.js` 定义来信、分支、插画和重温用的镜头，`people-book.js` 负责列表和相册。每条线按开张天数和上一封完成日解锁，两段至少隔三天。某菇等玩家见过她才出现。委托走原有的 `return-jobs.js` 和交机检查。`ownerKey` 跟随机器，升级时保留原机。无工单的章节也会暂存待播内容。
+
+墨桀的 VRChat 自用机沿用街坊的 `quiet` 标识，第 28 天起可单独从人物页接单。两处共用接单、回放和奖励状态。老档已接的委托沿用原条件。`WCEconomy.vr` 是她在多人房使用头显的个人需求。`vrCpu`、`vrGpu`、`vram` 同时供报价与验收使用。
+
+`figure.js` 只给已买下的款式加载互动模型。未买时显示静态样品，确认购买后显示收藏卡，集齐四款后把《四季同框》放入相册。`gestures.js` 在 WebGL 2 设备上播放骨骼动画和表情，支持定格、旋转和动作切换。进入后台暂停播放，关闭手办柜释放网格和骨骼纹理。遇见某菇后，从「生活」打开手办铺。拆盒记在 `journal.completed.mini`，插画和重温免费。第一批商品是飞行夹克和灯会裙装，`quiet` 开放 VR 同游，`lamp` 开放爪印灯。每款在当前存档中买一次便可摆到电脑桌面。旧 WebView 无法解压或建立 WebGL 上下文时提供同款渲染图。修改模型请看 [手办构建说明](figure/README.md)。
+
 ## 更新配音
 
 仓库已包含客户端需要的配音。只在替换录音时，才需要用带有 `index.json`、`配音对照.csv` 和 Ogg / FLAC 文件的混合压缩包重新导入。
 
 ```sh
-python tools/import-voices.py /path/to/wangcai-voice-01445-mixed.zip
+python tools/import-voices.py /path/to/wangcai-voice-01448-mixed.zip
 node tools/prepare-boot-media.mjs
 python tests/test_game.py
 ```
@@ -59,6 +67,10 @@ python tests/test_game.py
 
 街坊来信的新增台词可运行 `node tools/street-lines.mjs > /tmp/street-lines.json` 导出。十段剧情共有 107 条角色对白，包含两条路线中需要配音的全部内容，共用台词只录一次。`spoken` 用于朗读，`text` 用于匹配字幕，`source` 是配音表的台本来源。旁白、选择按钮和普通客人的动态回访不在本批次中。
 
-请在完整配音包里追加或替换录音，导入会重建整份索引。
+01448 的配音清单用 `node tools/people-lines.mjs > /tmp/people-lines.json` 导出。新增十五段故事共 165 条配音，另外 8 条用于更新墨桀和某菇的原剧情。先前的街坊台本中如有 `quiet` 同页对白，请按新版替换。旧录音仍按完整字幕匹配，未录音的新台词只显示字幕。
+
+手办剧情另用 `node tools/people-lines.mjs --shop > /tmp/people-mini.json` 导出 12 句。第 04 页是无声旁白。原来的 173 句与编号保持不变，人物篇按故事线拆包，补录只需更新对应的资源和索引。
+
+请在完整配音包里追加或替换录音，导入会重建整份索引。当前 263 句，包括原先的 90 句和本次的 173 句，其中 16 句为 FLAC。
 
 游戏按场景、说话人和折行前的完整字幕匹配录音。改台词时请同步核对配音表里的字幕列，标点也要一致。剧情缺少匹配时会继续显示文字，自动阅读仍可翻页。

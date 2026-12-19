@@ -2,7 +2,7 @@
 window.WCJournal=(()=>{
   'use strict';
   const {episodes,scene}=WCScreening;
-  const epByKey=key=>episodes.find(e=>e.key===key);
+  const epByKey=key=>episodes.find(e=>e.key===key)||WCPeople.find(key);
   const week=s=>1+Math.floor((WCEconomy.operatingDay(s)-1)/7);
   const enabled=s=>!!(s?.story?.flags?.reopen&&!s.story.flags.arcStep&&WCEconomy.operatingDay(s)>1);
   const accepted=j=>j.visit&&['open','taken'].includes(j.status);
@@ -106,6 +106,7 @@ window.WCJournal=(()=>{
       remember(s,b,key,d,snap);
       b.pending={id:j.visit,key,date:s.date,mode:j.visitMode,client:j.client,day:s.day,
         spec:machineSpec({build:snap}),income:d.income,first:s.customers[key]?.first};
+      if(j.visitChoice!=null)b.pending.choice=j.visitChoice;
       if(j.visit==='regular'){
         b.lastRegular=s.day;delete b.invited;delete b.heard.regular;
       }
@@ -118,7 +119,7 @@ window.WCJournal=(()=>{
   }
 
   function next(s,b){
-    if(!enabled(s)||b.pending||s.jobs.some(j=>accepted(j)&&j.visit!=='regular'))return null;
+    if(!enabled(s)||b.pending||s.jobs.some(j=>accepted(j)&&episodes.some(e=>e.key===j.visit)))return null;
     const ep=episodes.find(e=>!b.completed[e.key]),f=s.story.flags;
     if(!ep||WCEconomy.operatingDay(s)<ep.day||s.day<=(b.lastStreet||0))return null;
     if(ep.key==='flyer'&&!f.plot_mojie15)return null;
@@ -169,19 +170,27 @@ window.WCJournal=(()=>{
     ep.shots={1:{pose:'work'}};
     return {ep,key,offer};
   }
-  function invitation(s,kind){
+  // 墨桀的自用电脑沿用原来回访的存档键。第 28 天起也能从人物页单独接，
+  // 不用按顺序读齐前四封街坊来信。两个入口共享同一张委托。
+  function vrAvailable(s,b){
+    const ep=epByKey('quiet');
+    return enabled(s)&&!b.pending&&!b.completed.quiet&&WCEconomy.operatingDay(s)>=ep.day&&
+      !s.jobs.some(j=>accepted(j)&&j.visit==='quiet');
+  }
+  function invitation(s,kind,choice){
     const b=restore(s);
     if(kind==='regular')return routine(s,regularKey(s,b));
-    const ep=next(s,b);
+    if(WCPeople.find(kind))return WCPeople.invitation(s,kind,choice);
+    const ep=kind==='quiet'&&vrAvailable(s,b)?epByKey('quiet'):next(s,b);
     if(!ep||kind!==ep.key)return null;
     const offer=ep.choices?null:WCReturnJobs.plan(s,ep);
     return offer||ep.choices?{ep,key:ep.who,offer}:null;
   }
-  function play(ep,side,choice,done){
+  function play(ep,side,choice,done,mode){
     const owner=state;
     const start=()=>{
       if(owner!==state||!enabled(state)||!window.__inGame||sceneBusy())return;
-      const cut=scene(ep,side,choice);
+      const cut=ep.person?WCPeople.scene(ep,side,choice,mode):scene(ep,side,choice);
       playTempPlot(cut.lines,()=>{if(owner===state)done();},cut.options);
     };
     const mask=$('mask');
@@ -196,12 +205,21 @@ window.WCJournal=(()=>{
     if(b.pending){resume();return;}
     const offer=invitation(s,kind);
     if(!offer)return;
+    const {ep,key}=offer;
+    if(ep.person&&!ep.before){
+      b.pending={id:ep.key,key,day:s.day,date:s.date,choice:WCPeople.route(b,ep)};
+      save();
+      resume();
+      return;
+    }
     if(b.heard[kind]){confirm(offer);return;}
-    play(offer.ep,'before',0,()=>{
+    const job=offer.offer?.job;
+    play(ep,'before',job?.visitChoice,()=>{
+      StoryReader.stop();
       b.heard[kind]=true;
       save();
       confirm(offer);
-    });
+    },job?.visitMode);
   }
   function choose(ep){
     const s=state,b=restore(s);
@@ -216,25 +234,46 @@ window.WCJournal=(()=>{
       resume();
     };
   }
+  function chooseRoute(ep){
+    const s=state;
+    modal(ep.title,`<p class="book-question">${ep.question}</p><div class="book-choices">
+      ${ep.routes.map((r,n)=>`<button data-route="${n}">${r.label}<small>${r.tip}</small></button>`).join('')}
+      </div>`);
+    $('mNo').style.display='none';
+    $('mYes').textContent='稍后再选';
+    for(const button of $('mBody').querySelectorAll('[data-route]'))button.onclick=()=>{
+      if(s!==state||$('mask').__closing||!button.isConnected)return;
+      const row=invitation(s,ep.key,Number(button.dataset.route));
+      if(row)confirm(row);
+      else toast('这套配置暂时配不齐，请换个方案');
+    };
+  }
   function confirm({ep,offer,key}){
+    if(ep.routes&&!offer){chooseRoute(ep);return;}
     if(ep.choices){choose(ep);return;}
     const j=offer.job,s=state,c=j.carry&&s.customers[key];
     const lines=[...j.extra];
-    if(j.target.ts||j.target.cs||!c)lines.unshift(fmtTarget(j.target));
+    const target=fmtTarget(j.target);
+    if(j.minMhz)lines.unshift('内存频率至少 '+j.minMhz+'MHz');
+    if(target&&!j.repair&&(j.target.ts||j.target.cs||!c))lines.unshift(target);
+    if(!c&&j.repair)lines.unshift(...j.repair.clues);
     if(!c&&!j.repair)lines.unshift('另装一台整机');
     const info=c?`<div class="book-old">上次交机${c.date?' · '+text(c.date):''}${c.budget?' · 部件费 '+money(c.budget):''}<br><b>${text(machineSpec({build:c.machine}))}</b></div>`:'';
-    modal(ep.who+' · '+j.name,`<div class="book-quote">${info}
+    modal(ep.who+' · '+j.name.replace(ep.who+'的 ',''),`<div class="book-quote">${info}
       <ul>${lines.map(l=>'<li>'+l+'</li>').join('')}</ul>
       <div class="book-pay">部件费 <b>${money(j.partBudget)}</b>　人工 <b>${money(j.labor)}</b></div>
       <small>不赶时间。接下后可以隔天继续。</small></div>`,()=>{
-      const now=s===state&&invitation(s,ep.key);
+      const now=s===state&&invitation(s,ep.key,j.visitChoice);
       if(!now||now.key!==key||s.journal.pending)return;
       j.id='V'+s.day+'-'+(++s.journal.seq);
       s.dayTotal=(s.dayTotal||s.jobs.length)+1;
       s.jobs.unshift(j);
       acceptJob(j.id);
     });
-    $('mNo').textContent='改天再说';
+    if(ep.routes){
+      $('mNo').textContent='换个方案';
+      $('mNo').onclick=()=>{if(state===s&&!$('mask').__closing)chooseRoute(ep);};
+    }else $('mNo').textContent='改天再说';
     $('mYes').textContent='接下委托';
   }
   function resume(){
@@ -252,21 +291,36 @@ window.WCJournal=(()=>{
       if(p.id==='regular'){
         b.regular=[p,...b.regular].slice(0,5);
       }else{
-        b.lastStreet=s.day;
+        if(!ep.person)b.lastStreet=s.day;
         b.completed[p.id]=p;
       }
       delete b.pending;
       delete b.heard[p.id];
-      if(p.id==='night')window.__GRAMO?.sync();
+      if(p.id==='night'||p.id==='encore')window.__GRAMO?.sync();
       save();backToJobs();
       if(p.id==='night')toast('留声机 · 店内配乐收录了《零号票》');
+      if((ep.person||ep.key==='quiet')&&WCPeople.photoKeys(ep).length)PeopleBook.reward(ep);
+    },p.mode);
+  }
+  function visitFigureShop(s){
+    if(s!==state||!enabled(s)||!WCPeople.known(s,'mogu')||$('mask').__closing)return;
+    const b=restore(s),ep=WCPeople.figureIntro;
+    if(b.completed[ep.key])return WCFigure.open(s);
+    play(ep,'after',0,()=>{
+      if(b!==s.journal)return;
+      b.completed[ep.key]={id:ep.key,day:s.day,date:s.date};
+      save();
+      openLife();
+      WCFigure.open(s);
     });
   }
-  function replay(key){
+  function replay(key,tab){
     if($('mask').__closing)return;
-    const ep=epByKey(key),p=state.journal.completed[key];
+    const ep=key==='mini'?WCPeople.figureIntro:epByKey(key),p=state.journal.completed[key];
     if(!p||!ep)return;
-    play(ep,'before',0,()=>play(ep,'after',p.choice,()=>openHistory('visits')));
+    const after=()=>play(ep,'after',p.choice,()=>openHistory(tab),p.mode);
+    if(ep.before)play(ep,'before',p.choice,after,p.mode);
+    else after();
   }
   function cancel(s,j){
     s.jobs=s.jobs.filter(x=>x!==j);
@@ -289,17 +343,28 @@ window.WCJournal=(()=>{
       <i aria-hidden="true"></i><span><small>${row.key==='regular'?'熟客回访':'街坊来信'} · ${text(row.name)}</small>
       <b>${text(row.title)}</b></span><em>看看 ›</em></button>`;
   }
+  function peopleMail(letters){
+    if(!enabled(state))return [];
+    const mail=WCPeople.mail(state);
+    // 旧档第 28 天可能还没读完早期来信。两个入口的自用机委托只提醒一次。
+    if(!letters.some(x=>x.key==='quiet')&&vrAvailable(state,state.journal)){
+      const ep=epByKey('quiet');
+      mail.push({ep,person:ep});
+    }
+    return mail;
+  }
   function strip(){
-    const list=invitations();
-    return list.length?card(list[0]):'';
+    const list=invitations(),mail=peopleMail(list);
+    return (list.length?card(list[0]):'')+PeopleBook.strip(mail);
   }
   function bind(root){
     for(const btn of root.querySelectorAll('[data-letter]'))btn.onclick=()=>launch(btn.dataset.letter);
+    for(const btn of root.querySelectorAll('[data-people]'))btn.onclick=()=>openHistory('people');
   }
   function mark(){
     const btn=$('btnHistory');
     if(!btn)return;
-    const count=invitations().length;
+    const letters=invitations(),count=letters.length+peopleMail(letters).length;
     btn.classList.toggle('book-new',!!count);
     btn.setAttribute('aria-label',count?'记录，有 '+count+' 封来信':'记录');
   }
@@ -329,7 +394,7 @@ window.WCJournal=(()=>{
       <p>${text(best.date)} · 内存 ${best.ram}G · 成本 ${money(best.cost)}<br>${best.parts.map(text).join(' · ')}</p></details>`:''}`;
   }
   function visitsHTML(s,b){
-    const letters=invitations(s),active=s.jobs.filter(accepted);
+    const letters=invitations(s),active=s.jobs.filter(j=>accepted(j)&&!WCPeople.find(j.visit));
     const finished=episodes.filter(ep=>b.completed[ep.key]).reverse();
     return `${letters.map(card).join('')}
       ${active.map(j=>`<button class="book-current" data-working="${text(j.id)}">${text(j.client)} · ${text(j.name)}<b>去工作台 ›</b></button>`).join('')}
@@ -352,16 +417,18 @@ window.WCJournal=(()=>{
     modal('小店手账',`<div class="book-tabs"></div><div id="bookPage"></div>`);
     $('mNo').style.display='none';
     $('mYes').textContent='关闭';
-    const pages={growth:'成长簿',visits:'回访'+(letters.length?' '+letters.length:''),history:'工单'};
+    const count=peopleMail(letters).length;
+    const pages={growth:'成长簿',visits:'回访'+(letters.length?' '+letters.length:''),people:'人物'+(count?' '+count:''),history:'工单'};
     function show(k){
       const root=$('bookPage'),nav=$('mBody').querySelector('.book-tabs');
       nav.innerHTML=Object.entries(pages).map(([id,label])=>
         `<button aria-pressed="${k===id}" data-book="${id}">${label}</button>`).join('');
       for(const x of nav.children)x.onclick=()=>show(x.dataset.book);
-      root.innerHTML=k==='visits'?visitsHTML(s,b):k==='history'?receipts:growth(s,b);
+      root.innerHTML=k==='visits'?visitsHTML(s,b):k==='people'?PeopleBook.page(s,text,vrAvailable(s,b)):k==='history'?receipts:growth(s,b);
+      if(k==='people')PeopleBook.bind(root,s);
       root.scrollTop=0;
       bind(root);
-      for(const x of root.querySelectorAll('[data-memory]'))x.onclick=()=>replay(x.dataset.memory);
+      for(const x of root.querySelectorAll('[data-memory]'))x.onclick=()=>replay(x.dataset.memory,k);
       for(const x of root.querySelectorAll('[data-working]'))x.onclick=()=>{
         const j=s.jobs.find(j=>j.id===x.dataset.working&&accepted(j));
         if(!j||s!==state)return;
@@ -369,11 +436,11 @@ window.WCJournal=(()=>{
         if(j.status==='open')acceptJob(j.id);
         else{
           saveBench();s.activeId=j.id;build=s.benches[j.id];
-          s.panel='shop';mViewSet('bench',true);save();renderAll();
+          s.panel='shop';mViewSet(j.repair?'checks':'bench',true);save();renderAll();
         }
       };
     }
-    show(tab==='visits'||tab==='history'?tab:'growth');
+    show(tab==='visits'||tab==='history'||tab==='people'?tab:'growth');
   }
-  return {enabled,restore,delivered,invitations,strip,bind,mark,open,resume,cancel};
+  return {enabled,restore,visitFigureShop,delivered,invitations,strip,bind,mark,open,resume,cancel};
 })();

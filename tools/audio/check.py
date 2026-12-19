@@ -68,7 +68,7 @@ def check_music(name, parts, index):
     assert np.mean(x.mean(axis=1)**2)>.53*np.mean(x*x),name
     check_parts(ROOT/(name+'.ogg'),x,index)
     info = [name,f'{bars} bars',f'{len(x)/RATE:.1f} s']
-    if name in ('shop','cafe','title','ticket'):
+    if name in ('shop','cafe','title','ticket','encore'):
         measured = tempo(x)
         assert abs(measured-BPM)<.5, (name,measured)
         info.append(f'{measured} BPM')
@@ -102,4 +102,7 @@ if __name__=='__main__':
     assert table.keys()==PIECES.keys()
     for name,parts in PIECES.items():
         check_music(name,parts,table[name])
+    for key in ('encore-rain','encore-clap'):
+        layer=assert_audio(ROOT/(key+'.ogg'),2)
+        assert len(layer)==round(7.2*RATE) and np.max(abs(layer))<.4
     check_cues()
