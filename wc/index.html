@@ -4609,8 +4609,35 @@ body.no-motion .tutGal .gal-sprite.show{animation:none!important}
 }
 /* 标题页右下角已经有 #tVer 了，别叠两层 */
 body.title-open #verMark{display:none!important}
+#mask.life-open .modal{display:flex;flex-direction:column;overflow:hidden}
+#mask.life-open #mBody{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#mask.life-open #mTitle,#mask.life-open .modal>.acts{flex-shrink:0}
+#mask.life-open #mYes{flex:1}
+.life-page{color:#61334f;padding:1px}
+.life-page .life-pc,.life-page .life-row,.life-shop,.life-group summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.life-page .life-pc,.life-page .life-group{padding:11px 13px;border:1px solid #f3ccdc;border-radius:14px;margin:8px 0;background:#fff9fb}
+.life-page p{margin:3px 0 0;color:#7c536a;line-height:1.5;font-size:12px}
+.life-page .life-shop{margin:15px 3px 5px;font-size:13px;color:#9d365e}
+.life-group summary{cursor:pointer;font-weight:700;font-size:14px;min-height:24px}
+.life-group summary::-webkit-details-marker{display:none}
+.life-group summary span{margin-left:auto;color:#935372;font-weight:400;font-size:12px}
+.life-group summary:after{content:'';width:7px;height:7px;border:solid #ab4575;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 5px}
+.life-group[open] summary:after{transform:rotate(225deg);margin:4px 2px 0 5px}
+.life-page .life-row{padding:11px 0 4px;border-top:1px dashed #efd2df;margin-top:10px;font-size:13px}
+.life-page .life-row>span,.life-page .mini{flex-shrink:0}
+.life-row button b{display:block;font-weight:500}
+.life-page .life-row button:disabled{opacity:1!important;color:#794764!important;background:#f8eaf1!important;box-shadow:none!important}
+.life-page .life-note{font-size:11px}
+.cash-plan{margin:0 0 14px;padding:12px 14px;background:linear-gradient(125deg,#fff1f7,#fffbfd);
+  border:1px solid #f5cfdd;border-radius:15px;font-size:13px;line-height:1.68;color:#704157}
+.cash-plan strong,.cash-plan b{font-size:15px;color:#963051}
+.cash-plan b{float:right}
+.cash-plan>div{clear:both}
+.cash-plan .warn,.warn-deliver{color:#af2359}
+.job-terms{margin:6px 2px 12px;font-size:12px;color:#75425d;line-height:1.65}
+.slot.ig-only{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;font-size:11px;color:#743b56}
 </style>
 
-<script src="assets/boot.js?v=01445" data-build="01445"></script>
+<script src="assets/boot.js?v=01446" data-build="01446"></script>
 </body>
 </html>

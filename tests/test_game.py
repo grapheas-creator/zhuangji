@@ -2395,6 +2395,163 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_function("window.__inGame && state.cash===4321")
         self.assertTrue(self.js("titleScr.classList.contains('hide') && autoSaveData().state.cash===4321"))
 
+    def test_economy_story_budgets_and_active_legacy_orders(self):
+        self.assertTrue(self.js("""()=>{
+          const rows=STORY.filter(x=>x&&!x.job.repair&&!x.carry).map(buildStoryJob);
+          return rows.every(j=>WCEconomy.quote(j)?.cost<=j.partBudget)
+            &&rows.find(j=>j.storyId==='c1d4').partBudget===350
+            &&rows.find(j=>j.storyId==='c1d4').minMhz===0;
+        }"""))
+        self.assertEqual(self.js("""()=>{
+          state.day=18;state.story.flags={reopen:1,reopenDay:17,policeDone:1,robbery:1};
+          const j=buildStoryJob(STORY[3]);
+          state.jobs=[{...j,partBudget:1200,status:'taken'}, {...j,id:'S17',storyId:'c3d5',partBudget:2500}];
+          state.activeId=j.id;state.benches[j.id]=build=newBuild();
+          const b=MAP.mb.find(x=>x.s==='LGA1700'&&x.p>0);
+          placePart('mb',b,b.p,'taobao',null,11);
+          const data=JSON.parse(JSON.stringify({state,build}));
+          applyState(data.state,data.build);
+          return [job().partBudget>=WCEconomy.quote(job()).cost,job().status,
+                  totalCost()===b.p,state.jobs[1].partBudget,state.cash];
+        }"""),[True,'taken',True,2500,8000])
+
+    def test_economy_unaccepted_quotes_and_overnight_commitments(self):
+        self.assertEqual(self.js("""()=>{
+          hideTitle();state.diff='486';state.day=38;state.tut.guideOff=true;state.cash=6200;
+          state.story.flags={reopen:1,reopenDay:17,robbery:1,policeDone:1,repaid:1};
+          const draft={...state.jobs[0],story:false,storyId:null,dailyOffer:true,labor:300,status:'open'};
+          state.jobs=[{...draft,id:'walkin',dueDay:38},{...draft,id:'fresh',dueDay:40},
+            {...draft,id:'promise',dueDay:40},{...draft,id:'late',dueDay:38}];
+          state.dayTotal=4;
+          acceptJob('promise');acceptJob('late');
+          const closing=WCEconomy.closing(state);
+          return [closing.carry.map(j=>j.id),closing.expired.map(j=>j.id),closing.penalty];
+        }"""),[['promise'],['late'],150])
+        self.js('btnClose.click()')
+        self.assertIn("150",self.p.locator("#dayCard").inner_text())
+        self.js("daySkip.click()")
+        self.p.wait_for_function("state.day===39")
+        self.assertTrue(self.js("""()=>{
+          const d=autoSaveData();applyState(d.state,d.build);
+          const j=state.jobs.find(x=>x.id==='promise');
+          return state.cash===6050&&state.rep.log.length===1&&state.rep.bad===1&&j.acceptedDay===38
+            &&!state.jobs.some(x=>['fresh','late','walkin'].includes(x.id))
+            &&jobsHTML().includes('继续施工')&&!jobsHTML().includes('data-reject="promise"');
+        }"""))
+        self.assertEqual(self.js("""()=>{
+          const s=state;
+          s.jobs=[{id:'x',dailyOffer:true,status:'open',dueDay:39}];
+          return WCEconomy.closing(s);
+        }"""),{'expired':[],'carry':[],'penalty':0})
+
+    def test_economy_ledger_and_loan_across_reload(self):
+        self.assertEqual(self.js("""()=>{
+          state.diff='486';state.day=31;state.story.flags={reopen:1,reopenDay:17,policeDone:1,robbery:1};
+          state.rent={month:15000,util:1000,tax:2000,lastDay:0};
+          state.debt2={remain:30000,rate:.05,periods:12,paid:0,monthly:2500};
+          const e=WCEconomy;
+          state.cash=8000;e.settle(state);debtDue();
+          return [state.cash,e.bill(state).days,e.bill(state).total,debtPaid()];
+        }"""),[8000,16,20625,False])
+        self.assertEqual(self.js("""()=>{
+          state.cash=22000;state.day=44;debtDue();
+          const before=debtPaid();
+          state.day=47;state.cash=15000;window.__ARC.settleDay();save();
+          const d=autoSaveData();applyState(d.state,d.build);
+          window.__ARC.settleDay();
+          const first=[before,state.cash,state.arrears,state.debt2.paid,state.debt2.remain,WCEconomy.bill(state).total];
+          state.day++;state.cash+=10000;window.__ARC.settleDay();
+          return [first,state.cash,state.arrears,state.debt2.paid];
+        }"""),[[False,1200,6825,1,27500,20615],4375,0,1])
+        self.assertEqual(self.js("""()=>{
+          state.rent.lastDay=31;state.day=51;state.hireN=2;
+          const next=WCEconomy.bill(state);
+          state.earlyStaff=2;state.hireN++;
+          return [next.days,WCEconomy.hiredIncome(state)];
+        }"""),[10,2310])
+
+    def test_economy_zero_cash_can_reopen_with_service(self):
+        self.js("""()=>{
+          hideTitle();state.diff='486';state.day=18;state.cash=0;state.tut.guideOff=true;
+          state.story.flags={reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          Object.assign(state.story.done,{c1d1:1,c1d2:1,c3d1:1});
+          state.jobs=makeJobs(state.date,state.day);state.dayTotal=state.jobs.length;
+          acceptJob(state.jobs.find(j=>j.dailyOffer&&j.repair?.fault==='os').id);
+        }""")
+        self.assertEqual(self.js("[job().repair.fault,job().partBudget,totalCost(),state.cash]"),['os',0,0,0])
+        self.js("doRepairFix(job().id,'os');deliver()")
+        self.assertEqual(self.js("[state.cash,state.todayIn,state.done.at(-1).income]"),[220,220,220])
+
+    def test_economy_life_panel_works_on_small_screens(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          hideTitle();state.diff='mogu';state.day=30;state.cash=7000;state.tut.guideOff=true;
+          state.story.flags={reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          state.rent={month:5000,util:1000,lastDay:0};
+          openLife();
+        }""")
+        self.assertIn('6,000',self.p.locator('.cash-plan').inner_text())
+        self.p.locator(".life-group summary").first.click()
+        self.assertTrue(self.js("""()=>mBody.scrollWidth<=mBody.clientWidth+1
+          &&mYes.getBoundingClientRect().bottom<=innerHeight"""))
+        self.p.locator('[data-buy-life="car:bike"]').click()
+        self.assertEqual(self.js("state.cash"),7000)
+        self.p.locator("#mYes").click()
+        self.assertEqual(self.js("[state.cash,state.life.car,state.todayOut]"),[4200,'bike',2800])
+        self.assertFalse(self.js("mask.classList.contains('life-open')"))
+
+    def test_economy_igpu_contract_and_flagship_requirements(self):
+        self.assertTrue(self.js("""()=>{
+          hideTitle();state.day=52;state.tut.guideOff=true;
+          state.story.flags={reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          const j={id:'tabs',client:'客户',name:'收银机',sw:'Chrome 同时 30 标签',cat:'办公机',
+            target:{ts:300,cs:8000,ram:16},igOnly:true,partBudget:1250,labor:300,status:'taken'};
+          state.jobs=[j];state.activeId=j.id;state.benches[j.id]=build=newBuild();
+          const q=WCEconomy.quote(j);
+          for(const x of q.items){
+            if(x.cat==='cooler')build.paste=true;
+            if(placePart(x.cat,x.part,x.price,x.shop,null,uidSeq++)!=='ok')return false;
+          }
+          if(build.gpu1||!part('cpu').ig||checks().some(c=>!c.ok)||totalCost()>j.partBudget)return false;
+          if(!planPart('gpu',G[0]).error)return false;
+          j.igOnly=false;j.gpuPref='amd';
+          deliver();
+          if(!job()||state.cash!==8000||!result.textContent.includes('AMD'))return false;
+          j.gpuPref=null;j.newOnly=true;
+          if(!checks().some(c=>c.contract&&c.m.includes('全新')))return false;
+          const flag={...j,cat:'游戏机',tier:2,grade:'high',minMhz:6000,
+            target:{ts:30445,cs:19539,ram:32},newOnly:true,ultra:true,gpuPref:'nvidia'};
+          const f=WCEconomy.quote(flag);
+          if(!f||f.items.some(x=>x.shop!=='taobao'))return false;
+          state.jobs=[flag];build=newBuild();
+          for(const x of f.items){
+            if(x.cat==='cooler')build.paste=true;
+            if(placePart(x.cat,x.part,x.price,x.shop,null,uidSeq++)!=='ok')return false;
+          }
+          return part('gpu1').ts>=48000&&part('cooler').rad>0&&!checks().some(c=>!c.ok);
+        }"""))
+
+    def test_economy_rework_fee_in_receipt_and_cash(self):
+        self.assertEqual(self.js("""()=>{
+          hideTitle();state.day=52;state.tut.guideOff=true;
+          state.story.flags={reopen:1,reopenDay:17,robbery:1,policeDone:1};
+          const j={id:'rep',client:'客户',name:'账目机',sw:'财务',cat:'办公机',status:'taken',
+            target:{ts:0,cs:3500,ram:8},partBudget:500,labor:250};
+          state.jobs=[j];state.activeId=j.id;state.benches[j.id]=build=newBuild();
+          const q=WCEconomy.quote(j);
+          for(const x of q.items){
+            if(x.cat==='cooler')build.paste=true;
+            placePart(x.cat,x.part,x.price,x.shop,null,uidSeq++);
+          }
+          j.target.cs=totalScore().cs+100;
+          state.cash-=q.cost;state.todayOut+=q.cost;
+          const random=Math.random;Math.random=()=>0;
+          try{deliver();}finally{Math.random=random;}
+          const r=state.done.at(-1);
+          return [r.caught,r.compensation,r.income===600-q.cost,state.cash===8000+r.income,
+                  state.todayOut===q.cost+150,state.rep.bad];
+        }"""),[True,150,True,True,True,1])
+
     def test_batch_and_bench_overnight(self):
         self.js("""()=>{
           hideTitle();state.day=7;state.story.flags.reopen=true;state.tut.guideOff=true;

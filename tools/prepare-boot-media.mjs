@@ -109,7 +109,7 @@ const assets = [
   ...voices.map(name=>'voice/'+name),'voice/catalog.js',
   'audio/parts.js','audio/cues.js','score.js','audio.js',
   'media-index.js','art-coach-full.js','art-extra-1.js','art-extra-2.js',
-  'lib-three.min.js','lib-case3d.js','game.js','misc-stats.js','lib-live2d.js',
+  'lib-three.min.js','lib-case3d.js','economy.js','game.js','misc-stats.js','lib-live2d.js',
   'misc-mobile-dialog.js','art-sprites.js','misc-version-check.js',
   'misc-debug-panel.js','misc-context-menu.js'
 ];

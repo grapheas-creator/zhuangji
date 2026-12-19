@@ -995,9 +995,14 @@
     "sha256": "e7a129ea4521df51d5ad5fcc5afb29cf7bc2a96d7f57257ad9ad4cbad56a85f9"
   },
   {
+    "path": "assets/economy.js",
+    "size": 16854,
+    "sha256": "93fd1ebe106e8db72725798fe12e3b17ff99b2aaf44f1a2581754b18f0c1ad62"
+  },
+  {
     "path": "assets/game.js",
-    "size": 649630,
-    "sha256": "b3af21502d3ba78149a6ab6910da9aa39b64f8547de5c86fc721d1fe672437ca"
+    "size": 631265,
+    "sha256": "ef99a1f243bfc9e815a874eea6ba3dc03eda513d312aa8a085f5c9d4e0b93726"
   },
   {
     "path": "assets/misc-stats.js",
