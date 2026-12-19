@@ -216,17 +216,96 @@ class GameTests(unittest.TestCase):
         self.assertTrue(self.js("!!tutInvEl('mb')"))
         self.assertEqual(self.js("starts"),[])  # No taps, pages, chat, order or purchase sounds.
 
-    def test_portrait_guide_and_receipt(self):
-        self.p.set_viewport_size({"width": 390, "height": 844})
-        self.p.emulate_media(reduced_motion="reduce")
+    def begin_first_build(self):
         self.js("""()=>{
           hideTitle();
           state.story.flags.opening=1;
           state.story.seen={chat_chat_chenmo_d1:1,c1d1:true};
           state.tut.onboarded=1;
-          acceptJob(state.jobs[0].id);
+          state.panel='jobs';
+          renderAll();
         }""")
-        self.p.locator("#tutGal.on").wait_for()
+        self.p.wait_for_function("_coachKey==='accept' && !_coachFrozen")
+        self.js("tutTargetEl().click()")
+        self.assertTrue(self.js("_coachKey==='buy:mb' && tutLocked() && _coachEl===tutBuyEl('mb')"))
+
+    def test_guide_purchase_and_install_transitions(self):
+        self.p.set_viewport_size({"width": 320, "height": 568})
+        self.begin_first_build()
+        # Compare the sticky bar, guide and product before and during confirmation.
+        layout = """()=>[mobileBar,tutGal,tutTargetEl().closest('.item')].map(el=>{
+          const r=el.getBoundingClientRect();return [r.y,r.height].map(Math.round);
+        })"""
+        self.p.wait_for_function("!_coachFrozen")
+        before=self.js(layout)
+        cash=self.js("state.cash")
+        self.js("tutTargetEl().click()")
+        self.p.locator("#mask.on.guide-confirm").wait_for()
+        self.assertEqual(self.js(layout),before)
+        self.assertTrue(self.js("tutGal.matches('.resting[inert]') && !tutLocked()"))
+        self.js("()=>{mNo.click();mYes.click()}")  # Cancel wins even during the fade.
+        self.p.wait_for_function("_coachKey==='buy:mb'")
+        self.assertEqual(self.js("state.cash"),cash)
+        self.assertEqual(self.js(layout),before)
+        self.js("()=>{tutTargetEl().click();mYes.click();mYes.click()}")
+        self.p.wait_for_function("!mask.classList.contains('on')")
+        self.assertEqual(self.js("_coachKey"),"install:mb")
+        self.assertTrue(self.js("""cash=>{
+          const el=tutTargetEl(), item=state.inv.find(x=>x.uid===state.tut.buyUid.mb);
+          return el.dataset.install===String(item.uid)&&state.cash===cash-item.paid&&
+            el===_coachEl&&el.closest('.guide-item')!==null&&tutLocked();
+        }""",cash))
+        self.assertEqual(self.js(layout)[:2],before[:2])
+
+        # The next row is ready under the close-up, but the guide and voice wait.
+        self.js("tutTargetEl().click()")
+        self.p.wait_for_function("buildFlash.matches('.on.ready') && state.panel==='shop'")
+        self.assertEqual(self.js("bfPart.textContent"),self.js("autoSaveData().build.mb.part.n"))
+        self.assertTrue(self.js("""!_coachKey&&tutGal.classList.contains('resting')&&
+          getComputedStyle(actionBar).visibility==='hidden'&&
+          tutBuyEl('cpu').classList.contains('tut-glow')&&!WCAudio.status.voice"""))
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.assertTrue(self.js("_coachKey==='buy:cpu' && tutLocked() && !_benchDemoOn"))
+
+        # Skipping before the staging timer must also advance exactly once.
+        self.js("()=>{tutTargetEl().click();mYes.click()}")
+        self.p.wait_for_function("_coachKey==='install:cpu'")
+        self.js("()=>{tutTargetEl().click();buildFlash.click()}")
+        self.assertTrue(self.js("_coachKey==='paste' && _coachEl===btnPaste && !_benchDemoOn"))
+        self.assertFalse(self.p.locator("#caseInfo").is_visible())
+        self.js("()=>{btnPaste.click();bfImg.dispatchEvent(new Event('error'))}")
+        self.assertTrue(self.js("_coachKey==='buy:cooler' && autoSaveData().build.paste && tutLocked()"))
+
+    def test_guide_resume_during_closeup(self):
+        self.p.set_viewport_size({"width": 320, "height": 568})
+        self.begin_first_build()
+        for cat in ("mb","cpu"):
+            self.js("()=>{tutTargetEl().click();mYes.click()}")
+            self.p.wait_for_function("cat=>_coachKey==='install:'+cat",arg=cat)
+            self.js("tutTargetEl().click()")
+            if cat=="mb":
+                self.js("buildFlash.click()")
+        saved=self.js("autoSaveData()")
+        self.assertEqual(saved["build"]["cpu"]["part"]["n"],"Intel Core i5-4590")
+        # Use the save made before the next page was prepared. Manual motion
+        # preferences can differ from the device's reduced-motion setting.
+        self.js("localStorage.setItem('pcbs2_motion','0')")
+        self.p.reload()
+        self.wait_ready()
+        self.js("d=>localStorage.setItem(SAVE,JSON.stringify(d))",saved)
+        self.p.locator("#tLoad").click()
+        self.p.locator("[data-load-auto]").click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.wait_for_function("_coachKey==='paste'")
+        self.assertEqual(self.js("state.cash"),saved["state"]["cash"])
+        self.assertTrue(self.js("""reducedMotion() && _coachEl===btnPaste && !_benchDemoOn &&
+          getComputedStyle(actionBar).visibility==='hidden' &&
+          Math.abs(mNav.getBoundingClientRect().top-tutGal.getBoundingClientRect().bottom-8)<1"""))
+
+    def test_portrait_guide_and_receipt(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.p.emulate_media(reduced_motion="reduce")
+        self.begin_first_build()
         self.p.locator("#tutVoice").click()
         self.assertEqual(self.p.locator("#tutVoice").get_attribute("aria-pressed"), "false")
         self.p.locator("#tutSkip").click()
@@ -246,15 +325,28 @@ class GameTests(unittest.TestCase):
                   if(!document.querySelector('#tutGal.on')||_coachKey!==key||
                      _coachFrozen||_benchDemoOn||document.querySelector('#mask.on'))return false;
                   const target=tutTargetEl(),r=target?.getBoundingClientRect();
-                  return r?.height>0 && target.contains(
-                    document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+                  if(!r?.height)return false;
+                  // The guide is transparent to taps away from its buttons. A
+                  // successful hit test alone doesn't guarantee a visible part.
+                  if(key!=='deliver'&&key!=='close'){
+                    const box=(target.closest('.item')||target).getBoundingClientRect();
+                    if(box.top<mobileBar.getBoundingClientRect().bottom||
+                       box.bottom>tutGal.getBoundingClientRect().top)return false;
+                  }
+                  return target.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
                 }""",arg=key,timeout=9000)
+                if key=="paste":
+                    self.p.wait_for_function("document.querySelector('#art2d img').complete")
+                    self.assertLess(self.js("btnPaste.getBoundingClientRect().bottom"),
+                                    self.js("tutGal.getBoundingClientRect().top"))
                 if key=="deliver":
                     cost=self.js("totalCost()")
                     self.assertGreater(cost,0)
                 self.p.evaluate_handle("tutTargetEl()").as_element().click(timeout=9000)
                 if key.startswith("buy:"):
                     self.p.locator("#mask.buyConfirm.on #mYes").click()
+                elif key.startswith("install:") or key=="paste":
+                    self.assertTrue(self.js("!_benchDemoOn && _coachKey===coachStep().k"))
                 elif key=="deliver":
                     self.p.locator("#mask.on #mYes").wait_for()
                     self.assertIn(f"成本 ¥{cost}", self.p.locator("#mBody").inner_text())

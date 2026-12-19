@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01441';
+const APP_BUILD='01442';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -28,15 +28,13 @@ var _t=document.getElementById('verTag');if(_t){_t.textContent=APP_VER_TXT;_t.st
 /* 任何上层弹窗出现时，把下层锁住：不能滚、不能点 */
 const MODAL_SEL='.mask.on,.ho-overlay,.story-pop,.dayopen,.titleScr:not(.hide)';
 function syncModalLock(){
-  try{
-    const on=!!document.querySelector(MODAL_SEL);
-    document.body.classList.toggle('modal-open',on);
-    /* 弹窗（剧情 / 说明 / 购买确认）关掉之后，把引导重新拉起来：
-       以前关掉弹窗没人叫醒教练，玩家会以为引导没了、卡在原地。 */
-    if(!on&&!_syncModalLock._t){
-      _syncModalLock._t=setTimeout(()=>{_syncModalLock._t=0;try{coachRefresh();}catch(e){}},140);
-    }
-  }catch(e){}
+  const on=!!document.querySelector(MODAL_SEL);
+  // 只在最后一层弹窗真正关掉时交还操作，避免每个节点的变化都刷新引导。
+  if(document.body.classList.contains('modal-open')===on)return;
+  document.body.classList.toggle('modal-open',on);
+  if(!on&&window.__inGame&&!window.__booting&&tutOn()&&!Scene.busy()&&!_benchDemoOn){
+    coachRefresh(true);
+  }
 }
 function watchModals(){
   try{
@@ -4871,7 +4869,11 @@ function restoreSave(d){
     coachHide();
     applyState(d.state,d.build);
     if(isMobile())mViewSet('docs',true);
-    renderAll();
+    // 特写刚开始就退游戏时，存档里还可能是上一页。读档框淡出前先切到当前步骤。
+    const guide=state.activeId&&tutOn()?coachStep():null;
+    setGuideLayout(guide);
+    if(guide)tutEnter(guide,true);
+    else renderAll();
   }catch(e){
     applyState(prevState,prevBuild);
     renderAll();
@@ -5421,6 +5423,7 @@ function slotCat(k){
 /* 读档和确认框共用淡出计时器。快速重开时撤销上一次尚未完成的关闭。 */
 function openMask(el){
   clearTimeout(el.__closeTimer);
+  el.removeEventListener('animationend',onGuideMaskOut);
   el.__closing=false;
   el.classList.remove('off');
   el.classList.add('on');
@@ -5428,24 +5431,38 @@ function openMask(el){
   if(card)card.scrollTop=0;
 }
 
+function finishMaskClose(el){
+  clearTimeout(el.__closeTimer);
+  el.removeEventListener('animationend',onGuideMaskOut);
+  el.classList.remove('on','off','guide-confirm');
+  el.__closing=false;
+  syncModalLock();
+}
+function onGuideMaskOut(e){
+  if(e.target===e.currentTarget&&e.animationName==='maskOut')finishMaskClose(e.currentTarget);
+}
 function closeMask(el){
-  if(!el)return;
-  if(el.__closing)return;
+  if(!el||el.__closing)return;
   if(el.classList.contains('receipt-open'))WCAudio.stopVoice('after');
+  const guided=el.classList.contains('guide-confirm');
   el.__closing=true;
   el.classList.add('off');
-  el.__closeTimer=setTimeout(()=>{el.classList.remove('on','off');el.__closing=false;
-    try{setTimeout(()=>coachRefresh(),60);}catch(e){} },240);
+  // 旧手机重绘仓库可能花去几帧。按实际淡出结束的时刻收起，另留超时兜底。
+  if(guided)el.addEventListener('animationend',onGuideMaskOut);
+  el.__closeTimer=setTimeout(()=>finishMaskClose(el),reducedMotion()?0:guided?360:240);
 }
 function modal(t,b,ok){
   WCAudio.stopVoice('after');
-  try{if(typeof coachHide==='function')coachHide();}catch(e){}
+  const _m=document.getElementById('mask');
+  const guided=tutOn()&&((t==='确认购买'&&_coachKey?.startsWith('buy:'))||
+    (t==='确认交付？'&&_coachKey==='deliver'));
+  _m.classList.toggle('guide-confirm',guided);
+  coachHide(guided);
   const yesEl=document.getElementById('mYes'),noEl=document.getElementById('mNo');
   if(yesEl){yesEl.textContent='确认';yesEl.disabled=false;}
   if(noEl){noEl.style.display='';noEl.textContent='取消';}
   document.getElementById('mTitle').textContent=t;
   document.getElementById('mBody').innerHTML=b;
-  const _m=document.getElementById('mask');
   _m.classList.toggle('receipt-open',t==='交付完成');
   _m.classList.toggle('welcome-open',t==='欢迎来到旺财装机店');
   _m.classList.toggle('notes-open',t==='内容更新');
@@ -5455,7 +5472,7 @@ function modal(t,b,ok){
   const _yes=document.getElementById('mYes');
   let _yesDone=false;
   _yes.onclick=()=>{
-    if(_yesDone)return;
+    if(_yesDone||_m.__closing||!_m.classList.contains('on'))return;
     _yesDone=true;_yes.disabled=true;   /* 防连点：一次确认只执行一次回调 */
     try{closeMask(document.getElementById('mask'));}catch(e){}
     if(ok){try{ok();}catch(e){console.error(e);}}
@@ -6167,7 +6184,6 @@ function tutSyncBuild(){
 function tutCurrent(){
   if(!tutOn())return null;
   tutSyncBuild();
-  if(typeof _benchDemoOn!=='undefined'&&_benchDemoOn&&window._benchDemoAt&&Date.now()-window._benchDemoAt>6000)_benchDemoOn=false;
   for(let i=0;i<TUT_SCRIPT.length;i++){
     const s=TUT_SCRIPT[i];
     let done=false;
@@ -6198,14 +6214,14 @@ function tutStopScroll(){
   if(_tutScrollRAF){try{cancelAnimationFrame(_tutScrollRAF);}catch(e){}_tutScrollRAF=0;}
   try{_coachFrozen=false;}catch(e){}
 }
-function tutSmoothCenter(el,key){
+function tutSmoothCenter(el,key,covered=false){
   if(!el?.isConnected||!el.getClientRects().length)return;
   const viewport=window.innerHeight;
   let top=0,bottom=viewport;
   for(const bar of document.querySelectorAll('header,#mobileBar')){
     if(['sticky','fixed'].includes(getComputedStyle(bar).position))top=Math.max(top,bar.getBoundingClientRect().bottom);
   }
-  const guide=document.querySelector('#tutGal.on');
+  const guide=document.querySelector('#tutGal.on,#tutGal.resting');
   if(guide)bottom=Math.min(bottom,guide.getBoundingClientRect().top);
   let box=el.parentElement;
   while(box&&box!==document.body){
@@ -6230,7 +6246,7 @@ function tutSmoothCenter(el,key){
   const dist=want-cur;
   if(Math.abs(dist)<2)return;
   // 矮屏首次显示时，按钮若被引导卡或固定栏挡住，就在同一帧定位完毕。
-  if(reducedMotion()||target.top<top||target.bottom>bottom){
+  if(covered||reducedMotion()||target.top<top||target.bottom>bottom){
     root.scrollTop=want;
     return;
   }
@@ -6251,9 +6267,11 @@ function tutSmoothCenter(el,key){
 /* 进入一步时一次性把页面摆好：视口 / 面板 / 分类 / 搜索词 / 回顶。
    这里不做「要不要滚」的判断——买东西一律列表回顶，单件货自然就在页眉下面。 */
 let _tutEnterKey='';
-function tutEnter(step){
-  if(!step||_tutEnterKey===step.k)return false;
-  _tutEnterKey=step.k;
+function setGuideLayout(step){
+  document.body.classList.toggle('tut-run',!!step);
+  document.body.classList.toggle('tut-buying',!!step&&step.k!=='deliver'&&step.k!=='close');
+}
+function tutSetPanel(step){
   let dirty=false;
   if(step.view&&typeof isMobile==='function'&&isMobile()){
     if(typeof mView!=='undefined'&&mView!==step.view){try{mViewSet(step.view,true);dirty=true;}catch(e){}}
@@ -6269,12 +6287,37 @@ function tutEnter(step){
     /* 仓库里不能留着上一步的搜索词：那会把刚买的件筛没 */
     try{filt=defaultFilt();dirty=true;}catch(e){}
   }
-  if(dirty){try{save();}catch(e){}try{renderAll();}catch(e){}}
-  /* 手机上「居中」的步骤别先瞬移回顶：让平滑滚动从当前位置直接滑到目标，
-     否则会先啪一下到顶、再滑下去。 */
-  const _center=(step.scroll==='center'&&typeof isMobile==='function'&&isMobile());
-  tutScrollTop(!_center);
   return dirty;
+}
+function tutEnter(step,action=false){
+  const changed=step&&_tutEnterKey!==step.k;
+  if(changed)_tutEnterKey=step.k;
+  const dirty=changed&&tutSetPanel(step);
+  if(dirty||action){save();renderAll();}
+  if(!changed)return;
+  // 首次进商店不继承工单页的滚动距离。之后只在目标被挡住时调整位置。
+  const center=step.scroll==='center'&&isMobile();
+  tutScrollTop(!center||step.k==='buy:mb');
+}
+
+// 确认框或特写还挡着画面时，一次排完新列表、商品卡和滚动位置。
+// 这一步只做布局，收起遮罩时再交还触控、切换立绘和播放下一句。
+function prepareGuideStep(){
+  const step=coachStep();
+  const g=document.querySelector('#tutGal.resting');
+  if(g&&step&&g.dataset.step!==step.k)g.classList.add('changing');
+  tutEnter(step,true);
+  if(!step||!g)return;
+  const el=step.sel();
+  if(!el)return;
+  coachGlow(el);
+  if(step.scroll==='center')tutSmoothCenter(el,step.k,true);
+}
+// 直接点工单上的「接受」或关闭动效时，没有遮罩，整次换步在本帧完成。
+function advanceGuide(){
+  coachHide(true);
+  prepareGuideStep();
+  coachRefresh(true);
 }
 
 /* 引导进行中时，商店里那件目标货加个「按这个买」标记 */
@@ -6415,6 +6458,8 @@ function tutMountPose(step){
   if(!vid)return;
   const pose=tutPoseForStep(step);
   vid.dataset.pose=pose;
+  const changed=pose!==_tutPose;
+  _tutPose=pose;
   const uri=window.PORTRAIT_VIDEO?.['wangcai_'+pose];
   if(reducedMotion()||!uri){
     if(_tutVid){_tutVid.destroy();_tutVid=null;}
@@ -6423,9 +6468,9 @@ function tutMountPose(step){
     vid.style.background='url("'+SPRITES.wangcai[pose]+'") center bottom / contain no-repeat';
     return;
   }
-  if(!_tutVid||_tutPose!==pose){
+  if(!_tutVid||changed){
     try{if(_tutVid)_tutVid.destroy();}catch(e){}
-    _tutVid=null;_tutPose=pose;
+    _tutVid=null;
     if(typeof SpriteVid!=='undefined'){
       try{_tutVid=SpriteVid.mount(vid,'wangcai_'+pose,uri,SPRITES.wangcai[pose]);}catch(e){_tutVid=null;}
     }
@@ -6452,23 +6497,33 @@ function tutGalShow(step){
   const index=TUT_SCRIPT.findIndex(s=>s.k===step.k)+1;
   document.getElementById('guideTitle').textContent='旺财 · '+step.title;
   document.getElementById('guideCount').textContent=index+' / '+TUT_SCRIPT.length;
-  document.getElementById('guideProgress').style.width=(index*100/TUT_SCRIPT.length)+'%';
+  document.getElementById('guideProgress').style.transform='scaleX('+index/TUT_SCRIPT.length+')';
   document.getElementById('tutText').textContent=step.text;
   const skip=document.getElementById('tutSkip');
   skip.hidden=false;
   skip.textContent=step.k==='close'?'知道了':'跳过引导';
+  g.classList.toggle('resuming',g.classList.contains('resting')&&g.dataset.step===step.k);
+  g.dataset.step=step.k;
+  g.removeAttribute('inert');
+  g.classList.remove('resting','changing');
   g.classList.add('on');
-  document.body.classList.toggle('tut-buying',step.k!=='deliver'&&step.k!=='close');
   document.body.classList.add('tut-guide-open');
+  syncHd();
   tutFixedDock();
   tutMountPose(step);
   return true;
 }
-function tutGalHide(){
-  document.getElementById('tutGal').classList.remove('on');
-  document.body.classList.remove('tut-guide-open','tut-buying');
-  document.body.style.removeProperty('--guide-reserve');
+function tutGalHide(resting){
+  const g=document.getElementById('tutGal');
+  g.setAttribute('inert','');
+  g.classList.toggle('resting',resting);
+  g.classList.remove('on');
   if(_tutVid)_tutVid.pause();
+  if(resting)return;
+  g.classList.remove('changing','resuming');
+  document.body.classList.remove('tut-guide-open');
+  if(!tutOn())setGuideLayout(null);
+  document.body.style.removeProperty('--guide-reserve');
 }
 function coachSay(key,text){
   if(!WCAudio.coachOn||WCAudio.muted||!VOL.voice||
@@ -6490,14 +6545,16 @@ function coachVoiceToggle(){
 }
 document.getElementById('tutVoice').onclick=coachVoiceToggle;
 
-function coachHide(){
+function coachHide(keepCard=false){
+  // 短暂遮挡只暂停讲解。保留底部占位和商品行尺寸，避免交付栏闪现。
+  const resting=!!(keepCard&&tutOn()&&document.querySelector('#tutGal.on,#tutGal.resting'));
   tutStopScroll();
-  tutGalHide();
+  tutGalHide(resting);
   clearTimeout(coachSay._stepT);
   WCAudio.stopVoice('guide');
   document.getElementById('coach').classList.remove('on');
   document.body.classList.remove('coachOn');
-  coachGlow(null);
+  if(!resting)coachGlow(null);
   _coachKey=null;
   _coachEl=null;
 }
@@ -6798,13 +6855,16 @@ function _coachSyncPage(step){
   try{renderAll();}catch(e){}
   return true;
 }
-function coachRefresh(){
+function coachRefresh(immediate=false){
   /* 引导结束后（换天 / 跳过）永远把新手布局收掉：这个类只影响商店筛选和新手任务条 */
-  try{if(!tutOn())document.body.classList.remove('tut-run');}catch(e){}
+  if(!tutOn())setGuideLayout(null);
   /* 一次点击会从好几个地方排队调用（40/80/150ms…），每调一次都要重排遮罩。
      这里做一次合并：180ms 内的重复调用只留最后一次。 */
   const _now=performance.now();
-  if(_now-_crAt<180){
+  if(immediate){
+    clearTimeout(_crTrail);_crTrail=null;
+    clearTimeout(_coachRetry);_coachRetry=null;
+  }else if(_now-_crAt<180){
     if(!_crTrail)_crTrail=setTimeout(()=>{_crTrail=null;try{coachRefresh();}catch(e){}},80);
     return;
   }
@@ -6818,26 +6878,17 @@ function coachRefresh(){
        document.getElementById('storyPop')||document.getElementById('dayOpen')||
        document.getElementById('dayOverlay')||document.getElementById('hoOverlay')||
        (document.getElementById('mask')&&document.getElementById('mask').classList.contains('on'))){
-      coachHide();return;
+      coachHide(!!document.querySelector('#mask.on.guide-confirm'));return;
     }
   }catch(e){}
-  /* 装机实拍层还盖着时不要画下一步：等实拍层收起后再 refresh */
-  try{
-    const bf=document.getElementById('buildFlash');
-    if((typeof _benchDemoOn!=='undefined'&&_benchDemoOn)||(bf&&bf.classList.contains('on'))){
-      try{if(typeof coachHide==='function')coachHide();}catch(e){}
-      if(!_coachRetry)_coachRetry=setTimeout(()=>{_coachRetry=null;try{coachRefresh();}catch(e){}},260);
-      return;
-    }
-  }catch(e){}
+  if(_benchDemoOn)return;
   if(window.__booting)return;
   const step=coachStep();
   /* 引导期把「新手任务 / 筛选区」收起来（CSS 只认这一个类） */
-  try{document.body.classList.toggle('tut-run',!!step);}catch(e){}
+  setGuideLayout(step);
   if(!step){coachHide();return;}
-  /* 换步：先把视口/面板/分类/搜索词一次摆好（tutEnter 只做一次），
-     这一轮到此为止，renderAll 会排下一次刷新来画框。 */
-  if(tutEnter(step))return;
+  // renderAll 同步更新节点，本帧就能量到新目标。
+  tutEnter(step);
   /* 同一步、卡已经亮着：只跟着目标挪光圈，绝不重画、不收起 */
   const c=document.getElementById('coach');
   if(_coachKey===step.k&&c&&c.classList.contains('on')){
@@ -7132,7 +7183,8 @@ function acceptJob(jid){
         addMachine(jj.id,jj.carry,cm,{note:'客户抬来的整机，先上台再动手'});
       }
       state.panel='shop';
-      save();renderAll();
+      if(tutOn()&&_coachKey==='accept')advanceGuide();
+      else{save();renderAll();}
       if(cm&&placed&&isChenmoUpgrade(jj))toast('陈默的旧机已上台。选张显卡，装好再交机');
       else if(cm&&placed)toast('客户的旧机已整机上台（'+placed+' 个件），缺什么再买');
       else if(cm)toast('客户的旧机在仓库里，到「仓库 · 整机」点上台');
@@ -7226,7 +7278,7 @@ function bindTut(){
        <span style="font-size:11.5px;color:#794764">陈默的电脑仍要亲手装好。本局无法恢复分步引导。</span>`,
       ()=>{
         state.tut=state.tut||{done:{},hidden:false};state.tut.guideOff=true;save();
-        try{document.body.classList.remove('tut-run');}catch(e){}
+        setGuideLayout(null);
         filt=defaultFilt();coachHide();renderAll();toast('已关闭提示，装好陈默的电脑再打烊');
       });
     const no=document.getElementById('mNo'),yes=document.getElementById('mYes');
@@ -7712,16 +7764,10 @@ function bindShopList(){
           try{const _ni=state.inv[state.inv.length-1];state.tut.buyUid=state.tut.buyUid||{};if(_ni)state.tut.buyUid[curCat]=_ni.uid;}catch(e){}
         }
       }
-      /* 买完件后如果引导下一步就是「装上」，直接把面板切到仓库再渲染，
-         只重绘一次；否则会有「商店重绘 → 立刻切仓库重绘」的连续两次，中间那下就是闪 */
-      try{
-        const st=(typeof coachStep==='function')?coachStep():null;
-        const _k2=(st&&st.k)||'';
-        if(st&&(_k2.indexOf('install:')===0||_k2==='install2'||_k2==='gotoInv')&&state.inv.some(x=>x.cat===st.cat&&!x.broken)){
-          state.panel='inv';curCat=st.cat;
-          try{forceDocsView();}catch(e){}
-        }
-      }catch(e){}
+      if(document.querySelector('#mask.guide-confirm')){
+        prepareGuideStep();
+        return;
+      }
       const options=curCat==='gpu'?upgradeOptions():null;
       if(options){
         state.panel='inv';filt=defaultFilt();
@@ -7803,10 +7849,9 @@ function bindShopList(){
         if(_ok){state.tut.done.install=true;state.tut.parts=state.tut.parts||{};state.tut.parts[it.cat]=true;}
       }
       if(upgrade&&isMobile())mViewSet('bench',true);
-      save();renderAll();
-      try{benchDemoAfterInstall(it.cat);}catch(e){}}
-
-    else toast(ok);
+      save();
+      if(!benchDemoAfterInstall(it))renderAll();
+    }else toast(ok);
   });
 }
 /* ===== 维修单：客户机器上工作台 =====
@@ -7934,64 +7979,83 @@ function applyPaste(){
   if(build.cooler){toast('先拆下散热器，再涂硅脂');return;}
   if(build.case){toast('整机已经进机箱了，要涂得先拆出来');return;}
   build.paste=true;
-  toast('硅脂涂好了，可以压散热器了');
+  if(!tutOn())toast('硅脂涂好了，可以压散热器了');
   try{state.tut=state.tut||{};state.tut.done.paste=true;save();}catch(e){}
-  renderAll();
-  /* 涂完必须把「带硅脂的主板实拍」弹出来，不能只在台面小图里悄悄换一张。
-     展示层收起后再让引导切到下一步（买内存）。 */
-  try{benchDemoAfterPaste();}catch(e){}
+  if(!showBenchDemo(benchPhoto(),'硅脂已涂好',1400,part('cpu')?.n))renderAll();
 }
-/* 装机实拍可点按收起。关闭动效时直接更新工作台和下一步。 */
-let _benchDemoT=0,_benchDemoOn=false;
+/* 安装和存档在点按时完成。特写只负责这次画面交接，不持有订单数据。 */
+let _benchDemoT=0,_benchStageT=0,_benchDemoOn=false;
 function reducedMotion(){
   return document.body.classList.contains('no-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 function clearBenchDemo(){
   clearTimeout(_benchDemoT);
+  clearTimeout(_benchStageT);
   _benchDemoOn=false;
   const el=document.getElementById('buildFlash');
+  el.setAttribute('inert','');
   el.classList.remove('on');
   el.onclick=null;
-  document.getElementById('bfImg').onerror=null;
+  const img=document.getElementById('bfImg');
+  img.onload=img.onerror=null;
 }
-function showBenchDemo(photo,label,hold){
+document.getElementById('buildFlash').onkeydown=e=>{
+  if((e.key==='Enter'||e.key===' ')&&_benchDemoOn){
+    e.preventDefault();
+    e.currentTarget.click();
+  }
+};
+function showBenchDemo(photo,label,hold,name){
   clearBenchDemo();
-  if(!photo?.src||reducedMotion())return;
+  const guided=tutOn()&&!tutFree();
+  if(!photo?.src||reducedMotion()){
+    if(guided)advanceGuide();
+    return guided;
+  }
   const owner=state;
   const el=document.getElementById('buildFlash'),img=document.getElementById('bfImg');
-  const finish=()=>{
-    clearBenchDemo();
-    if(owner===state)coachRefresh();
+  let prepared=false;
+  const prepare=()=>{
+    if(prepared||owner!==state||el.onclick!==finish)return;
+    prepared=true;
+    if(guided)prepareGuideStep();
   };
-  coachHide();
+  const finish=()=>{
+    if(el.onclick!==finish)return;
+    // 轻触略过和图片加载失败也走同一出口，不能把旧列表留给下一步。
+    try{prepare();}
+    finally{
+      clearBenchDemo();
+      if(owner===state)coachRefresh(true);
+    }
+  };
+  coachHide(guided);
   _benchDemoOn=true;
-  window._benchDemoAt=Date.now();
   el.onclick=finish;
+  el.removeAttribute('inert');
+  el.classList.remove('ready');
+  el.classList.toggle('part-only',!!photo.isPart);
+  el.style.setProperty('--hold',hold+'ms');
+  img.onload=()=>{if(el.onclick===finish)el.classList.add('ready');};
   img.onerror=finish;
   img.src=photo.src;
-  document.getElementById('bfLabel').textContent=label||photo.tag||'装机进度';
+  if(img.complete&&img.naturalWidth)el.classList.add('ready');
+  document.getElementById('bfLabel').textContent=label;
+  document.getElementById('bfPart').textContent=name||'';
   el.classList.add('on');
+  if(guided)_benchStageT=setTimeout(prepare,190);
   _benchDemoT=setTimeout(finish,hold);
-}
-function benchDemoAfterPaste(){
-  showBenchDemo(benchPhoto(),'已涂硅脂 · 薄薄抹开',1400);
+  return guided;
 }
 
-/* 电源/SATA 盘那一步的展示图：已经有机箱就用机箱照片；引导早段还没装机箱，
-   就用便宜档的机箱内景示意，总之不能拿主板照片顶替。 */
-function tutCasePhoto(){
-  try{
-    const b=(typeof build!=='undefined')?build:null;
-    if(b&&b.case&&b.case.part)return benchPhoto();
-    const cf=window.CASE_FRONT||{};
-    const src=cf.cheap||cf.mid||cf.high;
-    return src?{src:src,tag:'机箱内景'}:benchPhoto();
-  }catch(e){return benchPhoto();}
-}
-function benchDemoAfterInstall(cat){
-  if(!tutOn())return;
-  const photo=_stageView==='case'?tutCasePhoto():benchPhoto();
-  showBenchDemo(photo,null,cat==='case'?1800:1300);
+function benchDemoAfterInstall({cat,part}){
+  if(!tutOn()||tutFree())return false;
+  // SATA 盘、电源还没进箱，沿用刚买到的型号图。整机留到装好机箱时展示。
+  const photo=_stageView==='case'&&!build.case?
+    {isPart:true,src:pictExact(part)||PART_ICON[cat]}:benchPhoto();
+  const labels={mb:'主板已就位',cpu:'CPU 已装好',cooler:'散热器已固定',ram:'内存已插好',
+    disk:'硬盘已装好',psu:'电源已接好',case:'整机已装好'};
+  return showBenchDemo(photo,labels[cat]||'安装完成',cat==='case'?1800:1300,part.n);
 }
 function placePart(cat,p,paid,shop,owner){
   if(p&&p.faulty)return '这个件是坏的，装回去还是会出问题';
@@ -8444,7 +8508,7 @@ function renderAll(){try{updateDebtUI();}catch(e){}
   try{
     if(_lastPanel!==state.panel){
       _lastPanel=state.panel;
-      animPulse(document.getElementById('leftBody'),'panelIn',260);
+      if(!document.querySelector('#tutGal.resting'))animPulse(document.getElementById('leftBody'),'panelIn',260);
     }
   }catch(e){}
   setTimeout(()=>{try{coachRefresh();}catch(e){}},80);
@@ -8996,12 +9060,26 @@ function playStory(sd,j,onDone){
     state.story.seen=state.story.seen||{};
     state.story.seen[j.storyId]=true;
     save();
+    // 首单先淡出陈默和工单，沿用原来的店门背景，到引导排好再淡入商店。
+    const intro=tutOn()&&j===openingOrder();
+    const still=intro&&reducedMotion();
+    let backdrop=null;
+    if(intro&&!still&&ov.classList.contains('with-guest')){
+      backdrop=document.createElement('div');
+      backdrop.className='guide-arrival';
+      backdrop.style.setProperty('--guest-bg',ov.style.getPropertyValue('--guest-bg'));
+      ov.before(backdrop);
+    }
     ov.classList.add('out');
     setTimeout(()=>{
       ov.remove();
       Scene.exit();
       if(typeof onDone==='function')onDone();
-    },240);
+      if(backdrop){
+        backdrop.classList.add('out');
+        setTimeout(()=>backdrop.remove(),260);
+      }
+    },still?0:backdrop?190:240);
     if(take&&j.status==='open')acceptJob(j.id);
     else renderAll();
   };
@@ -9149,7 +9227,7 @@ async function runBootIntro(){
   }finally{
     window.__booting=false;
     if(!window.__bootLoadDone)hideBootLoad();
-    if(owner===state)coachRefresh();
+    if(owner===state)coachRefresh(true);
   }
 }
 
@@ -9548,7 +9626,7 @@ function closeBusinessDay(){
   try{state.tut=state.tut||{done:{},hidden:false};state.tut.done.close=true;save();}catch(e){}
   try{if(typeof coachHide==='function')coachHide();}catch(e){}
   /* 第 1 天的新手布局（藏任务条、藏筛选）到此为止：第 2 天恢复商店正常样子 */
-  try{document.body.classList.remove('tut-run');}catch(e){}
+  setGuideLayout(null);
   playDaySummary(st,()=>{
   if(state.story.flags.arcStep==='closing')delete state.story.flags.arcStep;
   saveBench();
@@ -10177,6 +10255,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01442':['新手引导中，确认购买后会直接高亮刚买到的配件。','安装特写会显示配件型号，轻触即可继续。关闭动效可直接进入下一步。'],
     '01441':['开业到陈默换卡交机的剧情、微信、工单和新手引导加入配音。','自动阅读会等这一句说完。点「上一句」可以重听，在声音设置里可以调整语音音量。'],
     '01440':['开业那天，墨桀问起饭钱时，旺财多回了一句。'],
     '01439':['旺财记东西时会一直举着本子。修好了耳尖缺角、工具箱和鞋边冒黑块的问题。','难度选择页的最后一项改名为「486难度」，玩法和数值保持不变。'],
@@ -10561,6 +10640,7 @@ function canAutoUpdate(){
   var asking=false;
   function closeTopLayer(){
     try{
+      if(_benchDemoOn){document.getElementById('buildFlash').click();return true;}
       var m=document.getElementById('mask');
       if(m&&m.classList.contains('on')){
         /* 欢迎页的确认会唤醒开局流程。直接隐藏会让首单永远等在这里。

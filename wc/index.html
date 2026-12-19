@@ -1016,7 +1016,7 @@ button.bad{background:var(--rose-panel);border-color:var(--rose-berry);color:var
 .statonly.only-used{background:rgba(122,164,255,.14);color:var(--rose-ink)}
 .statonly.only-new{background:rgba(238,124,169,.14);color:var(--rose-ink)}
 /* ---------- 傻瓜式引导：聚光灯 + 大字提示 ---------- */
-#mask.buyConfirm{animation:none!important;background:rgba(255,233,244,.30)!important}
+#mask.buyConfirm:not(.guide-confirm){animation:none!important;background:rgba(255,233,244,.30)!important}
 #mask.buyConfirm .sheet{animation:none!important}
 .coach{position:fixed;inset:0;z-index:58;pointer-events:none;display:block;opacity:0;visibility:hidden;
   transition:opacity .16s ease,visibility .16s ease;
@@ -2306,19 +2306,52 @@ input[type=range]{accent-color:#f286a6}
 .bpTag{position:absolute;left:10px;bottom:10px;font-size:10.5px;letter-spacing:.5px;color:var(--rose-ink);
   background:rgba(255,233,244,.72);border:1px solid rgba(238,124,169,.28);padding:3px 9px;border-radius:999px}
 
-/* 装机展示层 */
-.buildFlash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
-  background:rgba(255,233,244,.88);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .28s ease}
-.buildFlash.on{opacity:1;pointer-events:auto}
-.bfInner{width:min(92vw,760px);transform:translateY(14px) scale(.97);transition:transform .32s cubic-bezier(.2,.9,.2,1);
-  border-radius:18px;overflow:hidden;background:var(--rose-blush);border:1px solid rgba(238,124,169,.25);
-  box-shadow:0 40px 100px -30px #000}
-.buildFlash.on .bfInner{transform:translateY(0) scale(1)}
-.bfTop{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:11px;letter-spacing:1px;color:var(--rose-ink);
-  background:linear-gradient(180deg,rgba(238,124,169,.14),transparent)}
-.bfDot{width:7px;height:7px;border-radius:50%;background:#7ee0a1;box-shadow:0 0 10px #7ee0a1}
-.bfInner img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--rose-blush)}
-.bfLabel{padding:10px 14px 14px;font-size:13px;font-weight:800;color:var(--rose-ink);text-align:center;letter-spacing:.5px}
+/* 安装特写。先收暗背景，再呈现照片。离开时露出已经定位好的下一件。 */
+.buildFlash{
+  position:fixed;inset:0;z-index:9999;display:grid;place-items:center;touch-action:none;
+  background:linear-gradient(175deg,#47182f6b,#621e43a6);backdrop-filter:blur(5px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .17s ease,visibility 0s linear .17s;
+}
+.buildFlash.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .16s ease}
+.bfInner{
+  width:min(91vw,480px);overflow:hidden;padding:0 9px 10px;
+  background:linear-gradient(155deg,#fffafd,#ffe9f2);border:1px solid #ffe5ef;border-radius:22px;
+  box-shadow:0 16px 44px -12px #410d2e70,inset 0 0 0 2px #fff9;
+  opacity:0;transform:translateY(-5px) scale(.99);transition:opacity .12s ease,transform .17s ease;
+}
+.buildFlash.on.ready .bfInner{
+  opacity:1;transform:none;transition:opacity .15s ease;
+  animation:benchFocus .26s cubic-bezier(.22,.74,.25,1) both;
+}
+@keyframes benchFocus{from{transform:translateY(9px) scale(.976)}to{transform:none}}
+.bfTop{display:flex;align-items:center;gap:9px;padding:13px 6px 12px;color:var(--rose-berry)}
+.bfDone{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#ffdeec}
+.bfDone svg{width:18px;height:18px}
+.bfDone path{stroke-dasharray:22}
+.buildFlash.on.ready .bfDone path{animation:benchDone .24s ease-out .09s both}
+@keyframes benchDone{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
+#bfLabel{font:700 17px/1.35 'WCCute',system-ui}
+.bfHint{display:flex;align-items:center;gap:3px;margin-left:auto;font:500 12px/1.4 system-ui;color:var(--rose-muted)}
+.bfPhoto{position:relative;border-radius:14px;overflow:hidden;background:#382a35;aspect-ratio:4/3;max-height:54vh}
+.bfPhoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bfPhoto::after{content:'';position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#160c1ec7)}
+#bfPart{position:absolute;z-index:1;left:12px;bottom:10px;right:12px;color:#fff;text-shadow:0 1px 3px #211424;
+  font:600 13px/1.45 system-ui;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 商店的型号照是白底方图。让白底融进浅色展台，保留配件本身的轮廓。 */
+.part-only .bfPhoto{
+  isolation:isolate;box-shadow:inset 0 0 0 1px #f7d4e2;
+  background:radial-gradient(ellipse at 50% 44%,#fff 23%,transparent 74%),
+    radial-gradient(#f5cfdf99 .9px,transparent 1px) 0 0/12px 12px,linear-gradient(150deg,#fff9fc,#ffe7f1);
+}
+.part-only .bfPhoto img{top:-6%;object-fit:contain;mix-blend-mode:multiply}
+.part-only .bfPhoto::after{inset:71% 17% 21%;background:radial-gradient(ellipse,#72204b29,transparent 69%)}
+.part-only #bfPart{color:var(--rose-ink);text-shadow:none}
+.bfTime{height:3px;width:42%;border-radius:6px;overflow:hidden;margin:10px auto 0;background:#ffd2e5}
+.bfTime::before{content:'';display:block;height:100%;border-radius:inherit;transform-origin:left;background:#ef6ba0}
+.buildFlash:not(.on) .bfTime{opacity:0}
+.buildFlash.on .bfTime::before{animation:benchTime var(--hold) linear both}
+@keyframes benchTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 </style>
 
@@ -3358,7 +3391,26 @@ body .tut,body .tutcard,body .chat{background:var(--rose-blush)!important;border
   padding:0 10px;pointer-events:none;opacity:0;visibility:hidden;
   transition:opacity .16s ease,visibility .16s ease;
 }
-#tutGal.on{opacity:1;visibility:visible}
+#tutGal.on,#tutGal.resting{opacity:1;visibility:visible}
+#tutGal.resting .guide-actions button,#coach:not(.on) .coachShield{pointer-events:none}
+#mask.guide-confirm.on{background:rgba(71,20,51,.34)!important}
+/* 只动文字、立绘和装饰。取消时保留原句，按钮和引导框不动。 */
+@media(prefers-reduced-motion:no-preference){
+  body:not(.no-motion) #mask.guide-confirm.on{animation:maskIn .15s ease both}
+  body:not(.no-motion) #mask.guide-confirm.on.off{animation:maskOut .18s ease both}
+  body:not(.no-motion) #mask.guide-confirm.on:not(.off) .modal{animation:guideConfirm .19s cubic-bezier(.22,.75,.25,1) both}
+  body:not(.no-motion) #tutGal.resting.changing :is(.guide-head,#tutText,.guide-character){
+    opacity:0;transform:translateY(-3px);transition:opacity .12s ease,transform .15s ease;
+  }
+  body:not(.no-motion) #tutGal.on:not(.resuming) :is(.guide-head,#tutText,.guide-character){
+    animation:guideReveal .22s cubic-bezier(.2,.7,.25,1) both;
+  }
+  body:not(.no-motion) #tutGal.on:not(.resuming) #tutText{animation-delay:.025s}
+  body:not(.no-motion) #coach.on .coachHole{animation:guideFocus .24s ease-out both}
+}
+@keyframes guideConfirm{from{transform:translateY(6px) scale(.992)}to{transform:none}}
+@keyframes guideReveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes guideFocus{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
 .guide-card{
   position:relative;display:grid;grid-template-columns:clamp(74px,22vw,100px) minmax(0,1fr);
   align-items:stretch;overflow:hidden;max-width:480px;margin-inline:auto;
@@ -3395,9 +3447,13 @@ body .tut,body .tutcard,body .chat{background:var(--rose-blush)!important;border
 #tutVoice svg{width:16px;height:16px;stroke:currentColor;stroke-linecap:round;stroke-width:1.6;fill:none}
 #tutVoice[aria-pressed=false] .voice-on,#tutVoice[aria-pressed=true] .voice-off{display:none}
 .guide-track{position:absolute;bottom:0;left:0;right:0;height:4px;background:#ffe1ef}
-.guide-track i{display:block;height:100%;background:linear-gradient(90deg,#ffaccc,#ec5189);border-radius:0 2px 2px 0}
+.guide-track i{display:block;height:100%;background:linear-gradient(90deg,#ffaccc,#ec5189);border-radius:inherit;
+  transform-origin:left;transform:scaleX(0);transition:transform .34s cubic-bezier(.2,.7,.25,1)}
 body.tut-guide-open{padding-bottom:calc(var(--guide-reserve,246px) + 36px)!important}
-body.coachOn #leftBody{padding-bottom:10px}
+body.tut-guide-open #leftBody{padding-bottom:10px}
+/* 弹窗已有触摸锁。overflow:hidden 会让吸顶工单随正文滚走，导致下一件的坐标算错。 */
+body.tut-run.modal-open{overflow:visible;overflow:clip}
+body.tut-guide-open .item.guide-item{animation:none!important;transform:none!important}
 body.tut-run :is(.tutStrip,.tut,.fphead,.fpanel){display:none!important}
 #coach .coachShield{background:rgba(117,40,89,.06)!important}
 #coach .coachHole{border-radius:14px;box-shadow:0 0 0 2px #e84484,0 2px 16px #e8448436!important}
@@ -3501,7 +3557,13 @@ body.tut-run #mobileBar{padding:9px 12px!important;margin:6px 10px!important}
 @media(max-height:630px){
   body.tut-run #mobileBar .mbTgt{display:none}
 }
-body.tut-buying #actionBar{visibility:hidden!important;pointer-events:none!important}
+body.tut-buying #actionBar{visibility:hidden!important;pointer-events:none!important;transition:none!important}
+body.no-motion.tut-run *{transition:none!important}
+/* 第一单先装板 U、最后装机箱，不提示玩家提前选箱。 */
+body.tut-buying[data-view="bench"] #caseInfo{display:none}
+/* 引导主板照为 4:3。解码前就占好高度，涂硅脂按钮不会落到引导卡背后。 */
+body.tut-buying[data-view="bench"] .benchPhotoBox{height:auto;aspect-ratio:4/3}
+body.tut-buying[data-view="bench"] .benchPhotoBox img{position:absolute;inset:0}
 #shopList .item.inv.guide-item .irow-acts{flex:1 1 auto;justify-content:flex-start}
 #shopList .item.inv.guide-item .irow-acts .ibtn{flex:1 1 auto!important}
 /* 教学中页签不可操作，不要让浮动标签截走指向商品的点击。 */
@@ -3861,10 +3923,12 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 #storyPop .sp-acts{padding-inline:4px}
 #storyPop .sp-acts #spLater{border-radius:32px!important}
 #storyPop.with-guest{flex-direction:column;justify-content:flex-end;overflow:hidden}
-#storyPop.with-guest::before{
+.guide-arrival{position:fixed;inset:0;z-index:310;overflow:hidden;pointer-events:none}
+.guide-arrival.out{z-index:960;opacity:0;transition:opacity .22s ease-in-out}
+#storyPop.with-guest::before,.guide-arrival::before{
   content:"";position:absolute;inset:-4px;background:linear-gradient(0deg,#59133970,#33113b18 75%),var(--guest-bg) center 42%/cover;
 }
-html:not(.lowfx) #storyPop.with-guest::before{filter:blur(1.5px)}
+html:not(.lowfx) :is(#storyPop.with-guest,.guide-arrival)::before{filter:blur(1.5px)}
 #storyPop .sp-guest{
   overflow:hidden;position:relative;flex:1 1 0;min-height:0;width:100%;margin-bottom:-22px;pointer-events:none;
 }
@@ -3898,13 +3962,14 @@ html:not(.lowfx) #storyPop.with-guest::before{filter:blur(1.5px)}
 #tutGal .guide-actions{margin-top:2px}
 #tutGal .guide-actions button{min-height:30px}
 #tutGal #tutSkip{padding-inline:5px!important}
-#tutGal #tutText{line-height:1.56}
+#tutGal #tutText{line-height:1.56;min-height:3.12em;text-wrap:pretty}
+#tutGal[data-step="accept"] #tutText{letter-spacing:-.035em;margin-right:-6px;text-wrap:balance}
 #tutGal #tutVid{height:100%;max-width:100%}
 .wxNarBox .wxHint{right:58px!important;bottom:21px!important}
 @media(max-width:345px),(max-height:645px){
   #tutGal .guide-card{--corner:46px;padding:17px 21px 18px 18px;grid-template-columns:51px minmax(0,1fr)}
   #tutGal .guide-copy{gap:1px;padding-left:7px}
-  #tutGal #tutText{font-size:13px;line-height:1.42}
+  #tutGal #tutText{font-size:13px;line-height:1.42;min-height:2.84em}
   #tutGal #guideTitle{font-size:13px}
   #storyPop .sp-card{--corner:52px;padding:23px 23px 25px!important}
   #storyPop .sp-hd{gap:8px;padding-bottom:7px!important}
@@ -4264,11 +4329,17 @@ document.getElementById('bootRetry').onclick=function(){
 </div></div>
 
 
-<div class="buildFlash" id="buildFlash">
+<div class="buildFlash" id="buildFlash" role="button" tabindex="0" inert aria-labelledby="bfLabel bfPart bfHint">
   <div class="bfInner">
-    <div class="bfTop"><span class="bfDot"></span>装机台 · 实时</div>
-    <img id="bfImg" alt="">
-    <div class="bfLabel" id="bfLabel">装机进度</div>
+    <div class="bfTop">
+      <span class="bfDone" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l4.5 4.5L17 5"/></svg>
+      </span>
+      <strong id="bfLabel"></strong>
+      <span class="bfHint" id="bfHint">轻触继续<svg aria-hidden="true" width="11" height="12" viewBox="0 0 11 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 2 4 4-4 4"/></svg></span>
+    </div>
+    <div class="bfPhoto"><img id="bfImg" alt=""><span id="bfPart"></span></div>
+    <div class="bfTime" aria-hidden="true"></div>
   </div>
 </div>
 <aside class="guide" id="tutGal" aria-label="旺财的新手引导">
@@ -4347,6 +4418,6 @@ body.no-motion .tutGal .gal-sprite.show{animation:none!important}
 body.title-open #verMark{display:none!important}
 </style>
 
-<script src="assets/boot.js?v=01441" data-build="01441"></script>
+<script src="assets/boot.js?v=01442" data-build="01442"></script>
 </body>
 </html>
