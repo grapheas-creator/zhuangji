@@ -102,15 +102,16 @@ const music=['title','shop','story','night','report','cafe'];
 prepareScore(root,music);
 const voices=readdirSync(new URL('assets/voice/',root)).filter(name=>name.endsWith('.bin')).sort();
 const assets = [
-  'robbery.webp','shop_robbed.webp','pc_wall.webp','gramo.webp','diagcard.webp','sakura-shop.webp','officer-liu.webp',
+  'robbery.webp','shop_robbed.webp','shop-closed.webp','pc_wall.webp','gramo.webp','diagcard.webp','sakura-shop.webp','officer-liu.webp',
   'aftermath.webp','wangcai-call.webp','wangcai-footage.webp','cafe-counter.webp',
+  'vlog/setup.webp','vlog/fasten.webp','vlog/power.webp','vlog/reveal.webp','vlog.js',
   'ama-avatar.webp','ama-cups.webp','ama-relaxed.webp','ama-phone.webp','scene-portrait.js','story-reader.js',
   ...[...music,'cues'].map(name=>'audio/'+name+'.ogg'),
   ...voices.map(name=>'voice/'+name),'voice/catalog.js',
   'audio/parts.js','audio/cues.js','score.js','audio.js',
   'media-index.js','art-coach-full.js','art-extra-1.js','art-extra-2.js',
   'lib-three.min.js','lib-case3d.js','game.js','misc-stats.js','lib-live2d.js',
-  'misc-fx-prefs.js','misc-mobile-dialog.js','art-sprites.js','misc-version-check.js',
+  'misc-mobile-dialog.js','art-sprites.js','misc-version-check.js',
   'misc-debug-panel.js','misc-context-menu.js'
 ];
 for (const path of [...assets.map(name=>'assets/'+name),'music-player.js']){

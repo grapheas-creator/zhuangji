@@ -20,11 +20,15 @@
 仓库已包含客户端需要的配音。只在替换录音时，才需要用带有 `index.json`、`配音对照.csv` 和 Ogg / FLAC 文件的混合压缩包重新导入。
 
 ```sh
-python tools/import-voices.py /path/to/wangcai-voice-123-mixed.zip
+python tools/import-voices.py /path/to/wangcai-voice-01443-mixed.zip
 node tools/prepare-boot-media.mjs
 python tests/test_game.py
 ```
 
 导入脚本核对台本编号、角色、来源和文件 SHA-256，保留原音频字节和每句的播放增益。提交 `wc/assets/voice/` 中的分组文件、`catalog.js` 和更新后的 `wc/assets/resources.json`，按上面的步骤发布。
+
+剧情和微信的旁白只显示字幕。导入时会跳过角色为「旁白」的文件。留声机纸条用独立角色「父亲的便笺」，保留爸爸的录音和整屏插画。背面字幕为「碟自己买——爸」，录音正文只填“碟自己买”。旧版混合包里这两句是旺财的录音，导入脚本会拒绝使用。
+
+不是阿妈的三句台词使用 `showCase`，每句独占一页。短片引导里陈默和旺财的五句对白用 `playVideoStory`，对应 `plot:videoIntro`，收在 `chenmo` 组。请在完整配音包里追加或替换录音，导入会重建整份索引。
 
 游戏按场景、说话人和折行前的完整字幕匹配录音。改台词时请同步核对配音表里的字幕列，标点也要一致。剧情缺少匹配时会继续显示文字，自动阅读仍可翻页。

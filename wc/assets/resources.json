@@ -760,6 +760,11 @@
     "sha256": "ab7cf0395b942cf1425037dfe2f58ac6676c8b7c2f9dbc1cd9dcb3161c3ea94a"
   },
   {
+    "path": "assets/shop-closed.webp",
+    "size": 229010,
+    "sha256": "bb401a0800e270b7f7010ecc21a825da74ee780f90b593a60c618da30b5868df"
+  },
+  {
     "path": "assets/pc_wall.webp",
     "size": 155422,
     "sha256": "cbb4094c7acb4cbe6bb8dee6872ffd187afe2c7333a7749dc295b15cd290ef6d"
@@ -803,6 +808,31 @@
     "path": "assets/cafe-counter.webp",
     "size": 211814,
     "sha256": "d1bbe1c53f09cf698dd433fff3d43a9de392e950b760b959a4de9e97cac698fa"
+  },
+  {
+    "path": "assets/vlog/setup.webp",
+    "size": 210312,
+    "sha256": "353af1921ffa473feca3896c64176a5e7a36f2a01ecbfd7501b21104b04cccb4"
+  },
+  {
+    "path": "assets/vlog/fasten.webp",
+    "size": 159718,
+    "sha256": "94d946c3c579024768d8c7f75343ce44527a1dd1875b522d148b99e5d36952d9"
+  },
+  {
+    "path": "assets/vlog/power.webp",
+    "size": 154910,
+    "sha256": "266ca7016452850d0d8f0418bcb0974c09f941a72fe043f9f55e662aebe974e1"
+  },
+  {
+    "path": "assets/vlog/reveal.webp",
+    "size": 195126,
+    "sha256": "cda73883434d89880fc561747ba47035c028885c035e8dd63d57efd32dc3fe7c"
+  },
+  {
+    "path": "assets/vlog.js",
+    "size": 8552,
+    "sha256": "342b701609f4427887422c47eb7cace838a973ebf7263f06987c69f25efe4df2"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -871,18 +901,18 @@
   },
   {
     "path": "assets/voice/case.bin",
-    "size": 1809496,
-    "sha256": "cae2cefe3e5faf8cdab238711a477a03b8be4bedc559c8b8d592cece1f1fa15c"
+    "size": 1122658,
+    "sha256": "1e2d874a4a6f85a133dc8fa5a4d3a5fac561547a2be58cb68833da6920b14288"
   },
   {
     "path": "assets/voice/chenmo.bin",
-    "size": 654767,
-    "sha256": "b37f415f4bb79ba087d24c33cca5607fc74e2651ab8bf3a6e2bad096985599d5"
+    "size": 481170,
+    "sha256": "ca2981033bb2473dbd3e43d12264a28bbb43e8e1f8eb005c6c491b8608a2cce2"
   },
   {
     "path": "assets/voice/gpu.bin",
-    "size": 631445,
-    "sha256": "952966a4f0de6cd7c22ac1cfb7bfbd8cf3f4e0bc1db4ddcdb64e1259e59448de"
+    "size": 122214,
+    "sha256": "d650d3801fbd9de89578d4e08974834b6d01721b25f3f896023b1662e8e5153b"
   },
   {
     "path": "assets/voice/guide.bin",
@@ -891,18 +921,18 @@
   },
   {
     "path": "assets/voice/opening.bin",
-    "size": 941667,
-    "sha256": "f7c5346a35c58b38d705d437e2cf52ccdfd3d5ea86700f07fb0e9363f5dbb596"
+    "size": 642584,
+    "sha256": "0b9934cf093c04a0f75a01233cfda2c61c68c0d9cdf3ff5b8ca920c18adab920"
   },
   {
     "path": "assets/voice/reopen.bin",
-    "size": 1073004,
-    "sha256": "737fe30f018eacca9442a6539b35a3e050f2055ebd092bbd9081bd18d23a7cc2"
+    "size": 49555,
+    "sha256": "598a6d409b7ab1177fed190d5e56107f96ad23bf2f1a08faef89459391d21a49"
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 25458,
-    "sha256": "39096850b1f6d9d14cf25b6e2fc1341f7dd0d089719a29db27b029adf97a2daf"
+    "size": 16834,
+    "sha256": "18d952a85b2a40bcc96c140e3c45bf7c5a44c6d74ede6d73629c873e4c78f483"
   },
   {
     "path": "assets/audio/parts.js",
@@ -921,8 +951,8 @@
   },
   {
     "path": "assets/audio.js",
-    "size": 17723,
-    "sha256": "e786f0b81f9c5041d690716bab8c521e2a333f3f1732106803866b0aa954ca7e"
+    "size": 18381,
+    "sha256": "ef1706e0f3ba53e297c59794cf2f208b613f219703ffe33eb618f61ea83cd48d"
   },
   {
     "path": "assets/media-index.js",
@@ -956,8 +986,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 638402,
-    "sha256": "8814bc892420bdae71a367446fe3ad98feae6a1385f919b169b899ebeafed8b3"
+    "size": 643693,
+    "sha256": "62b9a423a1ea4f758bf04bd7e545fcdc61e87e3bcc7749baac22b81667b41f8f"
   },
   {
     "path": "assets/misc-stats.js",
@@ -968,11 +998,6 @@
     "path": "assets/lib-live2d.js",
     "size": 105471,
     "sha256": "4788a9148f1df7b127c8132edeb8d2d6cbb0b7d356cef827778bdb04610f34f6"
-  },
-  {
-    "path": "assets/misc-fx-prefs.js",
-    "size": 2257,
-    "sha256": "c0f78e3196b1883873770ddd0cc36a03660b1c7d5a55bbc6adcd7b736cdde652"
   },
   {
     "path": "assets/misc-mobile-dialog.js",
@@ -1001,7 +1026,7 @@
   },
   {
     "path": "music-player.js",
-    "size": 14473,
-    "sha256": "adc59fa89ef6061aa0379bb9b674e615f4f342177bcf8f74467be0a21ddb5043"
+    "size": 16615,
+    "sha256": "c50bc0605f4e7895a0530cd15d3972e6fac0b8c91fc2fbc5a78d569e3bc6fb46"
   }
 ]

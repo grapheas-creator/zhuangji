@@ -32,10 +32,14 @@ class ReleaseTests(unittest.TestCase):
         folder = ROOT / "wc/assets/voice"
         raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
         entries = json.loads(raw.strip().removesuffix(";"))
-        self.assertEqual(len(entries), 123)
+        self.assertEqual(len(entries), 85)
+        self.assertNotIn("旁白", {r["who"] for r in entries})
+        notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
+        self.assertEqual(notes, {"gift_03": "「店里就你一个人，嫌静了就放点歌。」",
+                                 "gift_05": "「碟自己买——爸」"})
         self.assertEqual(len({r["id"] for r in entries}), len(entries))
         self.assertEqual(len({(r["scope"], r["who"], r["text"]) for r in entries}), len(entries))
-        self.assertEqual(sum(r["fmt"] == "flac" for r in entries), 10)
+        self.assertEqual(sum(r["fmt"] == "flac" for r in entries), 6)
         packs = {f.stem: f.read_bytes() for f in folder.glob("*.bin")}
         offsets = dict.fromkeys(packs, 0)
         for row in entries:
@@ -287,8 +291,7 @@ class GameTests(unittest.TestCase):
                 self.js("buildFlash.click()")
         saved=self.js("autoSaveData()")
         self.assertEqual(saved["build"]["cpu"]["part"]["n"],"Intel Core i5-4590")
-        # Use the save made before the next page was prepared. Manual motion
-        # preferences can differ from the device's reduced-motion setting.
+        # The retired motion switch must not keep an old client stuck in static mode.
         self.js("localStorage.setItem('pcbs2_motion','0')")
         self.p.reload()
         self.wait_ready()
@@ -298,7 +301,7 @@ class GameTests(unittest.TestCase):
         self.p.locator("#mask.on #mYes").click()
         self.p.wait_for_function("_coachKey==='paste'")
         self.assertEqual(self.js("state.cash"),saved["state"]["cash"])
-        self.assertTrue(self.js("""reducedMotion() && _coachEl===btnPaste && !_benchDemoOn &&
+        self.assertTrue(self.js("""!reducedMotion() && _coachEl===btnPaste && !_benchDemoOn &&
           getComputedStyle(actionBar).visibility==='hidden' &&
           Math.abs(mNav.getBoundingClientRect().top-tutGal.getBoundingClientRect().bottom-8)<1"""))
 
@@ -491,6 +494,10 @@ class GameTests(unittest.TestCase):
           const all=new Set();
           function match(scope,who,text){
             const clip=WC_VOICES.find(c=>c.scope===scope&&c.who===who&&c.text===text);
+            if(who==='旁白'){
+              if(clip)throw new Error('Narration has audio: '+text);
+              return;
+            }
             if(!clip)throw new Error(JSON.stringify([scope,who,text]));
             all.add(clip.id);
           }
@@ -549,13 +556,17 @@ class GameTests(unittest.TestCase):
           };
         }""")
         self.p.locator("#tStart").click()
-        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_01'")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertTrue(self.js("galText.textContent.startsWith('红布')&&!spoken.length&&!WCAudio.status.voice"))
         self.p.locator("#plotEvent .story-auto").click()
-        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'",timeout=8500)
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'",timeout=6000)
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_03'",timeout=5000)
         self.assertTrue(self.js("spoken.length===2 && spoken[1].start>=spoken[0].start+spoken[0].seconds-.02"))
         self.p.locator("#galPrev").click()
-        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_01'")
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'")
         self.assertFalse(self.js("StoryReader.enabled"))
+        self.p.locator("#galPrev").click()
+        self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
         self.js("()=>{for(let i=0;i<7;i++)plotEvent.click()}")
         for speaker,text,key in [
             ("墨桀","我就想问问，你打算吃什么？","plot_opening_08"),
@@ -564,12 +575,16 @@ class GameTests(unittest.TestCase):
             self.p.wait_for_function("k=>WCAudio.status.voice===k",arg=key,timeout=4000)
             self.assertEqual(self.js("[galWho.textContent,galText.textContent.replaceAll('\\n','')]"),[speaker,text])
             self.js("plotEvent.click()")
-        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_10'")
+        self.assertTrue(self.js("galText.textContent.includes('信纸')&&!WCAudio.status.voice"))
         self.js("plotEvent.click()")
         self.p.wait_for_function("WCAudio.status.voice==='chat_chenmo_d1_01'")
         self.assertEqual(self.js("document.querySelector('.chatRow .cb').textContent"),"开门了没，旺老板")
         self.js("chatPop.click()")
-        self.p.wait_for_function("WCAudio.status.voice==='chat_chenmo_d1_02'")
+        self.assertTrue(self.js("wxNarText.textContent.includes('视频')&&!WCAudio.status.voice"))
+        self.assertEqual(self.js("WCAudio.status.duck"),1)
+        self.p.wait_for_timeout(120)  # Chat ignores accidental second taps within 90 ms.
+        self.js("chatPop.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='chat_chenmo_d1_03'",timeout=3000)
         self.js("dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))")
         self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
 
@@ -581,7 +596,7 @@ class GameTests(unittest.TestCase):
         self.js("""()=>{
           hideTitle();state.tut.guideOff=true;
           const decode=AudioContext.prototype.decodeAudioData;
-          const first=WC_VOICES.find(r=>r.id==='plot_opening_01');
+          const first=WC_VOICES.find(r=>r.id==='plot_opening_02');
           window.pendingDecodes=0;
           AudioContext.prototype.decodeAudioData=function(bytes){
             if(bytes.byteLength===first.size){
@@ -591,15 +606,16 @@ class GameTests(unittest.TestCase):
             return decode.call(this,bytes);
           };
           playPlotEvent('opening');
+          plotEvent.click();plotEvent.click(); // Reveal and advance the first silent page.
         }""")
         self.p.wait_for_function("window.pendingDecodes===1")
         self.js("plotEvent.click()")  # Complete the typewriter, don't restart the recording.
         self.assertEqual(self.js("pendingDecodes"),1)
         self.js("plotEvent.click()")
-        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'")
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_03'")
         self.js("releaseFirst();coachRefresh()")
         self.p.wait_for_timeout(280)
-        self.assertEqual(self.js("WCAudio.status.voice"),"plot_opening_02")
+        self.assertEqual(self.js("WCAudio.status.voice"),"plot_opening_03")
         self.js("WCAudio.setVolume('voice',0)")
         self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
         self.js("""()=>{
@@ -609,12 +625,40 @@ class GameTests(unittest.TestCase):
           window.unmatched=WCAudio.speak('plot:opening','墨桀','换了一句新台词。');
           window.wrongName=WCAudio.speak('plot:opening','旺财',lines[1].split('：')[1]);
           WCAssets.pack=()=>undefined;
-          galPrev.click();
+          galPrev.click();galPrev.click();
         }""")
         self.assertTrue(self.js("!unmatched&&!wrongName&&!WCAudio.status.voice"))
         self.p.locator("#plotEvent .story-auto").click()
         self.p.wait_for_function("galWho.textContent==='墨桀'",timeout=7000)
         self.assertTrue(self.js("!WCAudio.status.voice && StoryReader.enabled"))
+
+    def test_gramophone_only_voices_dad_and_keeps_the_signature(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          document.body.classList.add('no-motion');
+          state.diff='486';
+          __ARC.playReopen(()=>{window.received=true;});
+          for(let i=0;i<9&&!document.querySelector('.is-gramo');i++)plotEvent.click();
+        }""")
+        self.p.locator("#plotEvent.on .is-gramo").wait_for()
+        self.assertTrue(self.js("galText.textContent.includes('铜喇叭')&&!WCAudio.status.voice"))
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='gift_03'",timeout=3000)
+        self.assertEqual(self.js("galText.textContent.replaceAll('\\n','')"),"「店里就你一个人，嫌静了就放点歌。」")
+        self.assertFalse(self.p.locator("#galName").is_visible())
+        self.assertFalse(self.p.locator("#galSprite").is_visible())
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("galText.textContent.includes('背面')&&!WCAudio.status.voice&&WCAudio.status.duck===1"))
+        self.js("galPrev.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='gift_03'",timeout=3000)
+        self.js("plotEvent.click();plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='gift_05'",timeout=3000)
+        self.assertEqual(self.js("[galWho.textContent,galText.textContent]"),["","「碟自己买——爸」"])
+        self.assertTrue(self.js("galCg.src===WCAssets.url('assets/gramo.webp')&&!state.gramo.intro"))
+        self.p.locator("#plotEvent .story-auto").click()
+        self.p.wait_for_function("window.received&&state.gramo.intro",timeout=4000)
+        self.assertIsNone(self.js("WCAudio.status.voice"))
 
     def test_voice_fallback_when_web_audio_is_unavailable(self):
         self.p.locator("#tSet").click()
@@ -710,7 +754,8 @@ class GameTests(unittest.TestCase):
           restoreSave(d);
         }""")
         self.p.locator("#plotEvent.on").wait_for()
-        self.js("()=>{for(let j=0;j<5;j++)plotEvent.click()}")
+        self.js("()=>{for(let j=0;j<8;j++)plotEvent.click()}")
+        self.assertEqual(self.js("galText.textContent"),"那……店还开吗？")
         self.p.locator("#plotEvent .story-auto").click()
         self.p.locator("#diffPick.on").wait_for(timeout=5000)
         self.assertEqual(self.js("[StoryReader.enabled,state.story.flags.arcStep]"),[False,"choice"])
@@ -1012,7 +1057,14 @@ class GameTests(unittest.TestCase):
                   const plot=document.getElementById('plotEvent');
                   for(let i=0;i<100;i++)plot.click();
                 }""")
+                self.p.wait_for_function("state.story.flags.arcStep==='videoIntro'&&document.querySelector('#plotEvent.on')")
+                self.js("()=>{const plot=plotEvent;for(let i=0;i<20;i++)plot.click()}")
+                self.p.locator("#pcDesk.film-guide.on #pdClose").click()
+                self.p.locator("#plotEvent.on").wait_for()
+                self.assertTrue(self.js("galText.textContent.includes('锁好')&&galCg.src===PLOT_ARTS.locked"))
+                self.js("plotEvent.click()")
                 self.p.locator("#dayOverlay.after-pickup").wait_for()
+                self.assertTrue(self.js("!state.fans&&!state.story.flags.lastVideoDay&&state.story.flags.videoGuideSeen===1"))
         self.p.locator("#dayGo").click()
         self.p.wait_for_function("state.day===18")
         self.assertEqual(self.js("""[
@@ -1304,16 +1356,46 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_timeout(600)
         self.assertEqual(self.js("starts"),[])
         self.assertEqual(self.p.locator(".ama-eyes").count(),1)
-        self.js("advance()")
+        self.js("for(let i=0;i<4;i++)advance()")
         self.assertEqual(self.p.locator(".ama-eyes").count(),0)
         self.js("galPrev.click()")
         self.assertEqual(self.p.locator(".ama-eyes").count(),1)
-        self.js("galPrev.click()")
+        self.js("for(let i=0;i<4;i++)galPrev.click()")
         self.assertEqual(self.p.locator(".ama-eyes").count(),0)
         self.assertFalse(self.js("!!document.querySelector('.scene-stage.portrait')"))
         self.js("galPrev.click();advance()")
         self.p.wait_for_timeout(550)
         self.assertEqual(self.js("starts"),[])  # Don't replay even when the first visit was skipped.
+
+    def test_cafe_three_lines_are_separate_pages(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          document.body.classList.add('no-motion');
+          state.story.flags.arcStep='case';
+          __ARC.resume();
+        }""")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='cafe_02'",timeout=3000)
+        self.js("plotEvent.click();plotEvent.click()")
+        lines=[("cafe_tank","坦克是没有后视镜的。"),("cafe_gun","枪炮是不长眼的。"),
+               ("cafe_language","黑哥们儿的语言是不通的。")]
+        def check_line(n):
+            clip,text=lines[n]
+            self.p.wait_for_function("clip=>WCAudio.status.voice===clip",arg=clip,timeout=5500)
+            self.assertEqual(self.js("[galWho.textContent,galText.textContent]"),["不是阿妈",text])
+            self.assertTrue(self.js("galText.scrollHeight<=galText.clientHeight+2"))
+        check_line(0)
+        self.js("plotEvent.click()")
+        check_line(1)
+        self.js("galPrev.click()")
+        check_line(0)
+        self.p.locator("#plotEvent .story-auto").click()
+        check_line(1)
+        check_line(2)
+        self.p.wait_for_function("WCAudio.status.voice==='cafe_04'",timeout=5500)
+        self.assertTrue(self.js("galText.textContent.startsWith('昨儿')&&StoryReader.enabled"))
 
     def test_cafe_phone_only_plays_before_first_offer(self):
         self.p.set_viewport_size({"width":360,"height":800})
@@ -1388,7 +1470,7 @@ class GameTests(unittest.TestCase):
           __GRAMO.buy('legend');__GRAMO.buy('seven');
           return [d.gramo.intro,d.life.pc.id,before===state.cash,__GRAMO.allow().length,
                   document.querySelector('#mNav').classList.contains('has-record')];
-        }"""),[1,"dad_pc",True,0,False])
+        }"""),[1,"dad_pc",True,0,True])
         self.assertEqual(self.js("""()=>{
           state.gramo={own:{seven:1}};state.life.pc={id:'custom'};
           __GRAMO.sync();
@@ -1495,6 +1577,270 @@ class GameTests(unittest.TestCase):
           WCAudio.status.position>.04""")
         self.assertTrue(self.js("!!document.querySelector('#plotEvent.on')"))
 
+    def prepare_video(self):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.js("""()=>{
+          hideTitle();
+          state.tut.guideOff=true;
+          state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17};
+          Object.assign(state,{day:17,fans:268,cash:8641,activeId:null,jobs:[],dayTotal:0});
+          __GRAMO.sync();renderAll();
+        }""")
+
+    def start_pickup_scene(self,step,fans=0):
+        self.p.set_viewport_size({"width":320,"height":568})
+        self.p.emulate_media(reduced_motion="reduce")
+        self.js("""([step,fans])=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          Object.assign(d.state,{day:17,cash:8641,dayTotal:1,jobs:[],fans});
+          d.state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17,arcStep:step};
+          d.state.story.done={c1d1:1,c1d2:1,c3d1:1};
+          d.state.tut.guideOff=true;
+          restoreSave(d);
+        }""",[step,fans])
+
+    def test_first_video_guide_waits_for_player_and_resumes_after_post(self):
+        self.start_pickup_scene("videoIntro")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.js("plotEvent.click();plotEvent.click()")
+        self.assertTrue(self.js("galWho.textContent==='旺财'&&galText.textContent.includes('进塔')"))
+        self.js("plotEvent.click();plotEvent.click()")
+        self.assertTrue(self.js("galCg.src===PLOT_ARTS.fan&&!!document.querySelector('.post-fan')"))
+        self.js("galPrev.click()")
+        self.assertEqual(self.p.locator(".post-fan").count(),0)
+        self.js("plotEvent.click();plotEvent.click();plotEvent.click()")
+        self.assertIn("举个灯",self.p.locator("#galText").inner_text())
+        self.p.locator("#plotEvent .story-auto").click()
+        self.p.locator("#pcDesk.film-guide.on").wait_for(timeout=5400)
+        self.assertEqual(self.js("[StoryReader.enabled,autoSaveData().state.story.flags.arcStep,state.fans]"),
+                         [False,"videoDesk",0])
+        self.assertTrue(self.js("""()=>{
+          const hint=document.querySelector('.pd-hint').getBoundingClientRect();
+          return hint.right<innerWidth&&hint.bottom<pdClose.getBoundingClientRect().top;
+        }"""))
+        self.js("document.querySelector('[data-k=shop]').click()")
+        self.assertTrue(self.p.locator("#pcDesk.on").is_visible())
+        # Restoring at the highlighted icon and at the confirmation must not submit.
+        for step in ["videoDesk","videoPost"]:
+            self.p.reload()
+            self.wait_ready()
+            self.js("restoreSave(autoSaveData())")
+            self.p.wait_for_function("step=>state.story.flags.arcStep===step",arg=step)
+            if step=="videoDesk":
+                self.p.locator("#pcDesk.on [data-k=bili]").click()
+            self.p.locator("#mask.on .first-film").wait_for()
+            self.assertEqual(self.js("[mYes.textContent,state.fans,state.jobs.length]"),["拍一条",0,0])
+        self.p.emulate_media(reduced_motion="no-preference")
+        self.p.wait_for_function("!reducedMotion()",timeout=2500)
+        self.p.locator("#mYes").click()
+        self.p.locator("#postFilm").wait_for()
+        fans=self.js("autoSaveData().state.fans")
+        self.assertTrue(80<=fans<=300)
+        # Killing the WebView during the clip must not roll back or duplicate the post.
+        self.p.reload()
+        self.wait_ready()
+        self.js("restoreSave(autoSaveData())")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.p.wait_for_function("galText.textContent.includes('灯是我举的')")
+        self.assertEqual(self.js("[state.fans,state.cash,state.story.flags.lastVideoDay,state.story.flags.arcStep]"),
+                         [fans,8641,17,"lockShop"])
+        self.js("()=>{const plot=plotEvent;for(let i=0;i<8;i++)plot.click()}")
+        self.p.locator("#dayGo").click()
+        self.p.wait_for_function("state.day===18")
+        self.assertTrue(self.js("!state.story.flags.arcStep&&state.jobs.length>0&&state.fans===autoSaveData().state.fans"))
+
+    def test_video_guide_back_does_not_publish_and_old_posts_do_not_repeat(self):
+        self.start_pickup_scene("videoDesk")
+        self.p.locator("#pcDesk.on [data-k=bili]").click()
+        self.p.locator("#pcDesk").wait_for(state="detached")
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertTrue(self.js("!state.fans&&!state.story.flags.lastVideoDay&&galCg.src===PLOT_ARTS.locked"))
+        self.p.reload()
+        self.wait_ready()
+        self.start_pickup_scene("pickup",268)
+        self.p.locator("#plotEvent.on").wait_for()
+        self.js("for(let i=0;i<10;i++)plotEvent.click()")
+        self.assertTrue(self.js("galCg.src===PLOT_ARTS.locked&&galText.textContent.includes('锁好')"))
+        self.js("plotEvent.click()")
+        self.p.locator("#dayOverlay.after-pickup").wait_for()
+        self.assertEqual(self.js("[state.fans,state.story.flags.arcStep]"),[268,"closing"])
+
+    def test_older_shop_first_video_lesson_only_once(self):
+        self.prepare_video()
+        self.p.emulate_media(reduced_motion="reduce")
+        self.js("state.day=26;state.fans=0;openLife()")
+        self.p.locator("#lifeVideo").click()
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertIn("螺丝盒",self.p.locator("#galText").inner_text())
+        self.js("()=>{const plot=plotEvent;for(let i=0;i<10;i++)plot.click()}")
+        self.p.locator("#mask.on .first-film").wait_for()
+        self.p.locator("#mNo").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.assertTrue(self.js("autoSaveData().state.story.flags.videoGuideSeen===1&&!state.fans&&!state.story.flags.lastVideoDay"))
+        self.js("openPcDesk()")
+        self.p.locator("#pcDesk.on [data-k=bili]").click()
+        self.p.locator("#mask.on #mYes").click()
+        self.p.locator("#postSkip").click()
+        self.assertEqual(self.js("[mTitle.textContent,state.day,state.story.flags.lastVideoDay,!!state.story.flags.arcStep]"),
+                         ["视频发出去了",26,26,False])
+
+    def test_post_video_from_life_and_computer(self):
+        self.prepare_video()
+        self.track_effects()
+        self.js("openLife()")
+        self.p.locator("#lifeVideo").click()
+        self.assertIn("732",self.p.locator(".post-card").inner_text())
+        self.p.locator("#mYes").click()
+        self.p.wait_for_function("document.getElementById('postFilm')?.getAnimations().length>0",timeout=2200)
+        self.assertTrue(self.js("""()=>{
+          const imgs=postFilm.querySelectorAll('img');
+          return imgs.length===4 && [...imgs].every(img=>img.naturalWidth>0) &&
+            getComputedStyle(mask).opacity==='1' && mYes.disabled &&
+            document.elementFromPoint(160,280).closest('#postFilm')!==null;
+        }"""))
+        fans=self.js("state.fans")
+        self.assertTrue(348<=fans<=568)
+        self.js("mYes.click();__ARC.videoUI()")
+        self.assertEqual(self.js("""[state.fans,autoSaveData().state.fans,
+          autoSaveData().state.story.flags.lastVideoDay,state.cash]"""),[fans,fans,17,8641])
+        self.p.locator("#postFilm").wait_for(state="detached",timeout=6200)
+        self.assertEqual(self.js("[starts,mYes.disabled,mTitle.textContent]"),[["boot"],False,"视频发出去了"])
+        self.assertIn(f"+{fans-268}",self.p.locator(".post-card").inner_text())
+        self.p.locator("#mYes").click()
+        self.p.locator("#mask.on").wait_for(state="detached")
+        self.js("openPcDesk()")
+        self.p.locator("[data-k=bili]").click()
+        self.assertTrue(self.p.locator("#mYes").is_disabled())
+        self.assertIn("后天",self.p.locator(".post-hint").inner_text())
+        self.assertTrue(self.p.locator("#wcMpFab").is_visible())
+        self.js("state.day++;__ARC.videoUI()")
+        self.assertTrue(self.p.locator("#mYes").is_disabled())
+        self.assertIn("明天",self.p.locator(".post-hint").inner_text())
+        self.js("state.day++;state.fans=990;__ARC.videoUI()")
+        self.p.locator("#mYes").click()
+        self.p.locator("#postSkip").click()
+        self.assertIn("从明天起，每天多来 1 单",self.p.locator(".post-card").inner_text())
+        self.assertEqual(self.js("[mYes.disabled,autoSaveData().state.story.flags.lastVideoDay]"),[False,19])
+
+    def test_replay_video_story_respects_cooldown_and_never_posts(self):
+        self.prepare_video()
+        self.js("state.story.flags.lastVideoDay=17;save();__ARC.videoUI()")
+        before=self.js("JSON.stringify(autoSaveData().state)")
+        for collected in [False,True]:
+            if collected:
+                self.js("state.story.done.c3d1=1;save()")
+                before=self.js("JSON.stringify(autoSaveData().state)")
+            self.p.locator("#postReplay").click()
+            self.p.locator("#plotEvent.on").wait_for()
+            self.p.wait_for_function("word=>galText.innerText.includes(word)",arg="陈默" if collected else "试机录像")
+            self.js("()=>{const plot=plotEvent;for(let i=0;i<30;i++)plot.click()}")
+            self.p.locator("#postFilm").wait_for()
+            self.assertEqual(self.js("__WC_BACK()"),"closed")
+            self.assertTrue(self.p.locator("#mYes").is_disabled())
+            self.assertEqual(self.js("[state.fans,state.story.flags.lastVideoDay,state.day,state.cash]"),[268,17,17,8641])
+            self.assertTrue(self.js("!document.getElementById('postFilm')&&!state.story.flags.arcStep"))
+            self.assertEqual(self.js("JSON.stringify(autoSaveData().state)"),before)
+
+    def test_retired_motion_switch_cannot_skip_video(self):
+        self.js("localStorage.setItem('pcbs2_motion','0')")
+        self.p.reload()
+        self.wait_ready()
+        self.prepare_video()
+        self.assertFalse(self.js("!!document.getElementById('btnMotion')||reducedMotion()"))
+        self.js("__ARC.videoUI()")
+        self.p.locator("#mask.on #mYes").click()
+        self.p.wait_for_function("document.querySelector('#postFilm .post-setup')?.getAnimations().length>0",timeout=2400)
+        self.p.locator("#postSkip").click()
+        self.assertTrue(self.js("!document.querySelector('#postFilm')&&state.fans===autoSaveData().state.fans&&state.fans>268"))
+
+    def test_video_skip_background_decoder_failure_and_reduced_motion(self):
+        self.prepare_video()
+        self.track_effects()
+        for day,action in [(17,"__WC_BACK()"),(19,"document.dispatchEvent(new Event('visibilitychange'))"),
+                           (21,"decode-error"),(23,"reduced-motion")]:
+            with self.subTest(action=action):
+                if action=="decode-error":
+                    self.js("""()=>{
+                      window.decodeImage=HTMLImageElement.prototype.decode;
+                      HTMLImageElement.prototype.decode=()=>Promise.reject(new Error('decoder unavailable'));
+                    }""")
+                elif action=="reduced-motion":
+                    self.js("()=>{HTMLImageElement.prototype.decode=window.decodeImage}")
+                    self.p.emulate_media(reduced_motion="reduce")
+                before=self.js("state.fans")
+                self.js("day=>{state.day=day;__ARC.videoUI();const post=mYes.onclick;post();post()}",day)
+                if action=="reduced-motion":
+                    self.p.wait_for_function("document.getElementById('postFilm')?.getAnimations().length>0",timeout=2400)
+                    self.assertTrue(self.js("!postFilm.querySelector('.post-flash').getAnimations().length"))
+                    self.p.locator("#postSkip").click()
+                elif action!="decode-error":
+                    self.assertTrue(self.p.locator("#postFilm").is_visible())
+                    self.js(action)
+                self.p.locator("#postFilm").wait_for(state="detached",timeout=1500)
+                self.assertEqual(self.js("""[mYes.disabled,mTitle.textContent,autoSaveData().state.story.flags.lastVideoDay,
+                  autoSaveData().state.fans===state.fans,starts]"""),[False,"视频发出去了",day,True,[]])
+                gain=int(self.p.locator(".post-card strong").inner_text())
+                self.assertTrue(80<=gain<=300)
+                self.assertEqual(self.js("state.fans"),before+gain)
+
+    def test_video_fan_orders_are_added_after_chenmo_and_capped(self):
+        self.prepare_video()
+        self.assertTrue(self.js("state.fans=5000;makeJobs(state.date,17).length===0"))
+        amounts=self.js("""()=>{
+          state.day=18;state.rep={score:3};
+          return [0,999,1000,1999,2000,3000,6000].map(fans=>{
+            state.fans=fans;
+            const jobs=makeJobs('2027-01-05',18).filter(j=>!j.storyId);
+            return [jobs.length,state.overflowJobs];
+          });
+        }""")
+        base=amounts[0][0]
+        self.assertIn(base,[3,4])
+        self.assertEqual(amounts,[[min(5,base+n),max(0,base+n-5)] for n in [0,0,1,1,2,3,3]])
+
+    def test_gramophone_before_buying_a_disc_and_after_reloading(self):
+        # A day-one reopening save from before the gramophone button was added.
+        self.p.set_viewport_size({"width":360,"height":780})
+        self.assertFalse(self.js("mNav.classList.contains('has-record')"))
+        self.js("""()=>{
+          const d=JSON.parse(JSON.stringify({state,build}));
+          Object.assign(d.state,{day:17,jobs:[],dayTotal:0,cash:8641});
+          delete d.state.gramo;
+          d.state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17,arcStep:'offer'};
+          d.state.tut.guideOff=true;
+          restoreSave(d);
+        }""")
+        self.p.locator("#spTake").click()
+        self.p.locator("#storyPop").wait_for(state="detached")
+        self.p.locator('[data-cards="shop"]').click()
+        self.p.locator("#wcMpFab").click()
+        self.assertEqual(self.js("[state.activeId, gday(), __GRAMO.allow().length, wcMpChoices.children.length]"),
+                         ["CG1",1,0,6])
+        self.p.locator("#wcMpDisc").click()
+        self.assertIn("重开第 3 天",self.p.locator("#wcMpShelf").inner_text())
+        self.assertFalse(self.p.locator("#wcMpPlay").is_visible())
+        self.assertEqual(self.p.locator("#wcMp [data-gramo]").count(),0)
+        self.p.locator("#wcMpShop").click()
+        self.p.locator('[data-track="cafe"]').click()
+        self.p.wait_for_function("WCAudio.status.score==='cafe' && WCAudio.status.position>0",timeout=5000)
+        self.assertEqual(self.js("""[autoSaveData().state.gramo.bgm,state.cash,WCAudio.status.hold,
+          WCAudio.status.theme,MusicPlayer.state.requested]"""),["cafe",8641,False,"shop",False])
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.js("playTempPlot(['测试剧情。'])")
+        self.p.wait_for_function("WCAudio.status.score==='story'")
+        self.js("plotEvent.click();plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.score==='cafe'")
+        self.p.reload()
+        self.wait_ready()
+        self.p.wait_for_function("WCAudio.status.score==='title'")
+        self.js("restoreSave(autoSaveData())")
+        self.p.locator("#wcMpFab").click()
+        self.p.wait_for_function("WCAudio.status.score==='cafe'")
+        self.assertEqual(self.p.locator("#wcMpChoices [aria-pressed=true]").inner_text(),"猫压着我手机了")
+        self.js("newGame(true)")
+        self.assertTrue(self.js("!MusicPlayer.state.open&&!mNav.classList.contains('has-record')&&WCAudio.shopTrack==='shop'"))
+
     def test_records_hold_skip_and_unreadable_files(self):
         # Route the same files supplied by the APK. No music pack is served by Pages.
         import zipfile
@@ -1523,6 +1869,15 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_function("MusicPlayer.state.playing && MusicPlayer.state.el.currentTime>.1")
         self.assertEqual(self.js("[WCAudio.status.record,WCAudio.status.score,MusicPlayer.state.el.dataset.file]"),
                          [True,None,"m10.ogg"])
+        self.p.locator("#wcMpShop").click()
+        self.p.locator('[data-track="cafe"]').click()
+        self.p.wait_for_function("WCAudio.status.score==='cafe'&&!WCAudio.status.record")
+        self.assertTrue(self.js("!MusicPlayer.state.requested&&MusicPlayer.state.el.paused"))
+        self.p.locator('[data-track="shop"]').click()
+        self.p.locator("#wcMpDisc").click()
+        self.p.locator("#wcMpPlay").click()
+        self.p.wait_for_function("MusicPlayer.state.playing&&WCAudio.status.record")
+        self.assertEqual(self.js("MusicPlayer.state.el.dataset.file"),"m10.ogg")
         self.assertEqual(self.js("__WC_BACK()"),"closed")
         self.js("()=>{MusicPlayer.play(27);MusicPlayer.next();MusicPlayer.pause()}")
         self.p.wait_for_function("WCAudio.status.score==='shop' && !MusicPlayer.state.playing")

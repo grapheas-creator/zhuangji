@@ -1,9 +1,9 @@
-/* 留声机只读 APK 的独立音乐包。保存文件名，换存档或增加唱片时不串曲。
+/* 店内配乐由 WCAudio 循环播放。已购唱片单独读取 APK 音乐包，按文件名恢复播放。
    Android 壳会访问 MusicPlayer.state.ready、state.i 和 play(i)。 */
 (function(){
   'use strict';
   const CFG={pack:'music/manifest.js',dir:'music/',saveKey:'wc_music_player',volume:.55,
-    allow:[],...window.MUSIC_PLAYER_OPTIONS};
+    allow:[],unlocked:false,...window.MUSIC_PLAYER_OPTIONS};
   if(!CFG.dir.endsWith('/'))CFG.dir+='/';
   const MODES = ['list', 'shuffle', 'one'];
   const MODE_LABEL = { list: '列表循环', shuffle: '随机播放', one: '单曲循环' };
@@ -21,7 +21,9 @@
     play: svg('<path d="M6.7 5.3v13.4c0 .8.87 1.28 1.55.86l10.1-6.7a1 1 0 000-1.72L8.25 4.44A1 1 0 006.7 5.3z"/>'),
     pause: svg('<rect x="6.4" y="5" width="4" height="14" rx="1.2"/>'
       + '<rect x="13.6" y="5" width="4" height="14" rx="1.2"/>'),
-    note: svg('<path transform="translate(.8 .23)" d="M18.5 4.2v10.15a3.1 3.1 0 11-2-2.9V7.6l-6.4 1.35v7.4a3.1 3.1 0 11-2-2.9V6.9c0-.52.36-.97.87-1.08l8-1.7c.75-.16 1.53.42 1.53 1.08z"/>'),
+    gramophone: svg('<ellipse cx="6.6" cy="6.4" rx="6.2" ry="2.1" transform="rotate(-44 6.6 6.4)"/>'
+      + '<path d="M5 11.8Q10.9 9.6 12.5 4Q13 6.6 16.9 9.3l-3.4 3.9Q9 11 5 11.8ZM4 16h16a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Zm1 2v2h14v-2Z" fill-rule="evenodd"/>'
+      + '<path d="M15.8 11.3Q21 11 19.2 16M6.4 14.6h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     repeat: svg('<path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>'),
     shuffle: svg('<path d="M10.6 9.2L5.4 4 4 5.4l5.2 5.2 1.4-1.4zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5zm.3 9.4l-1.4 1.4 3.1 3.1-2 2H20v-5.5l-2 2-3.2-3z"/>')
   };
@@ -170,15 +172,15 @@
   const fab=document.createElement('button');
   fab.id='wcMpFab';
   fab.type='button';
-  fab.title='我的唱片';
+  fab.title='留声机';
   fab.setAttribute('aria-controls','wcMp');
   fab.setAttribute('aria-expanded','false');
-  fab.innerHTML=ICON.note+'<span>留声机</span>';
+  fab.innerHTML=ICON.gramophone+'<span>留声机</span>';
   nav.appendChild(fab);
   const box=document.createElement('div');
   box.id='wcMp';
   box.setAttribute('role','dialog');
-  box.setAttribute('aria-label','我的唱片');
+  box.setAttribute('aria-label','留声机');
   box.hidden=true;
   box.innerHTML=`<div class="mp-card">
     <div class="mp-head">
@@ -188,6 +190,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
       </button>
     </div>
+    <div class="mp-tabs">
+      <button id="wcMpShop" aria-controls="wcMpSongs">店内配乐</button>
+      <button id="wcMpDisc" aria-controls="wcMpRecords">我的唱片</button>
+    </div>
+    <div id="wcMpSongs">
+      <div id="wcMpChoices"></div>
+      <p>营业时循环播放，进入剧情会自动换曲。</p>
+    </div>
+    <div id="wcMpRecords" hidden>
+    <div id="wcMpShelf"></div>
+    <div id="wcMpPlayer">
     <input type="range" id="wcMpSeek" min="0" max="1000" value="0" aria-label="播放进度">
     <div class="mp-time"><span id="wcMpCur">0:00</span><span id="wcMpDur">0:00</span></div>
     <div class="mp-controls">
@@ -202,13 +215,43 @@
       </button>
     </div>
     <div id="wcMpList" hidden></div>
+    </div>
+    </div>
     <div id="wcMpToast" role="status" aria-live="polite"></div>
   </div>`;
   document.body.appendChild(box);
   const ui=S.ui={fab,box};
-  for(const id of ['Idx','Ttl','Close','Prev','Play','Next','ModeBtn','Seek','Cur','Dur','ListBtn','List','Toast']){
+  for(const id of ['Idx','Ttl','Close','Prev','Play','Next','ModeBtn','Seek','Cur','Dur','ListBtn','List','Toast',
+                    'Shop','Disc','Songs','Records','Shelf','Player','Choices']){
     ui[id.charAt(0).toLowerCase()+id.slice(1)]=document.getElementById('wcMp'+id);
   }
+  for(const [key,name] of Object.entries(audio.shopTracks)){
+    const b=document.createElement('button');
+    b.dataset.track=key;
+    b.textContent=name;
+    b.onclick=()=>{
+      window.__GRAMO.chooseMusic(key);
+      if(S.requested)pause();
+      else paint();
+      if(audio.muted||!audio.levels.music)showMessage('配乐已选好，打开音乐就能听到');
+    };
+    ui.choices.appendChild(b);
+  }
+  function showRecords(on){
+    ui.shop.setAttribute('aria-pressed',String(!on));
+    ui.disc.setAttribute('aria-pressed',String(on));
+    ui.songs.hidden=on;
+    ui.records.hidden=!on;
+    if(!on)toggleList(false);
+    ui.shelf.textContent='';
+    ui.player.hidden=!CFG.allow.length;
+    if(on&&!CFG.allow.length)window.__GRAMO.addShelf(ui.shelf);
+    ui.toast.textContent='';
+    paint();
+  }
+  ui.shop.onclick=()=>showRecords(false);
+  ui.disc.onclick=()=>showRecords(true);
+
   let timer=0;
   function showMessage(msg){
     clearTimeout(timer);
@@ -227,8 +270,12 @@
   }
   function paint(){
     const t=current();
-    ui.ttl.textContent=t?.t||(loading?'读取唱片中…':'轻点播放重新读取');
-    ui.idx.textContent=t?'我的唱片　'+(S.i+1)+' / '+tracks().length:'留声机';
+    const discs=!ui.records.hidden;
+    const recordName=t?.t||(!CFG.allow.length?'还没有唱片':loading?'读取唱片中…':'轻点播放重新读取');
+    ui.ttl.textContent=discs?recordName:audio.shopTracks[audio.shopTrack];
+    ui.idx.textContent=discs&&t?'我的唱片　'+(S.i+1)+' / '+tracks().length:
+      !discs&&S.requested?'暂停唱片后播放':'留声机';
+    for(const b of ui.choices.children)b.setAttribute('aria-pressed',String(b.dataset.track===audio.shopTrack));
     ui.play.innerHTML=S.requested?ICON.pause:ICON.play;
     ui.play.title=S.requested?'暂停':'播放';
     ui.play.setAttribute('aria-label',ui.play.title);
@@ -244,8 +291,8 @@
     S.open=(force??!S.open)&&nav.classList.contains('has-record');
     box.hidden=!S.open;
     fab.setAttribute('aria-expanded',String(S.open));
-    if(!S.open)toggleList(false);
-    paint();
+    if(S.open)showRecords(S.requested);
+    else toggleList(false);
   }
   function toggleList(open){
     ui.list.hidden=!open;
@@ -281,12 +328,12 @@
   window.addEventListener('pagehide',save);
 
 
-  function applyAllow(list){
+  function applyAllow(list,unlocked=!!list?.length){
     CFG.allow=Array.isArray(list)?list:[];
+    CFG.unlocked=unlocked;
     const keep=S.packOriginal.filter(t=>CFG.allow.includes(t.f));
-    const visible=S.ready?keep.length>0:CFG.allow.length>0;
-    nav.classList.toggle('has-record',visible);
-    if(!visible)toggleOpen(false);
+    nav.classList.toggle('has-record',unlocked);
+    if(!unlocked)toggleOpen(false);
     if(!S.ready)return;
     const changed=keep.length!==tracks().length||keep.some((t,i)=>t!==tracks()[i]);
     const before=current()?.f;
@@ -305,6 +352,7 @@
     S.i=!keep.length?-1:index<0?legacyIndex:index;
     if(!before)S.requested=index>=0&&saved.requested===true;
     if(changed)updateList();
+    if(S.open&&!ui.records.hidden)showRecords(true);
     sync();paint();
   }
   async function loadPack(){
@@ -325,15 +373,15 @@
   async function init(){
     if(loading||S.ready)return;
     loading=true;
-    applyAllow(CFG.allow);paint();
+    applyAllow(CFG.allow,CFG.unlocked);paint();
     try{
       const pack=await loadPack();
       if(!Array.isArray(pack?.tracks)||!pack.tracks.length)throw new Error('空唱片');
       S.packOriginal=pack.tracks.slice();
       S.pack={...pack,tracks:[]};S.ready=true;
-      applyAllow(CFG.allow);
+      applyAllow(CFG.allow,CFG.unlocked);
     }catch(e){
-      if(S.open)showMessage('音乐包暂时不可用，请联网重启客户端');
+      if(S.open&&!ui.records.hidden&&CFG.allow.length)showMessage('唱片暂时无法读取，仍可选择店内配乐');
     }finally{loading=false;paint();}
   }
   window.MusicPlayer={
@@ -344,5 +392,6 @@
     open:()=>toggleOpen(true),close:()=>toggleOpen(false),
     get state(){return S;}
   };
+  window.__GRAMO.sync();
   init();
 })();

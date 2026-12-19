@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01442';
+const APP_BUILD='01443';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2646,7 +2646,8 @@ const SPRITES={
 /* 每段剧情里墨桀穿什么、什么表情 */
 /* 第2天「二手1060」剧情的插图：闲鱼商品页 / 与卖家聊天 */
 const PLOT_ARTS={list:__IMG19,chat:__IMG20,gramo:WCAssets.url('assets/gramo.webp'),
-  tea:WCAssets.url('assets/cafe-counter.webp')};
+  tea:WCAssets.url('assets/cafe-counter.webp'),locked:WCAssets.url('assets/shop-closed.webp'),
+  fan:WCAssets.url('assets/vlog/power.webp')};
 const PLOT_SPRITE={mojie2:'smirk',mojie6:'default',mojie9:'work',mojie12:'default',
   mojie15:'serious',mojie17:'serious',mojie21:'skirt',mojie24:'smirk',mojie27:'dress',mojie30:'dress'};
 /* 旺财（玩家）在每段剧情里的状态 */
@@ -2840,6 +2841,7 @@ const PLOT_EVENTS={
       '我：留着呢。我给您找出来。'
     ]},
   chenmoPickup:{id:'chenmoPickup',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff',
+    artAt:[[10,'locked']],
     lines:[
       '陈默拉了张凳子坐下，说就试一局。两分钟后，屏幕灰了。',
       '我：还卡？',
@@ -2850,8 +2852,7 @@ const PLOT_EVENTS={
       '陈默：你那开业传单还有吗？给我一张。',
       '我：保修贴、传单……你还集上了？',
       '陈默：给楼下打印店的周姨。她那台电脑今天又蓝屏了。',
-      '我：明早九点开门，你让她过来吧。',
-      '我关了灯，锁好新卷帘门，又往上提了一下。纹丝不动。'
+      '我：明早九点开门，你让她过来吧。'
     ]},
   day3end:{id:'day3end',who:'韩经理',role:'上门推销 · 配件批发',av:'韩',col:'#8a7dff',
     lines:[
@@ -2892,7 +2893,7 @@ function storyCurtain(on){
       let idle=0;
       _curtainWatch=setInterval(function(){
         try{
-          const active=document.querySelector('#plotEvent,#chatPop,#storyPop,#mask.on,#diffPick');
+          const active=document.querySelector('#plotEvent,#chatPop,#storyPop,#mask.on,#diffPick,#pcDesk');
           idle=active?0:idle+2000;
           /* 8 秒都没有任何剧情层：链断了，收幕布回游戏，别把玩家困在空白页 */
           if(idle>=8000){el.classList.remove('on');document.body.classList.remove('story-curtain');clearInterval(_curtainWatch);_curtainWatch=0;}
@@ -2999,10 +3000,11 @@ function playPlotEvent(evId,onDone,ending=[]){
     },260);
   };
   const parse=raw=>{
-    if(/^旁白：/.test(raw))return{who:null,txt:raw.slice(3)};
-    if(/^我：/.test(raw))return{who:'我',txt:raw.slice(2)};
-    if(/^[^：]{1,5}：/.test(raw))return{who:raw.split('：')[0],txt:raw.replace(/^[^：]+：/,'')};
-    return{who:null,txt:raw};
+    const prefix=raw.match(/^([^：]{1,5})：/);
+    const voice=prefix?.[1]||null;
+    // 纸条是爸爸的画外音，保留留声机插画，不挂角色名和头像。
+    const who=voice==='旁白'||voice==='父亲的便笺'?null:voice;
+    return{who,voice,txt:prefix?raw.slice(prefix[0].length):raw};
   };
   const spriteEl=ov.querySelector('#galSprite');
   try{if(!reducedMotion()&&window.Live2Dish&&spriteEl){Live2Dish.attach(spriteEl);spriteEl.classList.add('l2d-on');}}catch(e){}
@@ -3118,6 +3120,8 @@ function playPlotEvent(evId,onDone,ending=[]){
     scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list);
     scene.classList.toggle('is-tea',art===PLOT_ARTS.tea);
     scene.classList.toggle('is-gramo',gramophone);
+    scene.classList.toggle('is-locked',art===PLOT_ARTS.locked);
+    if(ev.voiceScene==='videoIntro')WCVideoPost.showFan(scene,art===PLOT_ARTS.fan);
     if(ev.musicAt){
       ov.dataset.music=valueAt(ev.musicAt,number);
       WCAudio.checkScene();
@@ -3126,7 +3130,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     for(let n=number-1;n>=0&&!actor&&artFor(n)===art;n--)actor=parse(lines[n]).who;
     const shot=ev.shots?.[number];
     setSpeaker(shot?.actor??actor,line.who,shot?.pose);
-    reader.speak('plot:'+(ev.voiceScene||evId),line.who,line.txt);
+    reader.speak('plot:'+(ev.voiceScene||evId),line.voice,line.txt);
     prev.disabled=number===0;
     full=wrapDialogue(line.txt);
     textEl.textContent='';
@@ -3613,17 +3617,10 @@ function makeJobs(dateStr,day){
     }
     return held.jobs.concat(jobs.filter(j=>!held.jobs.some(o=>o.storyId===j.storyId)));
   }
-  let n=repOrderCount(rand);
-  /* 前期少、后期多：口碑 + 粉丝决定单量；玩家一天最多亲自装 5 台 */
-  const _rep=(state.rep&&state.rep.score)||3;
-  const _fans=(state.fans||0);
-  const _fanBonus=Math.min(3,Math.floor(_fans/1000));      /* 每 1000 粉 +1 单，最多 +3 */
-  const _jobCap=5+_fanBonus;
-  /* 单量涨得慢：第 1 周 1~2 单，第二周 2~3，第三周 3，之后看口碑和粉丝 */
-  let _base = day<=3 ? 1 : (day<=7 ? 2 : (day<=14 ? 2 : 3));
-  if(_rep>=6) _base+=1;
-  if(_rep>=9) _base+=1;
-  n=Math.max(1,Math.min(_jobCap, _base + (rand()<0.35?1:0)));
+  // 保留旧版口碑判定的抽签顺序，同一个存档不会因为更新而换掉原来的订单。
+  repOrderCount(rand);
+  const _base=day<=14?2:3;
+  let n=_base+(rand()<0.35?1:0)+WCVideoPost.orderBonus(state.fans);
   if(day===2)n=2;
   else if(day===3)n=3;
 
@@ -3633,9 +3630,6 @@ function makeJobs(dateStr,day){
   const _cap=_day<7?5000:(_day<14?8000:(_day<21?12000:(_day<28?20000:Infinity)));
   const _usedSw=new Set();
   const _playerCap=5;                 /* 一天最多亲自装 5 台 */
-  try{
-    state.overflowJobs=Math.max(0,(state.dayTotalExtra||0));
-  }catch(e){}
   /* 批量单：口碑起来了 + B站有人看，才会有公司/学校成批下单 */
   try{
     const _repNow=(state.rep&&state.rep.score)||3;
@@ -3661,7 +3655,7 @@ function makeJobs(dateStr,day){
   }catch(e){}
 
   const _realN=Math.min(n,_playerCap);
-  try{ state.overflowJobs=Math.max(0,n-_realN); }catch(e){}
+  state.overflowJobs=n-_realN;
   for(let i=0;i<_realN;i++){
     /* 「整机单」：客户不懂配置，只要能装出一台能开机的机器。
        没有跑分门槛、没有软件要求，检查项就是「槽位齐 + 兼容」。
@@ -4144,7 +4138,9 @@ function giftStarterStock(){
 
   // 一段剧情对应一个可恢复的步骤。物品、难度、扣款与下一步一起存档。
   let nextTimer=0;
-  const steps=['robbery','visit','case','choice','result','reopen','gpu','chat','offer','pickup','closing'];
+  const lockLine='我关了灯，锁好新卷帘门，又往上提了一下。纹丝不动。';
+  const steps=['robbery','visit','case','choice','result','reopen','gpu','chat','offer','pickup',
+    'videoIntro','videoDesk','videoPost','lockShop','closing'];
   // 旧版 policeDay 存的是失窃当晚，破案日仍按原存档算。
   function caseDay(f){return f.caseDay||((f.policeDay||1)+3);}
   function pendingStep(){
@@ -4172,12 +4168,13 @@ function giftStarterStock(){
   }
   function launch(step){
     clearTimeout(nextTimer);
-    if(step==='choice'||step==='offer'||step==='closing')StoryReader.stop();
+    if(['choice','offer','videoDesk','videoPost','closing'].includes(step))StoryReader.stop();
     const owner=state;
     const valid=()=>state===owner&&g().arcStep===step;
     const next=fn=>()=>{if(valid())fn();};
     _storyChain=true;
     storyCurtain(true);
+    document.getElementById('storyCurtain')?.classList.toggle('at-pc',step==='videoDesk'||step==='videoPost');
     if((typeof sceneBusy==='function'&&sceneBusy())||document.querySelector('#smask.on,#diffPick,#hoOverlay,#dayOverlay')){
       nextTimer=setTimeout(next(()=>launch(step)),80);
       return;
@@ -4212,9 +4209,35 @@ function giftStarterStock(){
       case 'gpu':
         A.ownGpuStory(next(()=>advance('chat')));
         break;
-      case 'pickup':
-        playPlotEvent('chenmoPickup',next(()=>advance('closing')));
+      case 'pickup':{
+        const first=needsVideoIntro();
+        playPlotEvent('chenmoPickup',next(()=>advance(first?'videoIntro':'closing')),first?[]:[lockLine]);
         break;
+      }
+      case 'videoIntro':
+        playVideoStory(true,next(()=>{
+          g().videoGuideSeen=1;
+          advance('videoDesk');
+        }));
+        break;
+      case 'videoDesk':
+        window.openPcDesk({
+          shoot:next(()=>advance('videoPost')),
+          later:next(()=>advance('lockShop'))
+        });
+        break;
+      case 'videoPost':
+        // 拍完后即使在 CG 或结果页退游戏，也只接收尾，不再结算一次。
+        if(g().lastVideoDay===state.day)advance('lockShop');
+        else showVideoCard(true,next(()=>advance('lockShop')));
+        break;
+      case 'lockShop':{
+        const posted=g().lastVideoDay===state.day;
+        const lines=posted?['第一条评论来得倒快。陈默：「灯是我举的。」',lockLine]:[lockLine];
+        playTempPlot(lines,next(()=>advance('closing')),{voiceScene:'lockShop',art:PLOT_ARTS.locked,
+          shots:posted?{0:{actor:'',art:WCAssets.url('assets/vlog/reveal.webp')}}:{}});
+        break;
+      }
       case 'closing':
         closeBusinessDay();
         _storyChain=false;
@@ -4335,7 +4358,10 @@ function giftStarterStock(){
     playTempPlot([
       '报案两天了，卷帘门还歪着。隔壁猫咖的老板弯腰钻了进来。',
       '不是阿妈：快，接一下。手都冻麻了。',
-      '我把两杯奶茶往桌上一放。进货单上多了两个水印。',
+      '我把奶茶往桌上一放，进货单上多了两个水印。她清了清嗓子，又开始学吴京了。',
+      '不是阿妈：坦克是没有后视镜的。',
+      '不是阿妈：枪炮是不长眼的。',
+      '不是阿妈：黑哥们儿的语言是不通的。',
       '不是阿妈：昨儿我路过，你就在看这张单子。',
       '我：我在算，下个月还进得起多少货。',
       '不是阿妈：那……店还开吗？'
@@ -4349,42 +4375,83 @@ function giftStarterStock(){
   }
 
   /* ---- B站：用那台旧电脑拍装机视频，涨粉 → 单量变多 ---- */
-  A.videoUI=function(){
-    const f=g();
-    const fans=state.fans||0;
-    const cd=f.lastVideoDay||0;
-    const canPost=(state.day-(cd||0))>=2;
-    modal('拍条视频发 B 站',
-      '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
-      +'<b>当前粉丝：'+fans+'</b><br>'
-      +'粉丝每涨 1000，每天会多来一单。<br>'
-      +'（一天最多亲自装 5 台，再多就得请师傅了。）<br><br>'
-      +'<span style="color:#794764;font-size:12.5px">'
-      +(canPost?'素材还在桌上，可以剪一条。':'素材不够，隔两天再拍。')+'</span></div>',null);
-    setTimeout(function(){
-      const y=document.getElementById('mYes'), n=document.getElementById('mNo');
-      if(y){
-        y.textContent=canPost?'拍一条':'素材不够';
-        y.disabled=!canPost;
-        y.onclick=function(){
-          if(!canPost) return;
-          try{closeMask(document.getElementById('mask'));}catch(e){}
-          const gain=Math.round(80+Math.random()*220);
-          state.fans=(state.fans||0)+gain;
-          f.lastVideoDay=state.day;
-          try{save();}catch(e){}
-          try{ renderAll(); }catch(e){}
-          modal('视频发出去了',
-            '<div style="font-size:14.5px;line-height:1.9;color:#794764">'
-            +'这条涨了 '+gain+' 粉。<br>总粉丝：<b>'+(state.fans||0)+'</b><br><br>'
-            +'<span style="color:#794764;font-size:12.5px">'
-            +'粉丝多了，介绍来的人也多了。</span></div>',null);
-          setTimeout(function(){ const y2=document.getElementById('mYes'); if(y2)y2.textContent='好'; },30);
-        };
+  function needsVideoIntro(){
+    return !g().videoGuideSeen&&!g().lastVideoDay&&!(state.fans>0);
+  }
+  function playVideoStory(withChenmo,done){
+    if(withChenmo){
+      playTempPlot([
+        '我正要收起桌角的手机，陈默又把机箱放下了。',
+        '陈默：等等，刚才那段再放一遍。',
+        '我：你走进塔里那段？',
+        '陈默：……往前倒。刚开机那儿。',
+        '风扇一转，灯亮了。就这两秒，陈默看了三遍。',
+        '陈默：拿我这台拍条视频，发 B 站呗。比发传单管用。',
+        '我：成。那你先别走，帮我举个灯。'
+      ],done,{voiceScene:'videoIntro',shots:{
+        1:{actor:'陈默'},2:{pose:'awkward'},4:{actor:'',art:PLOT_ARTS.fan},
+        6:{pose:'work'}
+      }});
+      return;
+    }
+    // 老存档或提前点进来的玩家也能认识拍摄入口，不让陈默重新来取机。
+    playTempPlot([
+      '我翻到一段试机录像。刚按下开关，手机就栽进了螺丝盒。',
+      '画面一片黑。倒是那声「哐」，录得挺清楚。',
+      '这回我把支架拧紧了。拍条能看清的，发到 B 站试试。'
+    ],done,{voiceScene:'videoRetry',shots:{1:{actor:'我',pose:'awkward'},
+      2:{actor:'',art:WCAssets.url('assets/vlog/setup.webp')}}});
+  }
+  function openVideoStory(replay){
+    const owner=state;
+    const mask=document.getElementById('mask');
+    if(mask.classList.contains('on'))finishMaskClose(mask);
+    const collected=state.story.done.c3d1||(g().reopen&&gday()>1);
+    playVideoStory(replay&&collected,()=>{
+      if(state!==owner)return;
+      if(replay){
+        showVideoCard(false);
+        WCVideoPost.play();
+      }else{
+        g().videoGuideSeen=1;
+        save();
+        showVideoCard(true);
       }
-      if(n) n.style.display='none';
-    },30);
+    });
+  }
+  A.videoUI=function(){
+    if(_storyChain||Scene.busy()||document.getElementById('postFilm'))return;
+    if(needsVideoIntro()&&state.day>=2)openVideoStory(false);
+    else showVideoCard(false);
   };
+  function showVideoCard(first,onDone=null){
+    const owner=state,f=g(),day=state.day;
+    const days=Math.max(0,2-(day-(f.lastVideoDay||0)));
+    modal(first?'第一条装机视频':'拍条视频发 B 站',WCVideoPost.card(state.fans,{days,first,replay:f.lastVideoDay||state.fans>0}),()=>{
+      // 先把发布写进存档。过场只显示结果，切后台、跳过和返回都不再结算。
+      if(days||state!==owner||state.day!==day||day-(f.lastVideoDay||0)<2)return;
+      const gain=Math.round(80+Math.random()*220);
+      state.fans=(Number(state.fans)||0)+gain;
+      f.lastVideoDay=day;
+      save();
+      renderAll();
+      modal('视频发出去了',WCVideoPost.card(state.fans,{gain}),onDone);
+      document.getElementById('mNo').style.display='none';
+      document.getElementById('mYes').textContent=onDone?'收工':'好';
+      WCVideoPost.play();
+    });
+    const replay=document.getElementById('postReplay');
+    if(replay)replay.onclick=()=>openVideoStory(true);
+    const later=document.getElementById('mNo');
+    later.textContent=onDone?'先收工':days?'关闭':'先不拍';
+    if(onDone)later.onclick=()=>{
+      closeMask(document.getElementById('mask'));
+      onDone();
+    };
+    const shoot=document.getElementById('mYes');
+    shoot.textContent=days?'素材不够':'拍一条';
+    shoot.disabled=!!days;
+  }
 
   // 让接单卡接住微信的幕布。接单或查看工单后，才允许操作店铺。
   function offerChenmoUpgrade(onDone){
@@ -4444,9 +4511,9 @@ function giftStarterStock(){
     if(!window.__GRAMO.G().intro)lines.push(
       '修门那几天，爸寄了两个箱子来。大的装着他的旧电脑，小的倒裹了三层泡沫。',
       '是台留声机。我把铜喇叭安上，才发现唱针底下压了张纸条。',
-      '「店里就你一个人，嫌静了就放点歌。」',
+      '父亲的便笺：「店里就你一个人，嫌静了就放点歌。」',
       '我把箱子翻了个底朝天，才看到纸条背面还有一行。',
-      '「碟自己买。爸」'
+      '父亲的便笺：「碟自己买——爸」'
     );
     playTempPlot(lines,()=>{
       if(state!==owner)return;
@@ -8666,8 +8733,7 @@ function openLife(){
     ()=>{});
   window.__GRAMO?.addShelf(document.getElementById('mBody'));
   const lv=document.getElementById('lifeVideo');
-  if(lv) lv.onclick=function(){ try{closeMask(document.getElementById('mask'));}catch(e){}
-    setTimeout(function(){ try{window.__ARC.videoUI();}catch(e){} },200); };
+  if(lv)lv.onclick=()=>window.__ARC.videoUI();
   const no=document.getElementById('mNo');if(no)no.style.display='';
   const yes=document.getElementById('mYes');if(yes)yes.textContent='关闭';
   document.querySelectorAll('[data-buy-life]').forEach(b=>b.onclick=()=>{
@@ -9351,7 +9417,7 @@ function playDaySummary(st,onDone){
   const action=firstNight?'锁门回家':pickup?'次日开门':'开始'+nextLabel;
   if(pickup){
     ov.classList.add('after-pickup');
-    ov.style.setProperty('--close-shop','url("'+PLOT_CG_PORTRAIT+'")');
+    ov.style.setProperty('--close-shop','url("'+PLOT_ARTS.locked+'")');
   }
   const rows=[];
   rows.push(`<div class="day-row" style="animation-delay:.10s"><span>交付</span><b>${st.delivered} 单</b></div>`);
@@ -10054,9 +10120,9 @@ function showTitle(){
 
 /* ==================== 留声机系统（GRAMO） ====================
    爸爸留下的留声机 + 两套唱片：
-     · 传奇碟片「0_0000%」—— 第 3 天神秘人上门兜售，¥1500
+     · 传奇碟片「0_0000%」—— 重开第 3 天起神秘人上门兜售，¥1500
      · 7co 典藏集（28 首）—— 重开第 6 天起，替某菇修好资料机后可在生活里购买
-   没有碟的时候右下角不出现留声机；有碟之后才能听，播放器只放已拥有的曲目。
+   收到礼物就能选店内配乐，唱片列表只显示已买到的曲目。
    ============================================================ */
 (function(){
   var SEVEN=[];
@@ -10070,7 +10136,7 @@ function showTitle(){
     seven:{id:'seven',name:'7co 典藏集（28 首）',price:2200,tracks:SEVEN,
       desc:'某菇珍藏的现场录音，封套里夹着一张合影。'}
   };
-  function receiveGift(g=G()){
+  function markGift(g){
     g.intro=1;
     g.introV=4;
     state.life=state.life||{car:null,house:null};
@@ -10085,13 +10151,26 @@ function showTitle(){
     // 已经重开张或拿到唱片的旧存档，补回礼物，不重播剧情、不覆盖已有电脑。
     const f=state.story?.flags;
     if((!g.intro||!state.life?.pc)&&(g.intro||g.own.legend||g.own.seven||g.phone||g.day3||g.shop7||
-        (f?.reopen&&f.arcStep!=='reopen')))receiveGift(g);
+        (f?.reopen&&f.arcStep!=='reopen')))markGift(g);
     return g;
   }
   function owned(){ var g=G(),a=[]; for(var k in g.own) if(g.own[k]&&DISCS[k]) a.push(k); return a; }
   function allow(){ var a=[],o=owned(); for(var i=0;i<o.length;i++) a=a.concat(DISCS[o[i]].tracks); return a; }
   function sync(){
-    try{ if(window.MusicPlayer&&MusicPlayer.setAllow) MusicPlayer.setAllow(allow()); }catch(e){}
+    const g=G();
+    WCAudio.setShopTrack(g.intro?g.bgm:null);
+    window.MusicPlayer?.setAllow(allow(),!!g.intro);
+  }
+  function receiveGift(){
+    markGift(G());
+    sync();
+  }
+  function chooseMusic(key){
+    const g=G();
+    if(!window.__inGame||!g.intro)return;
+    WCAudio.setShopTrack(key);
+    g.bgm=WCAudio.shopTrack;
+    save();
   }
   function buy(id){
     var d=DISCS[id]; if(!d) return;
@@ -10214,11 +10293,6 @@ function showTitle(){
     }
   }
 
-  /* 在播放器启动前就把白名单设好：它 defer 执行，比这里晚 */
-  try{
-    window.MUSIC_PLAYER_OPTIONS = Object.assign({}, window.MUSIC_PLAYER_OPTIONS, {allow: allow()});
-  }catch(e){}
-
   function addShelf(body){
     if(!body)return;
     const g=G();
@@ -10228,20 +10302,21 @@ function showTitle(){
     let html='<b>留声机 · 唱片</b>';
     if(g.own.legend)html+=discCard(DISCS.legend,true);
     else if(g.phone||g.day3)html+='<button class="mini" data-gramo="legend">拨打纸袋上的号码 · ¥1,500</button>';
-    else html+='<p>留声机摆在柜台上了。过几天，会有卖碟的客人上门。</p>';
+    else html+='<p>重开第 3 天起，会有卖唱片的客人上门。</p>';
     if(g.own.seven)html+=discCard(DISCS.seven,true);
     else if(g.shop7)html+='<button class="mini" data-gramo="seven">7co 典藏集 · ¥2,200</button>';
     else html+='<p>修好某菇的旧电脑，可以买到 7co 典藏集。</p>';
     shelf.innerHTML=html;
     body.appendChild(shelf);
     shelf.querySelectorAll('[data-gramo]').forEach(button=>{
-      button.onclick=()=>askForRecord(button.dataset.gramo);
+      button.onclick=()=>{
+        window.MusicPlayer?.close();
+        askForRecord(button.dataset.gramo);
+      };
     });
   }
 
-  setTimeout(function(){ try{ G(); sync(); }catch(e){} },1200);
-
-  window.__GRAMO={G,allow,owned,buy,sync,DISCS,onDay,finishVisit,onDelivered,addShelf,receiveGift};
+  window.__GRAMO={G,allow,owned,buy,sync,DISCS,onDay,finishVisit,onDelivered,addShelf,receiveGift,chooseMusic};
 
 })();
 
@@ -10255,6 +10330,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01443':['收到爸爸的留声机后，点底栏「留声机」就能换六首店内配乐。原有唱片和存档保留。','给陈默换完显卡，可以跟他一起拍第一条视频。以后点「电脑」里的「B站」就能再拍。','修好了粉丝满千却没多来订单的问题。','剧情和微信旁白只显示文字。爸爸亲自念了纸条，落款不念。','不是阿妈送奶茶时又开始学吴京了。三句台词都配上了她的声音。','移除顶部动效开关。短片随时可以点右上角跳过。'],
     '01442':['新手引导中，确认购买后会直接高亮刚买到的配件。','安装特写会显示配件型号，轻触即可继续。关闭动效可直接进入下一步。'],
     '01441':['开业到陈默换卡交机的剧情、微信、工单和新手引导加入配音。','自动阅读会等这一句说完。点「上一句」可以重听，在声音设置里可以调整语音音量。'],
     '01440':['开业那天，墨桀问起饭钱时，旺财多回了一句。'],
@@ -10640,12 +10716,22 @@ function canAutoUpdate(){
   var asking=false;
   function closeTopLayer(){
     try{
+      const skip=document.getElementById('postSkip');
+      if(skip){skip.click();return true;}
+      const desktop=document.getElementById('pcDesk');
+      if(desktop&&!desktop.classList.contains('leaving')){
+        desktop.querySelector('#pdClose').click();
+        return true;
+      }
       if(_benchDemoOn){document.getElementById('buildFlash').click();return true;}
       var m=document.getElementById('mask');
       if(m&&m.classList.contains('on')){
         /* 欢迎页的确认会唤醒开局流程。直接隐藏会让首单永远等在这里。
            交付后的返回等价于回到工单列表。任何购买、读档确认仍由返回键取消。 */
-        if(!m.__closing && (m.classList.contains('welcome-open')||m.classList.contains('receipt-open'))){
+        if(!m.__closing && state.story?.flags?.arcStep==='videoPost'&&m.querySelector('.post-card')){
+          const no=document.getElementById('mNo');
+          (no.style.display==='none'?document.getElementById('mYes'):no).click();
+        }else if(!m.__closing && (m.classList.contains('welcome-open')||m.classList.contains('receipt-open'))){
           document.getElementById('mYes').click();
         }else closeMask(m);
         return true;
@@ -10734,7 +10820,7 @@ function segSvg(code){
     {k:'save',   ic:'💽', n:'存档',   act:function(){ closePcDesk(); try{document.getElementById('btnSave').click();}catch(e){} }},
     {k:'dev',    ic:'🏭', n:'店铺发展', act:function(){ devWin(); }},
     {k:'post',   ic:'📝', n:'故障码纸条', act:function(){ closePcDesk(); postSheet(); }},
-    {k:'bili',   ic:'🎬', n:'B站',    act:function(){ closePcDesk(); try{window.__ARC.videoUI();}catch(e){} }},
+    {k:'bili',   ic:'<svg aria-hidden="true" width="29" height="29" viewBox="0 0 28 28" fill="none" stroke="#c63275" stroke-width="2.2" stroke-linecap="round"><path d="M8 3l4 4m8-4-4 4"/><rect x="2" y="7" width="24" height="17" rx="5"/><path d="M9.5 14v3m9-3v3"/></svg>', n:'B站',    act:function(){ closePcDesk(); try{window.__ARC.videoUI();}catch(e){} }},
     {k:'set',    ic:'⚙',  n:'设置',  act:function(){ closePcDesk(); try{openSettings();}catch(e){} }}
   ];
   let el=null;
@@ -10857,16 +10943,23 @@ function segSvg(code){
   }
 
   function closePcDesk(){
-    if(!el) return;
-    el.classList.remove('on');
-    setTimeout(function(){ try{el.remove();}catch(e){} el=null; },260);
+    const desk=el;
+    if(!desk||desk.classList.contains('leaving'))return;
+    desk.classList.remove('on');
+    desk.classList.add('leaving');
+    desk.inert=true;
+    setTimeout(()=>{
+      desk.remove();
+      if(el===desk)el=null;
+    },reducedMotion()?0:230);
   }
   window.closePcDesk=closePcDesk;
 
-  window.openPcDesk=function(){
-    if(el){ closePcDesk(); return; }
-    el=document.createElement('div');
-    el.id='pcDesk';
+  window.openPcDesk=function(guide=null){
+    if(el?.classList.contains('leaving')){el.remove();el=null;}
+    if(el){closePcDesk();return;}
+    const desk=el=document.createElement('div');
+    desk.id='pcDesk';
     el.innerHTML='<div class="pd-monitor"><div class="pd-screen"><div class="pd-icons">'
       + ICONS.map(function(x){
           return '<div class="pd-ic" data-k="'+x.k+'"><div class="pd-badge">'+x.ic+'</div><span>'+x.n+'</span></div>';
@@ -10878,19 +10971,39 @@ function segSvg(code){
       + '<button class="pd-close" id="pdClose">关闭</button></div>'
       + '</div></div><div class="pd-stand"></div>';
     document.body.appendChild(el);
-    requestAnimationFrame(function(){ el.classList.add('on'); });
+    requestAnimationFrame(()=>{if(!desk.inert)desk.classList.add('on');});
     try{
       el.querySelector('#pdDay').textContent=dayLabel().full;
       el.querySelector('#pdCash').textContent='现金 ¥'+Math.round(state.cash||0);
     }catch(e){}
-    el.querySelectorAll('.pd-ic').forEach(function(ic){
-      ic.onclick=function(){
-        const x=ICONS.find(function(y){return y.k===ic.dataset.k;});
-        if(x) x.act();
+    const close=desk.querySelector('#pdClose');
+    if(guide){
+      desk.classList.add('film-guide');
+      close.textContent='先收工';
+      const app=desk.querySelector('[data-k=bili]');
+      app.insertAdjacentHTML('beforeend','<div class="pd-hint"><b>第一条装机视频</b>点「B站」开始拍。<br>下次从「电脑」进来。</div>');
+    }
+    function choose(callback){
+      if(el!==desk||desk.classList.contains('leaving'))return;
+      closePcDesk();
+      callback();
+    }
+    desk.querySelectorAll('.pd-ic').forEach(ic=>{
+      if(guide&&ic.dataset.k!=='bili'){
+        ic.setAttribute('aria-disabled','true');
+        return;
+      }
+      ic.setAttribute('role','button');
+      ic.tabIndex=0;
+      ic.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ic.click();}};
+      ic.onclick=()=>{
+        if(el!==desk||desk.classList.contains('leaving'))return;
+        if(guide)choose(guide.shoot);
+        else ICONS.find(x=>x.k===ic.dataset.k)?.act();
       };
     });
-    el.querySelector('#pdClose').onclick=closePcDesk;
-    el.onclick=function(e){ if(e.target===el) closePcDesk(); };
+    close.onclick=guide?()=>choose(guide.later):closePcDesk;
+    desk.onclick=e=>{if(!guide&&e.target===desk)closePcDesk();};
   };
 
   const btn=document.getElementById('btnPC');

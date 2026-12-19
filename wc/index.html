@@ -371,6 +371,7 @@ align-items:center;justify-content:center;z-index:50;padding:16px}
 body.modal-open{overflow:hidden;touch-action:none;overscroll-behavior:contain}
 body.modal-open #actionBar,
 body.modal-open #mobileBar,
+body.modal-open #mNav,
 body.modal-open header,
 body.modal-open .tbmini,
 body.modal-open #leftBody,
@@ -2817,7 +2818,8 @@ body.no-motion #startLoad .sl-bar i{animation:none;width:100%}
 </style>
 <style id="galSceneMode">
 /* 剧情期间：游戏界面不参与布局（不是盖住，是不存在） */
-body:is(.scene-mode,.story-curtain,.story-mode,.modal-open,.title-open,.tut-run) :is(#wcMp,#wcMpFab,#tbMini){display:none!important}
+body:is(.scene-mode,.story-curtain,.story-mode,.title-open,.tut-run) :is(#wcMp,#wcMpFab,#tbMini),
+body.modal-open :is(#wcMp,#tbMini){display:none!important}
 body:has(#dayOpen,#dayOverlay,#hoOverlay,#diffPick,#setSheet) :is(#wcMp,#wcMpFab,#tbMini){display:none!important}
 body.scene-mode #toast,body.story-curtain #toast,
 body.scene-mode main,body.scene-mode header,body.scene-mode #mNav,
@@ -3278,6 +3280,7 @@ body.story-mode #mNav{visibility:hidden!important}
 #storyCurtain{position:fixed;inset:0;z-index:150;display:none;
   background:radial-gradient(120% 90% at 50% 0%,var(--rose-blush),#f7e7ee 70%)}
 #storyCurtain.on{display:block}
+#storyCurtain.at-pc{background:linear-gradient(#31132d22,#41172e69),var(--pc-wall) center/cover no-repeat}
 #titleScr #runModeBadge{
   position:absolute;z-index:2;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
   padding:5px 11px;background:var(--rose-berry)!important;color:white!important;
@@ -3298,13 +3301,13 @@ body:not(.title-open) #runModeBadge,body.scene-mode #runModeBadge,body.story-cur
 /* ===== 电脑桌面 ===== */
 /* ===== 电脑：一台显示器的画面 ===== */
 #pcDesk{position:fixed;inset:0;z-index:9300;opacity:0;transition:opacity .22s ease;
-  background:radial-gradient(120% 90% at 50% 0%,#3a2b33,#1b1418 70%);display:flex;
+  background:radial-gradient(120% 90% at 50% 0%,#69345a,#2d142c 70%);display:flex;
   align-items:center;justify-content:center;padding:10px}
 #pcDesk.on{opacity:1}
 /* 显示器外壳 */
 #pcDesk .pd-monitor{position:relative;width:100%;height:100%;max-width:520px;max-height:96vh;
   border-radius:26px;padding:16px 16px 30px;
-  background:linear-gradient(170deg,var(--rose-blush),#e9cfd0 60%,#dcbfc4);
+  background:linear-gradient(170deg,var(--rose-blush),#f5d0e4 60%,#dfacc9);
   box-shadow:0 30px 70px -30px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.7);
   display:flex;flex-direction:column}
 /* 屏幕 */
@@ -3318,7 +3321,7 @@ body:not(.title-open) #runModeBadge,body.scene-mode #runModeBadge,body.story-cur
 /* 底座 */
 #pcDesk .pd-stand{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
   width:130px;height:26px;border-radius:0 0 14px 14px;
-  background:linear-gradient(180deg,#e3c9cb,#cfaeb4)}
+  background:linear-gradient(180deg,#ebbad5,#d495b7)}
 #pcDesk .pd-icons{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:3}
 /* 手机/窄屏：10 个图标单列会超出屏幕，最后一个被任务栏切掉；排两列（5×2）就都在 */
 @media (max-width:1159px){
@@ -3622,6 +3625,8 @@ body.tut-run .item .spec{word-break:normal}
 #dayCard .day-net b{font-family:system-ui,sans-serif;font-size:22px}
 #dayCard .day-cash{font:500 12px/1.6 system-ui}
 #dayOverlay.after-pickup{background:linear-gradient(#53102d69,#4007299c),var(--close-shop) center 45%/cover!important}
+#dayCard .day-next{flex-wrap:wrap;gap:3px 10px}
+#dayCard .day-next em{white-space:nowrap}
 #dayCard .day-acts{align-items:center}
 #dayCard .day-acts button{min-height:42px}
 #dayCard #dayGo{flex:1;background:linear-gradient(#ce417d,#b12665)!important;color:#fff!important}
@@ -3780,6 +3785,9 @@ body.tut-run #jobInfo .jobinfo-h,body.tut-run #jobInfo .verify-name{display:none
 }
 #plotEvent .is-insert .scene-light{display:none}
 #plotEvent .is-tea .scene-art{object-position:center 54%}
+#plotEvent .is-locked{background:#291d38}
+#plotEvent .is-locked .scene-art{
+  height:calc(100% - var(--paper) - var(--inset) + min(18vh,135px));object-position:50% 100%}
 /* 横幅插图的铜喇叭、唱盘与唱针都要留在花框上方。 */
 #plotEvent .is-gramo .scene-art{
   object-position:48% 47%;height:calc(100% - var(--paper) - var(--inset) + 16px);
@@ -4010,7 +4018,7 @@ html:not(.lowfx) :is(#storyPop.with-guest,.guide-arrival)::before{filter:blur(1.
 
 </style>
 <style id="recordPlayer">
-/* 有唱片后才加第四格，给工作台的交付栏留出原来的空间。 */
+/* 收到留声机后显示第四格，不挤占工作台交付栏的高度。 */
 #mNav.has-record{grid-template-columns:repeat(4,minmax(0,1fr))}
 #mNav:not(.has-record) #wcMpFab{display:none!important}
 #mNav #wcMpFab svg{stroke:none}
@@ -4052,6 +4060,23 @@ html:not(.lowfx) :is(#storyPop.with-guest,.guide-arrival)::before{filter:blur(1.
 #wcMp button svg{width:18px;height:18px}
 #wcMp #wcMpClose{border-radius:50%;padding:0}
 #wcMp #wcMpClose svg{width:24px;height:24px}
+#wcMp .mp-tabs{display:flex;gap:4px;margin:16px 0 10px;padding:4px;border-radius:17px;background:#f7dce9}
+#wcMp .mp-tabs button{flex:1;min-height:36px;padding:0;background:none!important;border:0!important;box-shadow:none!important}
+#wcMp .mp-tabs [aria-pressed=true]{font-weight:700;background:#fffcff!important;box-shadow:0 2px 5px #a7337317!important}
+#wcMpChoices{counter-reset:song}
+#wcMpChoices button{position:relative;counter-increment:song;justify-content:flex-start;gap:12px;width:100%;
+  min-height:44px;margin:2px 0;padding:6px 12px;font-size:15px;text-align:left;color:var(--rose-ink)!important;
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#wcMpChoices button::before{content:counter(song,decimal-leading-zero);width:18px;text-align:center;font:600 12px system-ui;color:var(--rose-muted)}
+#wcMpChoices [aria-pressed=true]{font-weight:bold;color:#a21b55!important;background:#ffd7e6!important;border-color:#ffc6dc!important}
+#wcMpChoices [aria-pressed=true]::after{content:"";margin-left:auto;width:16px;height:15px;
+  background:linear-gradient(currentColor,currentColor) left center/3px 45% no-repeat,
+  linear-gradient(currentColor,currentColor) center/3px 100% no-repeat,
+  linear-gradient(currentColor,currentColor) right center/3px 70% no-repeat}
+#wcMpSongs p{font-size:12px;text-align:center;margin:11px 0 0;color:var(--rose-muted)}
+#wcMpShelf .disc-shelf{border:0;margin:0;padding:4px 7px}
+#wcMpShelf .disc-shelf b{display:none}
+#wcMpShelf .disc-shelf p{font-size:14px}
 #wcMp #wcMpSeek{margin:12px 0 0;width:100%;height:30px;display:block;padding:0;touch-action:pan-y}
 #wcMp #wcMpSeek::-webkit-slider-runnable-track{height:5px;background:linear-gradient(90deg,#f5639e var(--progress),#ffdaea var(--progress));border-radius:10px}
 #wcMp #wcMpSeek::-webkit-slider-thumb{background:#da377c;box-shadow:0 0 0 3px #fdc7dc;border:2px solid white;width:15px;height:15px;margin-top:-5px}
@@ -4070,6 +4095,96 @@ html:not(.lowfx) :is(#storyPop.with-guest,.guide-arrival)::before{filter:blur(1.
 #wcMpList button span{font-size:12px;color:var(--rose-muted)}
 #wcMpList [aria-current=true]{background:#ffd7e9!important;color:#a9225c!important;font-weight:bold}
 #wcMpToast:not(:empty){margin-top:12px;font-size:13px;color:var(--rose-berry);text-align:center}
+</style>
+<style id="videoPostStyle">
+/* 拍摄、投稿和结果共用一个弹窗，确认后不露出底下的店铺。 */
+#mask .post-card img{display:block;width:100%;height:clamp(90px,17vh,144px);object-fit:cover;
+  object-position:50% 36%;border-radius:15px;margin:0 0 12px}
+#mask .post-card img.published{object-position:50% 31%}
+.post-card{line-height:1.55;color:var(--rose-ink);font-size:14px}
+.post-stats{display:flex;align-items:center;flex-wrap:wrap}
+#mask #postReplay{margin-left:auto;padding:8px 11px;min-height:38px;font-size:13px;
+  border-radius:15px;color:var(--rose-berry);background:#ffe2ee;border:1px solid #fac2da;box-shadow:none}
+.post-card b,.post-card strong{font-size:18px;color:var(--rose-berry);margin-left:5px}
+.post-card strong{padding:2px 10px;background:#ffdaea;border-radius:12px;font-size:15px}
+.post-card p{font-size:13px;margin:.45em 0 0;color:var(--rose-muted)}
+.post-card p.post-hint{color:var(--rose-berry);margin-top:12px}
+.post-card .post-meter{width:100%;height:6px;border-radius:4px;margin:8px 0;background:#f9ddea}
+.post-meter i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffa7c9,#f35689)}
+#mask .first-film b{font-size:15px;margin-left:0}
+#mask .first-film img{height:clamp(124px,24vh,205px);object-position:50% 40%}
+body.story-curtain #mask .post-card{line-height:1.65}
+#pcDesk.leaving{pointer-events:none}
+#pcDesk.film-guide .pd-screen::before{
+  content:"";position:absolute;inset:0;background:linear-gradient(#39132c52,#35112c80);pointer-events:none}
+#pcDesk.film-guide .pd-ic[aria-disabled]{opacity:.5;pointer-events:none}
+#pcDesk.film-guide .pd-ic[data-k=bili]{position:relative;z-index:1}
+#pcDesk.film-guide [data-k=bili] .pd-badge{
+  background:#fff2f9;border-color:#eb5692;box-shadow:0 0 0 3px #fff,0 0 0 7px #ffa0cb9c,0 4px 18px #aa255e}
+#pcDesk.film-guide [data-k=bili] span{margin-top:4px;font-weight:bold;font-size:12px}
+#pcDesk .pd-hint{
+  position:absolute;top:24px;left:calc(100% + 8px);transform:translateY(-50%);width:clamp(140px,calc(100vw - 164px),210px);
+  border-radius:17px;background:#fff7fb;border:2px solid #ffcce1;box-shadow:0 6px 25px #4a133f61;
+  text-align:left;color:var(--rose-ink);padding:12px 14px;font-size:13px;line-height:1.6}
+#pcDesk .pd-hint::before{
+  content:"";position:absolute;top:calc(50% - 7px);left:-8px;width:13px;height:13px;transform:rotate(-45deg);
+  background:#fff7fb;border:solid #ffcce1;border-width:2px 0 0 2px}
+#pcDesk .pd-hint b{display:block;color:var(--rose-berry);font-size:15px;margin-bottom:4px}
+#pcDesk.film-guide .pd-close{min-height:32px;padding:2px 12px;color:var(--rose-berry)}
+@media(max-height:610px){
+  #pcDesk .pd-icons{gap:3px 8px}
+  #pcDesk .pd-ic .pd-badge{height:40px;width:40px}
+  #pcDesk .pd-hint{font-size:12px;padding:10px}
+}
+@media(max-width:350px){#pcDesk.film-guide #pdCash{display:none}}
+#mask #postFilm~.modal{pointer-events:none}
+#postFilm{position:absolute;inset:0;z-index:1;overflow:hidden;isolation:isolate;background:#421d36;color:white;
+  --post-top:calc(15px + env(safe-area-inset-top,0px));--post-edge:clamp(14px,5vw,28px)}
+.post-shots,.post-flash,.post-shots::after{position:absolute;inset:0;pointer-events:none}
+.post-shots::after{content:"";background:linear-gradient(#2a10214a,transparent 18% 80%,#310d2366)}
+.post-shots{display:grid;grid-template:100%/100%;place-items:center}
+.post-shot{position:relative;grid-area:1/1;width:max(100vw,47.35vh);aspect-ratio:863/1823}
+.post-shot:not(.post-setup){opacity:0}
+#plotEvent .post-shot{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.no-motion) #plotEvent .post-fan{animation:maskIn .4s ease-out both}
+  body:not(.no-motion) #plotEvent .post-fan svg{animation:filmFan .38s linear infinite}
+}
+@keyframes filmFan{to{transform:rotate(1turn)}}
+.post-shots .post-reveal{width:max(100vw,52.64vh);aspect-ratio:910/1729;transform-origin:39% 65%}
+.post-shots .post-fasten,.post-shots .post-power{transform-origin:76% 40%}
+.post-shot>img{width:100%;height:auto;display:block}
+.post-flash{opacity:0;background:#fff0ee}
+.post-fan{position:absolute;left:50.5%;top:51.9%;width:76%;aspect-ratio:1;
+  border-radius:50%;transform:translate(-50%,-50%);
+  box-shadow:0 0 12px #fff8,0 0 30px #fda6e3a8;
+  -webkit-mask-image:radial-gradient(closest-side,transparent 34%,black 36% 96%,transparent)}
+.post-reveal .post-fan{left:37.9%;top:65.56%;width:27.1%}
+.post-fan svg{display:block;width:100%;height:100%;border-radius:50%}
+.post-fan::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(closest-side,#240425 25%,transparent 62%,#ffe6ff73 88%,#fff),
+    conic-gradient(#9994ff,#ff81ce,#ffabda,#9a78fa,#66c6fa,#9994ff);
+  mix-blend-mode:color-dodge;opacity:.70}
+.post-shots .glint{position:absolute;left:70.5%;top:37.6%;width:12%;aspect-ratio:1;
+  background:white;opacity:.97;margin:-6% 0 0 -6%;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 40%)}
+.post-fasten .glint{left:87.5%;top:35.2%;width:17%;margin:-8.5% 0 0 -8.5%}
+.post-reveal .glint{left:38%;top:35%}
+.post-focus{position:absolute;top:40%;left:24.5%;width:51vw;height:36.4vw;margin-top:-18.2vw;
+  opacity:0;filter:drop-shadow(0 1px 2px #41132955)}
+.post-focus i{position:absolute;width:21px;height:21px;border:solid white;border-width:2px 0 0 2px;border-radius:7px 0 0}
+.post-focus i:nth-child(2){right:0;transform:rotate(90deg)}
+.post-focus i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
+.post-focus i:nth-child(4){bottom:0;transform:rotate(270deg)}
+.post-rec,#mask #postSkip{position:absolute;top:var(--post-top);display:flex;align-items:center;gap:6px;
+  line-height:1;color:#fff!important;border:1px solid #ffffff78!important;border-radius:30px!important;
+  background:#35152c87!important;padding:0 13px!important;height:40px;font-size:14px;box-shadow:0 1px 12px #44233629!important}
+.post-rec{left:var(--post-edge);font:600 12px system-ui,sans-serif;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.post-rec span{opacity:.95;font-weight:500;letter-spacing:normal}
+.post-rec i{width:9px;height:9px;border-radius:50%;background:#ff5379;box-shadow:0 0 0 2px #fff4}
+#mask #postSkip{right:var(--post-edge);min-width:78px;justify-content:center}
+.post-timeline{display:flex;gap:5px;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  left:var(--post-edge);right:var(--post-edge);height:3px;background:#fff5;border-radius:4px}
+.post-timeline i{flex:1;transform-origin:left;background:white;border-radius:4px}
 </style>
 </head>
 <body>
@@ -4370,9 +4485,9 @@ document.getElementById('bootRetry').onclick=function(){
 </aside>
 <style id="a11yMotion">
 /* 立绘「非当前说话者」：降亮度/饱和，不做半透明 */
-#tutVid.is-idle{filter:brightness(.82) saturate(.88) drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+#tutGal:not(.on) #tutVid{filter:brightness(.82) saturate(.88) drop-shadow(0 18px 30px rgba(0,0,0,.5))}
 #tutVid{transition:filter .28s ease}
-/* 手动/系统「减少动效」：只留必要的状态变化，装饰动画全关 */
+/* 系统减少动态效果时，保留必要的状态变化。 */
 body.no-motion *,body.no-motion *::before,body.no-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;
   transition-duration:.08s!important;scroll-behavior:auto!important}
@@ -4381,10 +4496,9 @@ body.no-motion .tutGal .gal-sprite.show{animation:none!important}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
     transition-duration:.08s!important;scroll-behavior:auto!important}
   .tutGal .gal-sprite.show{animation:none!important}
+  #startLoad .sl-bar i{animation:none;width:100%}
+  body.tut-run *{transition:none!important}
 }
-/* 动效开关按钮：跟节流按钮同款，关闭时压暗 */
-#btnMotion{opacity:.92}
-#btnMotion.off{opacity:.6;border-color:rgba(195,75,130,.3)!important;color:var(--rose-muted)!important}
 
 /* ===== 版本号水印：全站一种写法、一种样子 =====
    v0.12.0 · 01182
@@ -4418,6 +4532,6 @@ body.no-motion .tutGal .gal-sprite.show{animation:none!important}
 body.title-open #verMark{display:none!important}
 </style>
 
-<script src="assets/boot.js?v=01442" data-build="01442"></script>
+<script src="assets/boot.js?v=01443" data-build="01443"></script>
 </body>
 </html>

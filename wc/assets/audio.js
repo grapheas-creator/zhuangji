@@ -103,9 +103,20 @@
       gain(deck.bus,0,0);
     }
   }
+  // 营业时可以换曲，场景仍是 shop，剧情接管和唱片暂停都按场景判断。
+  const shopTracks=Object.freeze({
+    shop:'店门口的风',cafe:'猫压着我手机了',title:'开门之前',
+    story:'柜台边的闲话',night:'凌晨两点十七分',report:'等一个电话'
+  });
+  let shopTrack='shop';
+  function setShopTrack(name){
+    shopTrack=typeof name==='string'&&Object.prototype.hasOwnProperty.call(shopTracks,name)?name:'shop';
+    if(ready&&theme==='shop')startScore();
+  }
   function startScore(){
     if(!usableMusic()){pauseScore();return;}
-    if(deck?.name!==theme){
+    const track=theme==='shop'?shopTrack:theme;
+    if(deck?.name!==track){
       dispose(retired);
       retired=deck;
       if(retired){
@@ -117,17 +128,17 @@
           out.timeout=setTimeout(()=>{if(retired===out){dispose(out);retired=null;}},192);
         }else{dispose(out);retired=null;}
       }
-      if(ctx&&window.WCScore&&window.WC_SCORE?.[theme]&&!streamOnly.has(theme)){
+      if(ctx&&window.WCScore&&window.WC_SCORE?.[track]&&!streamOnly.has(track)){
         const bus=route(musicGain,0);
-        deck={bus,trim:1,clock:true,el:WCScore(ctx,bus,theme,asset(theme))};
+        deck={bus,trim:1,clock:true,el:WCScore(ctx,bus,track,asset(track))};
       }else{
         const el=new Audio();
         el.loop=true;
         deck=channel(el,musicGain);
-        el.src=asset(theme);
+        el.src=asset(track);
       }
       scoreSerial++;
-      deck.name=theme;
+      deck.name=track;
       if(deck.bus)gain(deck.bus,0,0);
       else deck.el.volume=levels.music*duck();
       const current=deck,el=current.el;
@@ -158,7 +169,7 @@
 
 
   // 剧情分支和临时场景会改变下标。只用场景、说话人和未折行的原句找录音。
-  const speechKey=(scope,who,text)=>[scope,who||'旁白',text].join('\n');
+  const speechKey=(scope,who,text)=>[scope,who,text].join('\n');
   const clips=new Map();
   for(const c of window.WC_VOICES||[])clips.set(speechKey(c.scope,c.who,c.text),c);
 
@@ -255,6 +266,7 @@
     return {done,stop:failed,get pending(){return voice===item;},ms:clip?.ms||0};
   }
   function speak(scope,who,text){
+    if(!who||who==='旁白')return null;
     const clip=clips.get(speechKey(scope,who==='我'?'旺财':who,text));
     return playVoice(clip,scope.split(':')[0]);
   }
@@ -460,6 +472,8 @@
     get muted(){return muted;},
     get coachOn(){return coachOn;},
     get canRecord(){return canRecord();},
+    shopTracks,setShopTrack,
+    get shopTrack(){return shopTrack;},
     get status(){
       return {theme,hidden,muted,hold,score:deck&&!deck.el.paused?deck.name:null,record:!!record,
         scoreSerial,clock:!!deck?.clock,position:deck?.el.currentTime||0,

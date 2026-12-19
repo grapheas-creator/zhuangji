@@ -31,6 +31,7 @@ def location(source):
         "showCase": ("case", "plot:cafe"),
         "showCaseResult": ("case", "plot:case"),
         "playReopen": ("reopen", "plot:reopen"),
+        "playVideoStory": ("chenmo", "plot:videoIntro"),
         "ownGpuStory": ("gpu", "plot:mojie2"),
     }[group]
 
@@ -56,10 +57,16 @@ def import_voices(archive):
                     or hashlib.sha256(raw).hexdigest() != clip["sha256"]
                     or not 0 < clip["playbackGain"] <= 1 or not 0 < clip["durationMs"] < 120000):
                 raise ValueError(f"Inconsistent recording: {key}")
+            who = clip["who"]
+            if who == "旁白":
+                continue  # Subtitle only, even when importing a batch containing narration.
             bank, scope = location(clip["source"])
-            # The father's notes appear as unlabelled narrative in the dialogue box.
-            who = "旁白" if clip["who"] == "父亲的便笺" else clip["who"]
             text = row[subtitle_column]
+            if who == "父亲的便笺":
+                # The signature stays on the page. Reject the old narrator takes.
+                spoken = text.removeprefix("「").removesuffix("」").partition("——")[0]
+                if row["音色"] == "Leda" or row["录音清单正文"] != spoken:
+                    raise ValueError(f"Check father's voice and unspoken signature: {key}")
             identity = (scope, who, text)
             if not text or identity in seen:
                 raise ValueError(f"Ambiguous caption: {identity}")
