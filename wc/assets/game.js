@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01444';
+const APP_BUILD='01445';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -588,7 +588,7 @@ try{(G||[]).forEach(function(x){if(x&&(x.ts||0)>=30445&&x.tier==='budget')x.tier
        SATA 固态 60G–8T、M.2 128G–8T、机械 320G–20T 每档都要有货。 */
     cut(ST,function(x){return DISK_BRAND.test(x.n);});
   }catch(e){}
-  try{const keep2=new Set(["原装散热 Intel 下压", "AMD 原装幽灵散热", "九州风神 玄冰400", "酷冷至尊 T400i", "利民 AX120 R SE", "利民 AK120", "利民 PA120", "九州风神 大霜塔V5", "九州风神 AK620", "利民 FC140", "猫头鹰 NH-D15", "利民 水冷 240", "利民 水冷 360", "九州风神 冰堡垒360", "恩杰 Kraken 240", "服务器风冷 SP3", "服务器风冷 SP5", "LGA2011 专用风冷", "超频三 青鸟四", "九州风神 冰凌MINI", "乔思伯 CR-1000", "超频三 红海H4", "雅浚 B3", "ID-COOLING SE-224", "乔思伯 CR-2000", "超频三 巨浪360", "先马 XW240"]);for(let i=H.length-1;i>=0;i--){if(!keep2.has(H[i].n))H.splice(i,1);}}catch(e){}
+  try{const keep2=new Set(["原装散热 Intel 下压", "AMD 原装幽灵散热", "九州风神 玄冰400", "酷冷至尊 T400i", "利民 AX120 R SE", "利民 AK120", "利民 PA120", "九州风神 大霜塔V5", "九州风神 AK620", "利民 FC140", "猫头鹰 NH-D15", "利民 水冷 240", "利民 水冷 360", "九州风神 冰堡垒360", "瓦尔基里 E360", "恩杰 Kraken 240", "服务器风冷 SP3", "服务器风冷 SP5", "LGA2011 专用风冷", "超频三 青鸟四", "九州风神 冰凌MINI", "乔思伯 CR-1000", "超频三 红海H4", "雅浚 B3", "ID-COOLING SE-224", "乔思伯 CR-2000", "超频三 巨浪360", "先马 XW240"]);for(let i=H.length-1;i>=0;i--){if(!keep2.has(H[i].n))H.splice(i,1);}}catch(e){}
 },0);
 const REAL_CASES=[{"n": "九尾狐 U1", "ff": ["MATX", "ITX"], "mg": 330, "mc": 165, "rad": 0, "bay": 2, "p": 27, "u": 15},{"n": "九尾狐 T13 海景房", "ff": ["MATX", "ITX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 48, "u": 20},{"n": "巧美 mini ITX 17×17", "ff": ["ITX"], "mg": 185, "mc": 70, "rad": 0, "bay": 1, "p": 44, "u": 19},{"n": "航嘉 暮光", "ff": ["MATX", "ITX"], "mg": 330, "mc": 165, "rad": 240, "bay": 2, "p": 70, "u": 30},{"n": "航嘉 S980 海景房", "ff": ["ATX", "MATX", "ITX"], "mg": 420, "mc": 175, "rad": 360, "bay": 4, "p": 239, "u": 101},{"n": "积至 家悦X1", "ff": ["MATX", "ITX"], "mg": 300, "mc": 155, "rad": 0, "bay": 2, "p": 34, "u": 16},{"n": "积至 坦克 侧透", "ff": ["ATX", "MATX", "ITX"], "mg": 340, "mc": 165, "rad": 240, "bay": 2, "p": 89, "u": 45},{"n": "硕一 麻雀 V200", "ff": ["MATX", "ITX"], "mg": 280, "mc": 160, "rad": 0, "bay": 2, "p": 57, "u": 25},{"n": "硕一 鲲鹏 CH9L", "ff": ["ATX", "MATX", "ITX"], "mg": 400, "mc": 165, "rad": 360, "bay": 2, "p": 254, "u": 134},{"n": "爱国者 YOGO T21 ATX", "ff": ["ATX", "MATX", "ITX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 239, "u": 106},{"n": "爱国者 星璨 岚/小岚", "ff": ["MATX", "ITX"], "mg": 370, "mc": 165, "rad": 240, "bay": 2, "p": 289, "u": 145},{"n": "迅钛 玄武 MINI 海景房", "ff": ["MATX", "ITX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 50, "u": 24},{"n": "迅钛 问境 M2", "ff": ["MATX", "ITX"], "mg": 300, "mc": 160, "rad": 0, "bay": 2, "p": 64, "u": 28},{"n": "金河田 预见 FM01", "ff": ["ATX", "MATX", "ITX"], "mg": 340, "mc": 165, "rad": 240, "bay": 2, "p": 109, "u": 46},{"n": "金河田 幻屿 海景房", "ff": ["MATX", "ITX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 304, "u": 143},{"n": "先马 黑洞PRO 黑洞X", "ff": ["ATX", "MATX"], "mg": 380, "mc": 170, "rad": 240, "bay": 3, "p": 249, "u": 118},{"n": "先马 平头哥 M9", "ff": ["MATX", "ITX"], "mg": 400, "mc": 165, "rad": 360, "bay": 3, "p": 428, "u": 223},{"n": "联力 L216 中塔", "ff": ["ATX", "MATX", "ITX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 269, "u": 147},{"n": "联力 O11D MINI V2", "ff": ["ATX", "MATX", "ITX"], "mg": 420, "mc": 175, "rad": 360, "bay": 4, "p": 449, "u": 248},{"n": "乔思伯 D300 海景房", "ff": ["MATX", "ITX"], "mg": 420, "mc": 175, "rad": 360, "bay": 3, "p": 455, "u": 233},{"n": "酷冷至尊 MF400 Mesh", "ff": ["MATX", "ITX"], "mg": 380, "mc": 170, "rad": 240, "bay": 2, "p": 722, "u": 360},{"n": "瓦尔基里 VK03 触屏", "ff": ["ATX", "MATX"], "mg": 420, "mc": 175, "rad": 360, "bay": 3, "p": 299, "u": 136},{"n": "瓦尔基里 VK03M 曲面", "ff": ["MATX", "ITX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 319, "u": 170},{"n": "微星 碉堡 海景房", "ff": ["MATX", "ITX"], "mg": 420, "mc": 175, "rad": 360, "bay": 3, "p": 423, "u": 180},{"n": "微星 300R/L PZ 悬浮", "ff": ["ATX", "MATX"], "mg": 420, "mc": 180, "rad": 360, "bay": 4, "p": 508, "u": 250},{"n": "华硕 PA602 创梦", "ff": ["ATX", "MATX"], "mg": 450, "mc": 185, "rad": 420, "bay": 4, "p": 489, "u": 232},{"n": "分形工艺 Epoch", "ff": ["ATX", "MATX"], "mg": 430, "mc": 180, "rad": 360, "bay": 4, "p": 599, "u": 301},{"n": "追风者 XT523", "ff": ["ATX", "MATX"], "mg": 420, "mc": 175, "rad": 360, "bay": 4, "p": 649, "u": 347},{"n": "银欣 SG02 HTPC 卧式", "ff": ["MATX", "ITX"], "mg": 300, "mc": 155, "rad": 0, "bay": 1, "p": 356, "u": 161},{"n": "超频三 创界 C3N300", "ff": ["MATX", "ITX"], "mg": 380, "mc": 170, "rad": 360, "bay": 3, "p": 463, "u": 203},{"n": "利民 A70", "ff": ["ATX", "MATX", "ITX"], "mg": 420, "mc": 168, "rad": 360, "bay": 2, "p": 479, "u": 246},{"n": "鑫谷 无尽 Pro+", "ff": ["EATX", "ATX", "MATX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 111, "u": 59},{"n": "Tt 启航者 S5 mini", "ff": ["ATX", "MATX", "ITX"], "mg": 330, "mc": 165, "rad": 240, "bay": 2, "p": 109, "u": 55},{"n": "大水牛 商悦 ATX", "ff": ["ATX", "MATX"], "mg": 280, "mc": 155, "rad": 240, "bay": 2, "p": 60, "u": 33},{"n": "华南金牌 双路海景房", "ff": ["EATX", "ATX", "MATX"], "mg": 420, "mc": 170, "rad": 240, "bay": 3, "p": 108, "u": 46},{"n": "玩嘉 孤勇者 雪", "ff": ["MATX", "ITX"], "mg": 330, "mc": 165, "rad": 240, "bay": 2, "p": 599, "u": 259},{"n": "鱼巢 S5MAX", "ff": ["MATX", "ITX"], "mg": 338, "mc": 155, "rad": 180, "bay": 2, "p": 288, "u": 132},{"n": "Sahara 太空舱 3", "ff": ["MATX", "ITX"], "mg": 330, "mc": 165, "rad": 240, "bay": 2, "p": 279, "u": 155},{"n": "动力火车 御浪 EATX", "ff": ["EATX", "ATX", "MATX"], "mg": 430, "mc": 180, "rad": 360, "bay": 4, "p": 268, "u": 133},{"n": "酷冷至尊 Q300L", "ff": ["MATX", "ITX"], "mg": 360, "mc": 157, "rad": 240, "bay": 1, "p": 299, "u": 80},{"n": "酷冷至尊 MB400L", "ff": ["MATX", "ITX"], "mg": 360, "mc": 160, "rad": 240, "bay": 2, "p": 119, "u": 49},{"n": "酷冷至尊 TD500 Mesh", "ff": ["EATX", "ATX", "MATX", "ITX"], "mg": 410, "mc": 165, "rad": 360, "bay": 2, "p": 298, "u": 99},{"n": "先马 平头哥M2", "ff": ["MATX", "ITX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 109, "u": 35},{"n": "先马 趣造2", "ff": ["MATX", "ITX"], "mg": 355, "mc": 166, "rad": 280, "bay": 4, "p": 84, "u": 45},{"n": "先马 黑洞5", "ff": ["ATX", "MATX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 175, "u": 96},{"n": "先马 鲁班1", "ff": ["ATX", "MATX", "ITX"], "mg": 350, "mc": 165, "rad": 240, "bay": 2, "p": 140, "u": 50},{"n": "爱国者 星璨 岚", "ff": ["MATX", "ITX"], "mg": 390, "mc": 170, "rad": 360, "bay": 2, "p": 57, "u": 52},{"n": "爱国者 破晓X", "ff": ["ATX", "MATX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 121, "u": 100},{"n": "爱国者 YOGO M2", "ff": ["ATX", "MATX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 130, "u": 50},{"n": "乔思伯 D31", "ff": ["ATX", "MATX", "ITX"], "mg": 400, "mc": 168, "rad": 360, "bay": 1, "p": 283, "u": 80},{"n": "乔思伯 C6", "ff": ["MATX", "ITX"], "mg": 330, "mc": 165, "rad": 240, "bay": 2, "p": 145, "u": 92},{"n": "乔思伯 A4", "ff": ["ITX"], "mg": 325, "mc": 55, "rad": 0, "bay": 1, "p": 354, "u": 194},{"n": "乔思伯 U4", "ff": ["ATX", "MATX"], "mg": 350, "mc": 170, "rad": 240, "bay": 2, "p": 140, "u": 94},{"n": "联力 216", "ff": ["ATX", "MATX", "ITX"], "mg": 400, "mc": 170, "rad": 360, "bay": 3, "p": 391, "u": 229},{"n": "联力 O11 Dynamic", "ff": ["EATX", "ATX", "MATX"], "mg": 420, "mc": 175, "rad": 360, "bay": 4, "p": 547, "u": 301},{"n": "长城 阿基米德KM-1", "ff": ["ATX", "MATX", "ITX"], "mg": 350, "mc": 165, "rad": 240, "bay": 2, "p": 109, "u": 60},{"n": "鑫谷 拉克斯", "ff": ["ATX", "MATX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 106, "u": 62},{"n": "银欣 FARA R1", "ff": ["ATX", "MATX"], "mg": 355, "mc": 165, "rad": 240, "bay": 2, "p": 499, "u": 275},{"n": "安钛克 NX200M", "ff": ["MATX", "ITX"], "mg": 290, "mc": 165, "rad": 0, "bay": 2, "p": 312, "u": 172},{"n": "航嘉 S920", "ff": ["ATX", "MATX", "ITX"], "mg": 360, "mc": 170, "rad": 240, "bay": 3, "p": 128, "u": 42},{"n": "大水牛 追风者", "ff": ["ATX", "MATX"], "mg": 330, "mc": 160, "rad": 240, "bay": 2, "p": 77, "u": 20},{"n": "海盗船 4000D", "ff": ["ATX", "MATX", "ITX"], "mg": 360, "mc": 170, "rad": 360, "bay": 2, "p": 191, "u": 174},{"n": "乔思伯 N3 NAS", "ff": ["ITX"], "mg": 250, "mc": 130, "rad": 0, "bay": 8, "p": 583, "u": 233},{"n": "追风者 NV5", "ff": ["EATX", "ATX", "MATX", "ITX"], "mg": 415, "mc": 184, "rad": 360, "bay": 2, "p": 221, "u": 128},{"n": "分形工艺 North", "ff": ["ATX", "MATX", "ITX"], "mg": 355, "mc": 170, "rad": 360, "bay": 2, "p": 899, "u": 560},{"n": "NAS 8 盘位机箱", "ff": ["ITX", "MATX"], "mg": 250, "mc": 145, "rad": 0, "bay": 8, "p": 279, "u": 173},{"n": "NAS 12 盘位机箱", "ff": ["ITX", "MATX"], "mg": 280, "mc": 145, "rad": 0, "bay": 12, "p": 484, "u": 300},{"n": "8 盘位工作站塔", "ff": ["EATX", "ATX", "MATX"], "mg": 400, "mc": 170, "rad": 360, "bay": 8, "p": 523, "u": 324},{"n": "NZXT H5 Flow", "ff": ["ATX", "MATX", "ITX"], "mg": 365, "mc": 165, "rad": 240, "bay": 1, "p": 349}];
 const REAL_COOLS=[{"n":"原装散热 Intel 下压","cap":65,"h":50,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200"],"p":25,"u":10},{"n":"AMD 原装幽灵散热","cap":65,"h":55,"rad":0,"s":["AM4","AM5"],"p":35,"u":15},{"n":"超频三 青鸟四","cap":95,"h":57,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","AM4"],"p":35,"u":12},{"n":"九州风神 冰凌MINI","cap":95,"h":130,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","AM4"],"p":40,"u":16},{"n":"酷冷至尊 T400i","cap":150,"h":155,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","LGA1700","LGA1851","AM4","AM5"],"p":89,"u":53},{"n":"利民 AX120 R SE","cap":160,"h":155,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","LGA1700","LGA1851","AM4","AM5"],"p":79,"u":47},{"n":"利民 AK120","cap":180,"h":155,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":129,"u":77},{"n":"利民 PA120","cap":220,"h":157,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":199,"u":119},{"n":"利民 FC140","cap":265,"h":158,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":299,"u":179},{"n":"九州风神 玄冰400","cap":130,"h":158,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","LGA1700","LGA1851","AM4"],"p":69,"u":41},{"n":"九州风神 大霜塔V5","cap":250,"h":158,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":229,"u":137},{"n":"九州风神 AK620","cap":240,"h":160,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":249,"u":149},{"n":"超频三 红海H4","cap":120,"h":145,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","AM4"],"p":49,"u":29},{"n":"超频三 蜂鸟H3","cap":160,"h":150,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":89,"u":53},{"n":"乔思伯 CR-1000","cap":130,"h":150,"rad":0,"s":["LGA1155","LGA1150","LGA1151","LGA1200","LGA1700","LGA1851","AM4"],"p":79,"u":47},{"n":"乔思伯 CR-2000","cap":200,"h":160,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":159,"u":95},{"n":"猫头鹰 NH-D15","cap":250,"h":165,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":749,"u":449},{"n":"猫头鹰 NH-U12S","cap":180,"h":158,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":549,"u":329},{"n":"雅浚 B3","cap":160,"h":153,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":89,"u":53},{"n":"采融 风神AQ","cap":200,"h":155,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":129,"u":77},{"n":"大镰刀 无限5","cap":240,"h":158,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":199,"u":119},{"n":"ID-COOLING SE-224","cap":180,"h":154,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":99,"u":59},{"n":"利民 水冷 240","cap":250,"h":55,"rad":240,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":299,"u":179},{"n":"利民 水冷 360","cap":300,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":469,"u":281},{"n":"九州风神 冰堡垒360","cap":320,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":799,"u":479},{"n":"瓦尔基里 E360","cap":350,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":999,"u":599},{"n":"恩杰 Kraken 240","cap":280,"h":55,"rad":240,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":999,"u":599},{"n":"酷冷至尊 ML240L","cap":250,"h":55,"rad":240,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":449,"u":269},{"n":"超频三 巨浪360","cap":300,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":399,"u":239},{"n":"乔思伯 HX6250","cap":300,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":599,"u":359},{"n":"先马 XW240","cap":250,"h":55,"rad":240,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":299,"u":179},{"n":"追风者 冰灵360","cap":300,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":699,"u":419},{"n":"几何未来 M360","cap":300,"h":55,"rad":360,"s":["LGA1700","LGA1851","LGA1200","AM4","AM5"],"p":599,"u":359},{"n":"酷冷至尊 暴雪T520","cap":180,"h":158,"rad":0,"s":["LGA1700","LGA1851","LGA1200","AM4"],"p":169,"u":101}];
@@ -601,6 +601,9 @@ H.length=0;REAL_COOLS.forEach(x=>H.push(x));
 /* LGA1151 和 LGA1151V2 是同一个 1151 针脚，扣具通用：
    以前真实型号表里只写了 LGA1151，导致 8/9 代（1151V2）整机配不到散热器。 */
 H.forEach(h=>{if(h.s.includes('LGA1151')&&!h.s.includes('LGA1151V2'))h.s.push('LGA1151V2');});
+// 游戏内这三款保留老式 AMD 扣具。更新配件表后，旧存档也按相同的扣具判断。
+const AM3_CLIP=new Set(['九州风神 玄冰400','超频三 红海H4','乔思伯 CR-1000']);
+for(const h of H)if(AM3_CLIP.has(h.n)&&!h.s.includes('AM3+'))h.s.push('AM3+');
 /* 水冷兼容 HEDT/服务器大底座平台（游戏内简化处理） */
 H.forEach(h=>{if(h.rad>0){['LGA2066','TR4','sTR5','TRX40','SP3','SP5'].forEach(_s=>{if(!h.s.includes(_s))h.s.push(_s);});}});REAL_COOLS_EXTRA.forEach(x=>H.push(x));
 const ST=[];
@@ -794,7 +797,7 @@ function repSideBusiness(){
 '华擎 B650M Pro RS':["MATX", 4, 256, 3, 4, 2],
 '微星 MPG X670E CARBON':["ATX", 4, 256, 4, 6, 3],
 '华擎 X670E Taichi':["EATX", 4, 256, 4, 8, 2],
-'华硕 P8H61-M LX':["MATX", 2, 16, 0, 4, 4],
+'华硕 P8H61-M LX':["MATX", 2, 16, 0, 4, 1],
 '技嘉 GA-H61M-S2P':["MATX", 2, 16, 0, 4, 2],
 '微星 H61M-P31':["MATX", 2, 16, 0, 4, 2],
 '精粤 H61M-G':["MATX", 2, 16, 0, 4, 2],
@@ -2638,6 +2641,8 @@ const SPRITES={
     default:__IMG15,
     serious:__IMG16,
     awkward:__IMG17,
+    listen:WCAssets.url('assets/wangcai-listen.webp'),
+    tease:WCAssets.url('assets/wangcai-tease.webp'),
     call:WCAssets.url('assets/wangcai-call.webp'),
     footage:WCAssets.url('assets/wangcai-footage.webp'),
     work:__IMG18
@@ -2651,8 +2656,7 @@ const PLOT_ARTS={list:__IMG19,chat:__IMG20,gramo:WCAssets.url('assets/gramo.webp
 const PLOT_SPRITE={mojie2:'smirk',mojie6:'default',mojie9:'work',mojie12:'default',
   mojie15:'serious',mojie17:'serious',mojie21:'skirt',mojie24:'smirk',mojie27:'dress',mojie30:'dress'};
 /* 旺财（玩家）在每段剧情里的状态 */
-const PLOT_SPRITE_WC={mojie2:'awkward',mojie6:'default',mojie9:'work',mojie12:'default',
-  mojie15:'serious',mojie17:'serious',mojie21:'default',mojie24:'default',mojie27:'default',mojie30:'default'};
+const PLOT_SPRITE_WC={mojie6:'work',mojie9:'work',mojie15:'serious',mojie17:'serious',mojie24:'serious'};
 /* 竖版剧情背景（手机）：同一家店，无人版，9:16 */
 const PLOT_CG_PORTRAIT=__IMG21;
 const CHAR_AVATAR={'我':__IMG22,
@@ -2663,6 +2667,7 @@ const CHAR_COL={'我':'#be3873','墨桀':'#4fc4a8','韩经理':'#8a7dff','陈默
 try{CHAR_AVATAR['旺财']=CHAR_AVATAR['我'];CHAR_COL['旺财']=CHAR_COL['我'];}catch(e){}
 const PLOT_EVENTS={
   opening:{id:'opening',who:'我',role:'开业第一天',av:'我',col:'#ffc5db',
+    shots:{2:{pose:'awkward'},3:{actor:''},5:{pose:'listen'},8:{pose:'awkward'},9:{pose:'serious'}},
     lines:[
       '红布挂在招牌的「店」字上。我踮起脚，又拽了一把。',
       '墨桀：哎，松手！你拽的是灯箱的电线！',
@@ -2711,6 +2716,7 @@ const PLOT_EVENTS={
     ],
     tip:'整理进货记录和序列号，等刘警官来电。'},
   police1:{id:'police1',who:'刘警官',role:'民警 · 街坊',av:'刘',col:'#6b8cff',
+    shots:{2:{pose:'tease'},4:{pose:'serious'},6:{pose:'listen'}},
     lines:[
       '刚把卷帘门拉到一半，有人在底下敲了两下。',
       '刘警官：还接活吗？我家那台老电脑，开个机够我下碗面。',
@@ -2744,6 +2750,7 @@ const PLOT_EVENTS={
     ],
     tip:'墨桀来店里看看。'},
   mojie12:{id:'mojie12',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{1:{pose:'listen'},3:{pose:'tease'}},
     lines:[
       '墨桀：我发小等会儿来装机。先说好，照价收。',
       '我：你都特地跑一趟了，手工费我给他免了吧？',
@@ -2763,6 +2770,7 @@ const PLOT_EVENTS={
     ],
     tip:'墨桀送来了一台需要清灰的旧电脑。'},
   mojie17:{id:'mojie17',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{4:{pose:'tease'}},
     lines:[
       '墨桀拿过我手边的计算器，又按了一遍乘号。',
       '墨桀：三十台？这钱都得你先垫？',
@@ -2772,6 +2780,7 @@ const PLOT_EVENTS={
     ],
     tip:'学校先看一台样机。'},
   mojie21:{id:'mojie21',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{3:{pose:'listen'}},
     lines:[
       '墨桀：街口挂了张转租的纸，电话我拍下来了。',
       '我：你进来之前先帮我把门边那箱挪一下。',
@@ -2789,6 +2798,7 @@ const PLOT_EVENTS={
     ],
     tip:'新旧配件分开报价，保修期限写清楚。'},
   mojie27:{id:'mojie27',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{1:{pose:'tease'},3:{pose:'listen'},5:{pose:'serious'}},
     lines:[
       '墨桀把一张配置单推到我面前。',
       '我：这回又是哪门亲戚？',
@@ -2800,6 +2810,7 @@ const PLOT_EVENTS={
     ],
     tip:'墨桀给自己订了台电脑。'},
   mojie30:{id:'mojie30',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{2:{pose:'tease'},3:{actor:'墨桀'},5:{pose:'tease'},6:{actor:''}},
     lines:[
       '开店满一个月的晚上，墨桀提了两罐汽水过来。',
       '墨桀：你那块红布呢？我还想再给你揭一次。',
@@ -2812,6 +2823,7 @@ const PLOT_EVENTS={
     ],
     tip:'开店满一个月了。'},
   mojie15:{id:'mojie15',who:'墨桀',role:'死党 · 八千块的债主',av:'墨',col:'#4fc4a8',
+    shots:{4:{actor:''},5:{pose:'listen'},7:{pose:'tease'}},
     lines:[
       '我把刚数好的八千块推到墨桀面前。',
       '我：再数数。上回开张借你的，八千。',
@@ -2825,6 +2837,7 @@ const PLOT_EVENTS={
     ],
     tip:'借墨桀的 8,000 元已经还清。'},
   legendOffer:{id:'legendOffer',who:'神秘人',role:'卖碟的客人',
+    shots:{2:{pose:'listen'},4:{pose:'awkward'}},
     lines:[
       '一张没写名字的碟片从柜台那头滑过来，刚好停在我手边。',
       '神秘人：你那台留声机，试过声儿没？',
@@ -2834,6 +2847,7 @@ const PLOT_EVENTS={
       '神秘人：一首。纸袋背面是我电话，想好了再打。'
     ]},
   policeBulk:{id:'policeBulk',who:'刘警官',role:'派出所',
+    shots:{1:{pose:'tease'},3:{pose:'serious'}},
     lines:[
       '刘警官：旺财，我家那台电脑现在开机可快了。',
       '我：面还没下锅就好了吧？',
@@ -2841,6 +2855,7 @@ const PLOT_EVENTS={
       '我：留着呢。我给您找出来。'
     ]},
   chenmoPickup:{id:'chenmoPickup',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff',
+    shots:{0:{actor:'陈默'},1:{pose:'listen'},3:{pose:'listen'},7:{pose:'tease'}},
     artAt:[[10,'locked']],
     lines:[
       '陈默拉了张凳子坐下，说就试一局。两分钟后，屏幕灰了。',
@@ -2855,6 +2870,7 @@ const PLOT_EVENTS={
       '我：明早九点开门，你让她过来吧。'
     ]},
   day3end:{id:'day3end',who:'韩经理',role:'上门推销 · 配件批发',av:'韩',col:'#8a7dff',
+    shots:{2:{pose:'listen'},4:{pose:'tease'},5:{actor:''}},
     lines:[
       '门外有人把半张报价单从卷帘门底下递了进来。',
       '韩经理：老板，技嘉的主板要吗？这批能给你打七折。',
@@ -3013,11 +3029,13 @@ function playPlotEvent(evId,onDone,ending=[]){
   const portraitFor=(who,poseOverride)=>{
     let src=null,key='',actor='',pose='';
     if(who==='墨桀'){
-      const pose=PLOT_SPRITE[evId]||'default';
+      pose=poseOverride||PLOT_SPRITE[evId]||'default';
+      if(evId==='mojie2'&&!state.story.flags.gpuWon)pose='serious';
       actor='mojie';key='mojie_'+pose;src=SPRITES.mojie[pose];
     }else if(who==='我'||who==='旺财'){
       const f=state?.story?.flags;
       pose=poseOverride||PLOT_SPRITE_WC[evId]||(f?.robbery&&!f.reopen?'serious':'default');
+      if(evId==='mojie2')pose=f?.gpuWon?'tease':'serious';
       actor='wangcai';key='wangcai_'+pose;src=SPRITES.wangcai[pose];
     }else if(who==='不是阿妈'){
       actor='ama';pose=poseOverride||'default';src=SPRITES[who][pose];
@@ -3027,17 +3045,18 @@ function playPlotEvent(evId,onDone,ending=[]){
     }
     return {actor,pose,src,key};
   };
-  if(ev.shots){
-    // 按这一场实际出镜的角色和镜头预解码，不阻塞第一句。
-    const next=new Set([baseArt]);
-    for(const [n,shot] of Object.entries(ev.shots)){
-      const who=shot.actor??parse(lines[n]).who;
-      next.add(artFor(+n));
-      next.add(portraitFor(who,shot.pose).src);
-      next.add(CHAR_AVATAR[who]);
-    }
-    for(const src of next)if(src){const im=new Image();im.src=src;im.decode?.().catch(()=>{});}
+  // 同一镜头的旁白保留角色和道具。插画切换或指定空镜后，回看也不会串回上一位说话人。
+  const frames=[],preload=new Set();
+  for(let n=0;n<lines.length;n++){
+    const line=parse(lines[n]),art=artFor(n),shot=ev.shots?.[n],prev=frames[n-1];
+    const hold=!line.who&&prev?.art===art;
+    const actor=shot?.actor??line.who??(hold?prev.actor:'');
+    const pose=shot?.pose??(hold&&actor===prev.actor?prev.pose:undefined);
+    frames.push({line,art,actor,pose});
+    preload.add(art);
+    preload.add(portraitFor(actor,pose).src);
   }
+  for(const src of preload)if(src){const im=new Image();im.src=src;im.decode?.().catch(()=>{});}
   const showSprite=(who,poseOverride)=>{
     const {actor,pose,src,key}=portraitFor(who,poseOverride);
     if(scene.dataset.actor!==actor||scene.dataset.pose!==pose){
@@ -3075,7 +3094,8 @@ function playPlotEvent(evId,onDone,ending=[]){
     whoEl.textContent=label;
     avEl.textContent='';
     if(!speaker)return;
-    const av=pose&&label==='旺财'?SPRITES.wangcai[pose]:CHAR_AVATAR[speaker];
+    const av=label==='旺财'?SPRITES.wangcai[scene.dataset.pose]||CHAR_AVATAR[speaker]:
+      CHAR_AVATAR[speaker]||window.CHAT_ACTORS?.[speaker]?.av;
     if(av){
       const im=new Image();
       im.src=av;im.alt='';
@@ -3113,8 +3133,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     if(closed||number<0||number>=lines.length)return;
     stopLineSound();
     idx=number+1;
-    const line=parse(lines[number]);
-    const art=artFor(number);
+    const {line,art,actor,pose}=frames[number];
     if(cg.getAttribute('src')!==art)cg.src=art;
     const gramophone=art===PLOT_ARTS.gramo;
     scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list);
@@ -3126,10 +3145,7 @@ function playPlotEvent(evId,onDone,ending=[]){
       ov.dataset.music=valueAt(ev.musicAt,number);
       WCAudio.checkScene();
     }
-    let actor=line.who;
-    for(let n=number-1;n>=0&&!actor&&artFor(n)===art;n--)actor=parse(lines[n]).who;
-    const shot=ev.shots?.[number];
-    setSpeaker(shot?.actor??actor,line.who,shot?.pose);
+    setSpeaker(actor,line.who,pose);
     reader.speak('plot:'+(ev.voiceScene||evId),line.voice,line.txt);
     prev.disabled=number===0;
     full=wrapDialogue(line.txt);
@@ -3954,7 +3970,7 @@ function applyState(st,bd){
   state.todayIn=state.todayIn||0;state.todayOut=state.todayOut||0;state.todayStory=state.todayStory||0;
   if(!state.dayTotal)state.dayTotal=state.jobs.length;
   if(!state.panel||state.panel==='taobao'||state.panel==='xianyu')state.panel='jobs';
-  uidSeq=1;state.inv.forEach(x=>{const n=+String(x.uid).slice(1);if(n>=uidSeq)uidSeq=n+1;});
+  restoreStockIds();
   // 旧版生成的维修机漏了硅脂，沈工的预览机还缺机箱。只补齐原装件，不覆盖玩家已经更换的部件。
   for(const j of state.jobs){
     if(!j.repair||j.repairVersion)continue;
@@ -3972,11 +3988,7 @@ function applyState(st,bd){
   for(const j of state.jobs){
     if(!j.bulkQty||!state.benches[j.id])continue;
     const old=state.benches[j.id];
-    for(const k of ['case','psu','mb','cpu','cooler','gpu1','gpu2']){
-      backToInventory(k.startsWith('gpu')?'gpu':k,old[k]);
-    }
-    for(const {first} of ramKits(old.rams))backToInventory('ram',first);
-    for(const disk of [...old.m2,...old.sata])backToInventory('disk',disk);
+    returnBenchParts(old);
     delete state.benches[j.id];
     if(state.activeId===j.id){state.activeId=null;build=newBuild();state.panel='jobs';}
   }
@@ -3999,7 +4011,46 @@ function newGame(silent){const d=today();
   if(!silent)save();}
 
 let uidSeq=1;
-function addInv(item){state.inv.push({uid:'i'+(uidSeq++),cat:item.cat,part:item.part,paid:item.paid,shop:item.shop,owner:item.owner||null,broken:!!item.broken,faulty:!!item.faulty});}
+function installedItems(b){
+  return [b.case,b.psu,b.mb,b.cpu,b.cooler,b.gpu1,b.gpu2,...(b.rams||[]),...(b.m2||[]),...(b.sata||[])].filter(Boolean);
+}
+function restoreStockIds(){
+  // 每件实物的编号跟着工单走。已装件不能在读档后把编号让给下一件新货。
+  uidSeq=1;
+  const mounted=new Map();
+  const updateSpec=({part:p})=>{
+    if(p?.n==='华硕 P8H61-M LX'&&p.pcie===4)p.pcie=1;
+    if(AM3_CLIP.has(p?.n)&&p.s&&!p.s.includes('AM3+'))p.s.push('AM3+');
+  };
+  for(const b of Object.values(state.benches)){
+    if(!b)continue;
+    for(const item of installedItems(b)){
+      updateSpec(item);
+      if(item.uid&&!mounted.has(item.uid))mounted.set(item.uid,item);
+    }
+  }
+  for(const m of [...state.machines,...Object.values(state.customers)]){
+    const b=m?.build||m?.machine;
+    if(b)installedItems(b).forEach(updateSpec);
+  }
+  state.inv.forEach(updateSpec);
+  for(const uid of [...mounted.keys(),...state.inv.map(x=>x.uid)]){
+    if(/^i\d+$/.test(uid))uidSeq=Math.max(uidSeq,Number(uid.slice(1))+1);
+  }
+  const ids=new Set(mounted.keys());
+  state.inv=state.inv.filter(item=>{
+    const onBench=mounted.get(item.uid);
+    if(onBench&&onBench.part.n===item.part.n&&onBench.paid===item.paid&&
+       onBench.shop===item.shop&&(onBench.owner||null)===item.owner)return false;
+    if(!item.uid||ids.has(item.uid))item.uid='i'+uidSeq++;
+    ids.add(item.uid);
+    return true;
+  });
+}
+function addInv(item){
+  state.inv.push({uid:item.uid||'i'+uidSeq++,cat:item.cat,part:item.part,paid:item.paid,
+    shop:item.shop,owner:item.owner||null,broken:!!item.broken,faulty:!!item.faulty});
+}
 function invList(cat){return state.inv.filter(x=>x.cat===cat);}
 
 /* 开局仓库里的一批新货：旺财自己拿存款进的第一批货。
@@ -4352,13 +4403,13 @@ function giftStarterStock(){
       caseLines.push('刘警官：'+(policeLines[diff]||policeLines.mogu));
       caseLines.push('刘警官：这是我的电话。回头清点的时候再想起什么，就打给我。');
       caseLines.push('柜台玻璃底下原来只压着一张价目表。我挪了挪，给那张名片腾了块地方。');
-      playTempPlot(caseLines,after,{voiceScene:'case',musicAt:[[0,'cafe'],[1,'report']],shots:{1:{actor:''}}});
+      playTempPlot(caseLines,after,{voiceScene:'case',musicAt:[[0,'cafe'],[1,'report']],shots:{1:{actor:''},3:{pose:'serious'},6:{actor:''}}});
     }
   function showCase(after){
     playTempPlot([
       '报案两天了，卷帘门还歪着。隔壁猫咖的老板弯腰钻了进来。',
       '不是阿妈：快，接一下。手都冻麻了。',
-      '我把奶茶往桌上一放，进货单上多了两个水印。她清了清嗓子，又开始学吴京了。',
+      '我把奶茶往桌上一放，进货单上多了两个水印。',
       '不是阿妈：坦克是没有后视镜的。',
       '不是阿妈：枪炮是不长眼的。',
       '不是阿妈：黑哥们儿的语言是不通的。',
@@ -4369,7 +4420,7 @@ function giftStarterStock(){
       voiceScene:'cafe',musicAt:[[0,'cafe']],artAt:[[2,'tea'],[3,'cg']],effects:{2:['tea',350]},
       shots:{
         0:{actor:'不是阿妈',pose:'cups'},1:{pose:'cups'},
-        2:{actor:''},3:{pose:'default'}
+        2:{actor:''},3:{pose:'default'},7:{pose:'serious'}
       }
     });
   }
@@ -4389,7 +4440,7 @@ function giftStarterStock(){
         '陈默：拿我这台拍条视频，发 B 站呗。比发传单管用。',
         '我：成。那你先别走，帮我举个灯。'
       ],done,{voiceScene:'videoIntro',shots:{
-        1:{actor:'陈默'},2:{pose:'awkward'},4:{actor:'',art:PLOT_ARTS.fan},
+        1:{actor:'陈默'},2:{pose:'tease'},4:{actor:'',art:PLOT_ARTS.fan},
         6:{pose:'work'}
       }});
       return;
@@ -4564,17 +4615,20 @@ function m2Part(i){return build.m2[i]?build.m2[i].part:null;}
 function sataPart(i){return build.sata[i]?build.sata[i].part:null;}
 function totalCost(){let c=0;['case','psu','mb','cpu','cooler','gpu1','gpu2'].forEach(k=>c+=build[k]?build[k].paid:0);
   [...build.rams,...build.m2,...build.sata].forEach(s=>{if(s)c+=s.paid;});return c;}
-/* 工作台按槽存储，整机拆装和计价按套处理。老存档里相邻两套可能同号，
-   每次只合并同号且连续的 mult 根，避免拆走下一套。 */
+/* 同一套内存可以分插在空闲槽。按套计价和退库，旧档里两套同号也只合并一套的根数。 */
 function ramKits(slots){
-  const kits=[];
-  for(let i=0;i<slots.length;){
-    const first=slots[i];
-    if(!first){i++;continue;}
-    const start=i++;
-    while(first.kitId&&i-start<first.part.mult&&slots[i]&&slots[i].kitId===first.kitId)i++;
-    kits.push({first,start,end:i});
-  }
+  const kits=[],used=new Set();
+  slots.forEach((first,i)=>{
+    if(!first||used.has(i))return;
+    const indices=[i];
+    if(first.kitId)for(let j=i+1;j<slots.length&&indices.length<first.part.mult;j++){
+      const other=slots[j];
+      if(other?.kitId===first.kitId&&other.uid===first.uid&&!used.has(j)){
+        indices.push(j);used.add(j);
+      }
+    }
+    kits.push({first,indices});
+  });
   return kits;
 }
 function ramCapacity(slots){
@@ -4684,18 +4738,16 @@ function machineSpec(md){
 }
 /* 整机 → 工作台（按装机顺序放；实在塞不进去的件退回仓库当散件，绝不凭空消失） */
 function machineToBench(md){
-  if(!md)return {ok:0,fail:0};
-  const b=md.build||{};let ok=0,fail=0;
+  if(!md||md.onBench||getMachine(md.mid)!==md||!benchIsEmpty()||(md.jobId&&md.jobId!==state.activeId))return {ok:0,fail:0};
+  const b=md.build||{},members=[];let ok=0,fail=0;
   const put=(cat,slotData)=>{
     if(!slotData)return;
-    const r=placePart(cat,slotData.part,0,'own',md.jobId);
-    if(r==='ok')ok++;
-    else{addInv({cat,part:slotData.part,paid:0,shop:'own',owner:md.jobId});fail++;}
+    const uid='i'+uidSeq++;
+    const r=placePart(cat,slotData.part,0,'own',md.jobId,uid);
+    if(r==='ok'){members.push(uid);ok++;}
+    else{addInv({uid,cat,part:slotData.part,paid:0,shop:'own',owner:md.jobId});fail++;}
   };
-  /* 上台顺序必须跟着装机规则走：主板 → CPU → 硅脂 → 散热 → 电源 → 机箱 → 显卡 → 内存/硬盘。
-     以前按 case/psu/mb/cpu/cooler 的顺序放，机箱（要先有主板+电源）和电源（要先有主板）
-     全部被 placePart 拒掉，整机上台后只剩主板和 CPU —— 于是工作台照片停在「主板」，
-     看起来这台旧机根本没装起来。 */
+  /* 旧机先还原主板和处理器，散热器沿用原有硅脂。 */
   put('mb',b.mb);
   put('cpu',b.cpu);
   if(b.cpu&&build.cpu)build.paste=true;   /* 别人装好的整机，硅脂早涂过了 */
@@ -4708,6 +4760,8 @@ function machineToBench(md){
   (b.sata||[]).forEach(s=>put('disk',s));
   md.onBench=(ok>0);
   if(ok>0){
+    // 台上保存唯一实物。移回整机时只收原机零件，玩家后加的配件按原价回货架。
+    md.members=members;delete md.build;
     state.benchMachines=state.benchMachines||{};
     if(state.activeId)state.benchMachines[state.activeId]=md.mid;
   }else if(fail){
@@ -4718,27 +4772,29 @@ function machineToBench(md){
 }
 /* 工作台上的整机 → 收回仓库（只收客户自带的件，玩家自己加的件还是回货架） */
 function machineBackToInv(md){
-  if(!md)return 0;
-  const b={case:null,psu:null,mb:null,cpu:null,cooler:null,gpu1:null,gpu2:null,
-    rams:[null,null,null,null],m2:[null,null,null,null],sata:[null,null,null,null,null,null]};
+  if(!md?.onBench||getMachine(md.mid)!==md||md.jobId&&md.jobId!==state.activeId)return 0;
+  const b=newBuild();
   let n=0;
-  const take=(k,slotData)=>{
-    if(!slotData)return false;
-    if((slotData.owner||null)!==md.jobId)return false;   /* 客户的整机：只收他自带的件 */
-    b[k]=slotData;n++;return true;
+  const take=(from,to,k)=>{
+    const item=from[k];
+    if(!item)return;
+    const original=md.jobId?item.owner===md.jobId:md.members?
+      md.members.includes(item.uid):!item.owner&&item.shop==='own'&&!item.paid;
+    if(!original)return;
+    to[k]=item;from[k]=null;n++;
   };
-  ['case','psu','mb','cpu','cooler','gpu1','gpu2'].forEach(k=>{if(take(k,build[k]))build[k]=null;});
-  build.rams.forEach((s,i)=>{if(take('ram'+i,s)){b.rams[i]=s;build.rams[i]=null;}});
-  build.m2.forEach((s,i)=>{if(take('m2'+i,s)){b.m2[i]=s;build.m2[i]=null;}});
-  build.sata.forEach((s,i)=>{if(take('sata'+i,s)){b.sata[i]=s;build.sata[i]=null;}});
+  for(const k of ['case','psu','mb','cpu','cooler','gpu1','gpu2'])take(build,b,k);
+  for(const k of ['rams','m2','sata'])build[k].forEach((s,i)=>take(build[k],b[k],i));
+  b.paste=!!(b.cpu&&build.paste);
+  delete md.members;
   md.build=b;md.onBench=false;
-  state.benchMachines=state.benchMachines||{};
-  if(state.benchMachines[state.activeId]===md.mid)delete state.benchMachines[state.activeId];
+  if(!n)state.machines=state.machines.filter(m=>m!==md);
+  if(state.benchMachines?.[state.activeId]===md.mid)delete state.benchMachines[state.activeId];
   return n;
 }
 /* 整机 → 散件（玩家主动拆机时才这么干） */
 function machineToParts(md){
-  if(!md)return 0;
+  if(!md||md.onBench||getMachine(md.mid)!==md)return 0;
   const n=carryToInv(md.build,md.jobId);
   state.machines=(state.machines||[]).filter(m=>m.mid!==md.mid);
   return n;
@@ -4847,10 +4903,20 @@ function makeTbOffer(){
   const val=flat.reduce((s,x)=>s+(x.part.broken?0:tbVal(x.part)),0);
   return {week:tbWeekKey(),price:R2(val/mult,100),mult,items,bought:false,closed:true};
 }
+// 停业的半个月不计入营业周数。前三周不发来信，第四周起每周一批。
+function tbTradingDay(){
+  const f=state.story?.flags,wd=tbWeekday();
+  return gday()>=22&&(!f?.robbery||f.reopen)&&wd>=1&&wd<=5;
+}
+function tbCurrent(o){
+  return !!o&&o===state.tb&&!o.bought&&tbTradingDay()&&o.week===tbWeekKey();
+}
 function tbOffer(){
-  if(state.day<=7){ if(state.tb)state.tb=null; return null; }
-  const wd=tbWeekday();
-  if(wd<1||wd>5){ if(state.tb){state.tb=null;save();} return null; }
+  if(!tbTradingDay()){
+    // 旧存档只撤回提前发出的报价，保留同周已购买标记和已入库的货。
+    if(state.tb&&(!state.tb.bought||state.tb.week!==tbWeekKey())){state.tb=null;save();}
+    return null;
+  }
   if(!state.tb||state.tb.week!==tbWeekKey()||!state.tb.items){state.tb=makeTbOffer();save();}
   return state.tb;
 }
@@ -4883,12 +4949,12 @@ function tbRender(){
     `<div class="acts"><button id="tbLater">稍后再说</button><button class="primary" id="tbBuy">买下</button></div>`;
   const buy=document.getElementById('tbBuy');
   buy.disabled=state.cash<o.price;
-  buy.onclick=tbBuyNow;
+  buy.onclick=()=>tbBuyNow(o);
   document.getElementById('tbLater').onclick=()=>{o.closed=true;save();tbRender();};
   mask.classList.add('on');
 }
-function tbBuyNow(){
-  const o=state.tb;if(!o||o.bought)return;
+function tbBuyNow(o=state.tb){
+  if(!tbCurrent(o))return;
   if(state.cash<o.price){toast('现金不够');return;}
   const flat=[],pcGroups=[];
   o.items.forEach(g=>{
@@ -4926,7 +4992,7 @@ function restoreSave(d){
   const prevState=state,prevBuild=build;
   restoringSave=true;
   try{
-    clearBenchDemo();_stageView=null;
+    clearBenchDemo();
     clearTimeout(_coachRetry);_coachRetry=null;
     clearTimeout(_storyRetry);_storyRetry=0;
     _tutSynced=false;_tutEnterKey='';
@@ -5277,88 +5343,96 @@ window.CASE_ITX_GPU=__IMG85;
   window.PASTE_IMG.itx_z790=__IMG75;
   window.PASTE_IMG.itx_z890=__IMG73;
 })();
+// 按当前装配状态取景。老主板的内存特写露着 CPU，只取插槽那一层，保留散热和硅脂。
+// 坐标对应各套 900 像素宽的原画，双槽板的 CPU 和四槽板不在同一处。
+const BOARD_LAYERS={
+  '115x_2':{h:675,dimm:[539,132,51,299],paste:[445,293,1]},
+  '115x':  {h:900,dimm:[546,176,103,398]},
+  am3_2:   {h:900,dimm:[594,141,86,540],paste:[423,380,1.4]},
+  am3:     {h:900,dimm:[580,117,136,483]}
+};
 function benchPhoto(){
-  try{
-    const b=build,mb=part('mb');if(!mb)return null;
-    const fam=benchFam(mb);const set=(window.BENCH_IMG||{})[fam];if(!set)return null;
-    const n=build.rams.filter(Boolean).length;
-    if(b.case){
-      const cs=b.case.part,cool=b.cooler&&b.cooler.part;
-      const price=(cs&&cs.p)||0,liq=!!(cool&&cool.rad>0);
-      const tier=(liq||price>=700)?'high':(price<=250?'cheap':'mid');
-      /* 只有「纯 ITX」机箱才用 ITX 那张；像九尾狐 U1 这种 MATX/ITX 兼用的便宜箱子，
-         应该显示便宜档的机箱内景，不是迷你 ITX 箱。 */
-      const _itx=!!(cs&&cs.ff&&cs.ff.length===1&&cs.ff[0]==='ITX');
-      /* ITX 整机图按「有没有装独显」切换（b.gpu1），不是看 CPU 有没有核显 */
-      const _itxSrc=(b.gpu1&&window.CASE_ITX_GPU)?window.CASE_ITX_GPU:window.CASE_ITX;
-      const src=(_itx&&_itxSrc)?_itxSrc:((window.CASE_FRONT||{})[tier]||set.front);
-      return src?{src,tag:''}:null;   /* 不再打档位标签 */
-    }
-    /* CPU 装好、散热还没压：涂之前显示干净 CPU，涂完显示带硅脂的实拍图。
-       以前这里是反的：没涂时显示带硅脂的图，涂完反而跳回普通主板图。 */
-    if(part('cpu')&&!b.cooler){
-      /* 115x_2 这类「双内存槽」变体没有单独的涂硅脂图，回退到同芯片组基础图。
-         以前只查 fam 精确键，2 槽板永远取不到 PASTE_IMG，涂完还是显示干净 CPU。 */
-      const _pi=(window.PASTE_IMG||{})[fam]||(window.PASTE_IMG||{})[String(fam).replace(/_\d+$/,'')];
-      if(b.paste){
-        const src=_pi||set.cpu;
-        return src?{src,tag:'已涂硅脂'}:null;
-      }
-      if(set.cpu)return {src:set.cpu,tag:'待涂硅脂'};
-    }
-    /* 装了内存就出一张「插好内存」的工作台照片：
-       套条一次占两根槽，n=2 会自己落到 ram2 那张图（插好两条的样子）。
-       以前这个分支排在散热后面，装了散热就永远看不到内存照片。 */
-    if(b.cpu&&build.rams.filter(Boolean).length){
-      const src=n>=4?(set.ram4||set.ram2||set.ram1):(n>=2?(set.ram2||set.ram1||set.ram4):(set.ram1||set.ram2||set.ram4));
-      if(src)return {src,tag:'工作区'};
-    }
-    if(b.cooler){
-      const liq=(b.cooler.part.rad||0)>0;
-      const src=liq?(set.aio||set.air||set.cool):(set.air||set.cool||set.aio);
-      return src?{src,tag:'工作区'}:null;
-    }
-    if(b.cpu){
-      const src=n>=4?(set.ram4||set.ram2||set.ram1):(n>=2?(set.ram2||set.ram1||set.ram4):(n>=1?(set.ram1||set.ram2||set.ram4):(set.cpu||set.empty)));
-      return src?{src,tag:'工作区'}:null;
-    }
-    return set.empty?{src:set.empty,tag:'工作区'}:null;
-  }catch(e){return null;}
+  const mb=part('mb');
+  if(!mb)return null;
+  const fam=benchFam(mb),set=window.BENCH_IMG?.[fam];
+  if(!set)return null;
+  const n=build.rams.filter(Boolean).length,cpu=part('cpu'),cool=part('cooler'),cs=part('case');
+  const status=[];
+  if(cpu)status.push(build.paste?'已涂硅脂':'待涂硅脂');
+  if(cool)status.push('已装散热器');
+  if(n)status.push('内存 '+ramTotal()+'G');
+  const tag=status.join(' · ')||'主板工作区';
+  // 装机箱后仍能在主板上操作，零件齐全才切到整机图。
+  if(cs&&cpu&&cool&&build.psu&&n&&(build.sata.some(Boolean)||build.m2.some(Boolean))&&(cpu.ig||build.gpu1)){
+    const price=cs.p||0;
+    const tier=cool.rad>0||price>=700?'high':price<=250?'cheap':'mid';
+    const itx=cs.ff.length===1&&cs.ff[0]==='ITX';
+    const src=itx?(build.gpu1&&window.CASE_ITX_GPU||window.CASE_ITX):window.CASE_FRONT?.[tier];
+    if(src)return {src,tag};
+  }
+  const layers=BOARD_LAYERS[fam];
+  const memory=n>=4?set.ram4||set.ram2:n>=2?set.ram2||set.ram1:n?set.ram1:null;
+  const sink=cool?.rad?set.aio||set.air||set.cool:set.air||set.cool||set.aio;
+  // ITX 实拍的内存图已装好散热器，其余内存图没有。两种图不能混用。
+  const hasSink=fam.startsWith('itx_');
+  let src=set.empty,paste=null;
+  if(cpu){
+    if(cool){
+      src=hasSink&&memory||sink;
+      if(!src)return null;
+    }else if(build.paste){
+      paste=layers?.paste;
+      src=window.PASTE_IMG?.[fam]||set.cpu;
+    }else src=(!hasSink&&memory)||set.cpu;
+  }
+  const ram=layers&&memory&&memory!==src?memory:null;
+  return {src,tag,layers,ram,paste};
+}
+function benchLayers(photo){
+  const {ram,paste,layers}=photo;
+  if(!layers||(!ram&&!paste))return '';
+  const {h,dimm}=layers;
+  const [x,y,w,height]=dimm;
+  const slots=ram?`<svg x="${x}" y="${y}" width="${w}" height="${height}" viewBox="${dimm.join(' ')}" overflow="hidden">
+    <image href="${ram}" width="900" height="${h}"/></svg>`:'';
+  // 只有两套双槽板没有独立的硅脂画面，涂好后在原 CPU 中央显示一滴，压上散热器后遮住。
+  const dot=paste?`<g transform="translate(${paste[0]},${paste[1]}) rotate(-28) scale(${paste[2]})">
+    <ellipse cx="-1" cy="3" rx="17" ry="10" fill="#27272c" opacity=".58"/>
+    <path d="M-17 0 Q-16 -12 0 -9 Q11 -8 21 -5 Q12 8 -2 9 Q-16 9 -17 0" fill="#878b94" stroke="#656b74"/>
+    <path d="M-15 -2 Q-12 -13 17 -5 Q6 2 -5 3 Q-14 3 -15 -2" fill="#bcc1c7"/>
+    <path d="M-11 -5 Q-5 -9 5 -6" fill="none" stroke="#fafbfd" stroke-width="2.4" stroke-linecap="round"/>
+  </g>`:'';
+  return `<svg class="board-layers" aria-hidden="true" viewBox="0 0 900 ${h}" preserveAspectRatio="xMidYMid slice">${slots}${dot}</svg>`;
 }
 function renderBenchPhoto(host){
   const ph=benchPhoto();
   if(!ph)return false;
-  /* 同一张图不再重建 DOM：renderAll 每跑一次就重写 innerHTML，
-     <img> 会重播淡入动画——装完机箱后在手机上看起来就是整块台面在「抽搐」。
-     图没变就只更新右下角的小标签。 */
-  if(host.dataset.bpSig===ph.src&&host.querySelector('.benchPhotoBox img')){
-    const tg=host.querySelector('.bpTag');
-    if(tg&&tg.textContent!==ph.tag)tg.textContent=ph.tag;
-    return true;
-  }
   if(_case3d){try{_case3d.destroy();}catch(e){}_case3d=null;}
   host.classList.remove('flat');host.classList.add('photo');
-  host.innerHTML=`<div class="benchPhotoBox"><img src="${ph.src}" alt="">`+(ph.tag?`<span class="bpTag">${ph.tag}</span>`:'')+`</div>`;
-  host.dataset.bpSig=ph.src;
-  try{
-    const im=host.querySelector('.benchPhotoBox img');
-    /* 散热器已经压上去了就别再给「点这里涂硅脂」的入口：
-       客户抬来的整机本来就是装好的，点一下还能涂硅脂，等于回到拆机。
-       散热器装着的时候要涂硅脂，必须先拆。 */
-    if(im&&typeof part==='function'&&part('cpu')&&typeof build!=='undefined'&&!build.paste&&!build.cooler){
-      im.style.cursor='pointer';
-      im.title='点这里涂硅脂';
-      im.onclick=()=>{try{if(typeof applyPaste==='function')applyPaste();}catch(e){}};
-    }
-  }catch(e){}
+  // 复用底图。插拔内存、拆下散热器或切换工单时仍要同步图层、状态和涂硅脂入口。
+  if(host.dataset.bpSig!==ph.src||!host.querySelector('.benchPhotoBox img')){
+    host.innerHTML=`<div class="benchPhotoBox"><img src="${ph.src}" alt=""><span class="bpTag"></span></div>`;
+    host.dataset.bpSig=ph.src;
+    delete host.dataset.layers;
+  }
+  const img=host.querySelector('.benchPhotoBox img');
+  const key=(ph.ram||'')+'|'+(ph.paste||'');
+  if(host.dataset.layers!==key){
+    host.querySelector('.board-layers')?.remove();
+    img.insertAdjacentHTML('afterend',benchLayers(ph));
+    host.dataset.layers=key;
+  }
+  const tag=host.querySelector('.bpTag');
+  if(tag.textContent!==ph.tag)tag.textContent=ph.tag;
+  const apply=build.cpu&&!build.paste&&!build.cooler;
+  img.title=apply?'点这里涂硅脂':'';
+  img.style.cursor=apply?'pointer':'';
+  img.onclick=apply?applyPaste:null;
   return true;
 }
-let _stageView=null,_stageViewT=0;
 function renderCaseArt(){
   const host=document.getElementById('art2d');
   if(!host)return;
-  /* 刚装完电源/硬盘：强制显示机箱视图（空机箱），别跳回主板俯视图 */
-  if(_stageView==='case'){delete host.dataset.bpSig;renderCaseArtSVG();return;}
   if(renderBenchPhoto(host))return;
   delete host.dataset.bpSig;
   if(!build.case){
@@ -5382,7 +5456,7 @@ function poweredOn(){
 }
 function renderCaseArtSVG(){
   {const a=document.getElementById('art2d');
-   if(a){a.classList.add('flat');
+   if(a){a.classList.remove('photo');a.classList.add('flat');
      const on=poweredOn();
      a.classList.toggle('spin',on);
    }}
@@ -5396,7 +5470,7 @@ function renderCaseArtSVG(){
       <rect x="30" y="26" width="320" height="208" rx="18" fill="var(--rose-blush)"
         stroke="var(--rose-petal)" stroke-width="1.4" stroke-dasharray="7 7"/>
       <text x="190" y="122" fill="var(--rose-ink)" font-size="13" text-anchor="middle">还没有机箱</text>
-      <text x="190" y="144" fill="var(--rose-muted)" font-size="9.5" text-anchor="middle">先装一个机箱，才知道能塞进什么</text>
+      <text x="190" y="144" fill="var(--rose-muted)" font-size="9.5" text-anchor="middle">先选机箱，或在台面上装主板</text>
     </svg>`;
     return;
   }
@@ -5593,7 +5667,7 @@ function fmtTarget(t){
 }/* 槽位里只写型号太干了：装上去之后顺手把关键参数带出来（插槽/功耗/限长这些） */
 function slotSpec(cat,p){
   if(!p)return '';
-  if(cat==='cpu')return [p.s, p.t+'W', '多核 '+p.cs, p.ig?'核显':'无核显'].join(' · ');
+  if(cat==='cpu')return [p.s, p.t+'W', '多核 '+p.cs, p.ig?'核显':'无核显',build.paste?'已涂硅脂':'待涂硅脂'].join(' · ');
   if(cat==='mb')return [p.s, p.m+'×'+p.dimm, p.ff, 'SATA '+p.sata].join(' · ');
   if(cat==='ram')return [p.m+(p.mhz?'-'+p.mhz:''), p.cap+'G'].join(' · ');
   if(cat==='gpu')return [p.len+'mm', p.tbp+'W', 'TS '+p.ts].join(' · ');
@@ -5607,7 +5681,9 @@ function slotSpec(cat,p){
   return '';
 }
 function slotHTML(k,label,p,opt={}){
-  const filled=!!p,dis=opt.dis?'dis':'',locked=opt.locked?'locked':'';
+  const filled=!!p,dis=!filled&&opt.dis?'dis':'';
+  const reason=filled?removeReason(k):dis?'':slotRequirement(k);
+  const locked=!filled&&reason?'locked':'';
   const own=opt.own?'own':'';
   const just=_benchNew[k]&&(Date.now()-_benchNew[k]<900)?' just':'';
   const cat=slotCat(k);
@@ -5620,11 +5696,11 @@ function slotHTML(k,label,p,opt={}){
       ${canGoInv?`<button type="button" class="pick" data-go="inv" data-cat="${cat}">仓库</button>`:''}
       <button type="button" class="pick" data-go="shop" data-cat="${cat}">商店</button></span>`:'';
   const _pic=filled?pict(p):'';
-  const inner=filled?`${_pic?`<img class="slotPic" alt="" src="${_pic}">`:''}<span class="nm">${p.n}</span><span class="rm" data-rm="${k}">✕</span>`
+  const inner=filled?`${_pic?`<img class="slotPic" alt="" src="${_pic}">`:''}<span class="nm">${p.n}</span><button type="button" class="rm" aria-label="拆下${label}" data-rm="${k}">拆下</button>`
     :(canBuy?picks:(opt.plus&&!opt.locked?`<span class="plus">＋</span>`:`<span class="ico">${opt.icon||''}</span>`));
   const spec=filled?slotSpec(cat,p):'';
   return `<div class="slot ${filled?'filled':''} ${own} ${dis} ${locked}${just}" data-k="${k}">
-    <div class="k">${label}</div><div class="v">${inner}</div>${spec?`<div class="s">${spec}</div>`:''}</div>`;
+    <div class="k">${label}</div><div class="v">${inner}</div>${reason?`<div class="slot-why">${reason}</div>`:''}${spec?`<div class="s">${spec}</div>`:''}</div>`;
 }
 function renderBenchDOM(){
   const mb=part('mb'),cs=part('case');
@@ -5633,13 +5709,18 @@ function renderBenchDOM(){
   const now=Date.now();
   Object.keys(_benchNew).forEach(k=>{if(now-_benchNew[k]>1200)delete _benchNew[k];});
   const ownOf=k=>build[k]&&build[k].shop==='own';
+  const cpu=part('cpu'),order=job();
+  const integrated=cpu?.ig&&!build.gpu1&&order&&!isChenmoUpgrade(order)
+    &&!(order.cat==='工作机'&&order.tier===1)&&order.grade!=='high'&&!order.ultra&&!order.gpuPref
+    &&igScore(cpu)>=(order.target?.ts||0);
   document.getElementById('rowTop').innerHTML=
     slotHTML('case','机箱',part('case'),{icon:icon('case'),own:ownOf('case')})+
-    slotHTML('psu','电源',part('psu'),{icon:icon('psu'),locked:!cs,own:ownOf('psu')});
+    slotHTML('psu','电源',part('psu'),{icon:icon('psu'),own:ownOf('psu')});
   document.getElementById('caseInfo').innerHTML=cs
     ?`机箱：<b>${cs.n}</b><br>支持主板 <b>${cs.ff.join(' / ')}</b>　显卡限长 <b>${cs.mg}mm</b>　散热限高 <b>${cs.mc}mm</b><br>
       冷排支持 <b>${cs.rad?cs.rad+'mm':'无'}</b>　硬盘位 <b>${cs.bay}</b> 个`
-    :`<span class="warn">先装个机箱，才知道能装多大的主板、多长的显卡、多高的散热器。</span>`;
+    :mb?`台面上是 <b>${mb.ff}</b> 主板，选机箱时留意板型和配件尺寸。`:
+      '可以先选机箱，也可以先在台面上装主板。';
   try{
     const gItems=[];
     const addG=(label,p)=>{if(p)gItems.push({label,p});};
@@ -5664,8 +5745,8 @@ function renderBenchDOM(){
   try{
     const pr=document.getElementById('pasteRow');
     if(pr){
-      const need=!!part('cpu')&&!build.paste;
-      pr.innerHTML=need?`<div class="pasteHint">CPU 顶盖还没涂硅脂，散热器压上去等于白装</div>
+      const need=mb&&part('cpu')&&!build.paste&&!build.cooler;
+      pr.innerHTML=need?`<div class="pasteHint">先给 CPU 涂硅脂，再装散热器。</div>
         <button type="button" class="pasteBtn" id="btnPaste">涂硅脂</button>`:'';
       const pb=document.getElementById('btnPaste');
       if(pb)pb.onclick=applyPaste;
@@ -5676,22 +5757,24 @@ function renderBenchDOM(){
       M.2 <b>${mb.m2}</b> 个${mb.m2?`（${mb.m2spec}）`:'<span class="warn">（无 M.2 插槽）</span>'}　SATA <b>${mb.sata}</b> 个　PCIe x16 <b>${mb.pcie}</b> 条`
     :`<span class="warn">装好主板后，这里会显示 CPU 插槽、内存插槽、M.2 与 SATA 数量。</span>`;
   document.getElementById('rowMb').innerHTML=
-    slotHTML('mb','主板',part('mb'),{icon:icon('mb'),locked:!cs,own:ownOf('mb')})+
-    slotHTML('cpu','CPU',part('cpu'),{icon:icon('cpu'),locked:!mb,own:ownOf('cpu')})+
-    slotHTML('cooler','散热器',part('cooler'),{icon:icon('cooler'),locked:!part('cpu'),own:ownOf('cooler')})+
-    slotHTML('gpu1','显卡 1',part('gpu1'),{icon:icon('gpu'),locked:!mb,own:ownOf('gpu1')})+
-    slotHTML('gpu2','显卡 2',part('gpu2'),{icon:icon('gpu'),locked:!mb||!part('gpu1'),own:ownOf('gpu2')});
-  const dimm=mb?mb.dimm:4,ramSlots=Math.max(4,Math.min(8,dimm));let ramHTML='';
+    slotHTML('mb','主板',part('mb'),{icon:icon('mb'),own:ownOf('mb')})+
+    slotHTML('cpu','CPU',part('cpu'),{icon:icon('cpu'),own:ownOf('cpu')})+
+    slotHTML('cooler','散热器',part('cooler'),{icon:icon('cooler'),own:ownOf('cooler')})+
+    slotHTML('gpu1',integrated?'独显选装 · 核显够用':'显卡 1',part('gpu1'),{icon:icon('gpu'),own:ownOf('gpu1')})+
+    (build.gpu2||build.gpu1&&mb?.pcie>1?slotHTML('gpu2','显卡 2',part('gpu2'),{icon:icon('gpu'),own:ownOf('gpu2')}):'');
+  // 只有真实存在的插槽才给入口。旧档里超出新规格的已装件仍可拆回。
+  const occupied=row=>row.reduce((last,item,i)=>item?i+1:last,0);
+  const dimm=mb?.dimm||0,ramSlots=Math.max(dimm,occupied(build.rams));let ramHTML='';
   for(let i=0;i<ramSlots;i++){const use=i<dimm;
-    ramHTML+=slotHTML('ram'+i,`内存槽 ${i+1}`,ramPart(i),{plus:use&&!!mb,dis:!use,icon:icon('ram'),locked:!mb,own:build.rams[i]&&build.rams[i].shop==='own'});}
+    ramHTML+=slotHTML('ram'+i,`内存槽 ${i+1}`,ramPart(i),{plus:use&&!!mb,dis:!use,icon:icon('ram'),own:build.rams[i]&&build.rams[i].shop==='own'});}
   document.getElementById('rowRam').innerHTML=ramHTML;
-  const m2n=mb?mb.m2:0,m2Slots=Math.max(4,Math.min(8,m2n||4));let m2HTML='';
+  const m2n=mb?.m2||0,m2Slots=Math.max(m2n,occupied(build.m2));let m2HTML='';
   for(let i=0;i<m2Slots;i++){const use=i<m2n;
-    m2HTML+=slotHTML('m2'+i,`M.2 槽 ${i+1}`,m2Part(i),{plus:use,dis:!use,icon:icon('m2'),locked:!mb,own:build.m2[i]&&build.m2[i].shop==='own'});}
+    m2HTML+=slotHTML('m2'+i,`M.2 槽 ${i+1}`,m2Part(i),{plus:use,dis:!use,icon:icon('m2'),own:build.m2[i]&&build.m2[i].shop==='own'});}
   document.getElementById('rowM2').innerHTML=m2HTML;
-  const satan=mb?Math.min(mb.sata,6):0;let sHTML='';
-  for(let i=0;i<6;i++){const use=i<satan&&i<(cs?cs.bay:6);
-    sHTML+=slotHTML('sata'+i,`SATA 位 ${i+1}`,sataPart(i),{plus:use,dis:!use,icon:icon('disk'),locked:!mb,own:build.sata[i]&&build.sata[i].shop==='own'});}
+  const satan=sataLimit();let sHTML='';
+  for(let i=0;i<Math.max(satan,occupied(build.sata));i++){const use=i<satan;
+    sHTML+=slotHTML('sata'+i,`SATA 位 ${i+1}`,sataPart(i),{plus:use,dis:!use,icon:icon('disk'),own:build.sata[i]&&build.sata[i].shop==='own'});}
   document.getElementById('rowSata').innerHTML=sHTML;
   document.querySelectorAll('.slot').forEach(s=>{
     s.onclick=e=>{
@@ -5708,17 +5791,20 @@ function renderBenchDOM(){
         toast((toShop?'商店':'仓库')+' · '+(CNAME[cat]||cat));
         return;
       }
-      if(e.target.classList.contains('rm')){e.stopPropagation();removeSlot(s.dataset.k,true);save();renderAll();return;}
       const k=s.dataset.k;
-      if(slotHas(k)){removeSlot(k,true);save();renderAll();return;}
+      if(slotHas(k)){
+        e.stopPropagation();
+        if(removeSlot(k,true)!==false){save();renderAll();}
+        return;
+      }
       if(!state.activeId){toast('先接受一个工单');return;}
-      if(s.classList.contains('locked')){toast('先把前置部件装上（主板→CPU→内存→散热→显卡→电源→机箱）');return;}
+      if(s.classList.contains('locked')){toast(slotRequirement(k));return;}
       if(s.classList.contains('dis')){toast('这块主板/机箱没有这个位置');return;}
       const cat=slotCat(k);
       if(!cat){toast('这个槽位暂时不能装');return;}
       state.panel='inv';curCat=cat;
       filt=defaultFilt();
-      save();renderAll();scrollLeftTop();toast('仓库 · '+CNAME[cat]);
+      forceDocsView();save();renderAll();scrollLeftTop();toast('仓库 · '+CNAME[cat]);
     };
   });
   renderCaseArt();
@@ -5741,14 +5827,26 @@ function slotHas(k){
   if(k.startsWith('sata'))return !!build.sata[+k.slice(4)];
   return !!build[k];
 }
-function backToInventory(cat,st){ if(!st)return; addInv({cat,part:st.part,paid:st.paid,shop:st.shop,owner:st.owner||null}); }
+function backToInventory(cat,st){
+  if(st)addInv({cat,uid:st.uid,part:st.part,paid:st.paid,shop:st.shop,owner:st.owner,faulty:st.part.faulty});
+}
+function returnBenchParts(b){
+  for(const k of ['case','psu','mb','cpu','cooler','gpu1','gpu2']){
+    if(b[k]&&!b[k].owner)backToInventory(slotCat(k),b[k]);
+  }
+  for(const {first} of ramKits(b.rams||[]))if(!first.owner)backToInventory('ram',first);
+  for(const disk of [...(b.m2||[]),...(b.sata||[])])if(disk&&!disk.owner)backToInventory('disk',disk);
+}
 function removeSlot(k,manual=false){
+  if(!slotHas(k))return false;
+  const reason=removeReason(k);
+  if(reason){if(manual)toast(reason);return false;}
   if(k.startsWith('ram')){const i=+k.slice(3),s=build.rams[i];if(!s)return;
     if(s.kitId){
-      const {start,end}=ramKits(build.rams).find(k=>k.start<=i&&i<k.end);
+      const {indices}=ramKits(build.rams).find(kit=>kit.indices.includes(i));
       let paid=0;
-      for(let j=start;j<end;j++){paid+=build.rams[j].paid||0;build.rams[j]=null;}
-      backToInventory('ram',{part:s.part,paid,shop:s.shop,owner:s.owner||null});return;
+      for(const j of indices){paid+=build.rams[j].paid||0;build.rams[j]=null;}
+      backToInventory('ram',{...s,paid});return;
     }
     backToInventory('ram',s);build.rams[i]=null;return;}
   if(k.startsWith('m2')){const i=+k.slice(2),s=build.m2[i];backToInventory('disk',s);build.m2[i]=null;return;}
@@ -5757,6 +5855,16 @@ function removeSlot(k,manual=false){
   if(manual&&cur&&(k==='gpu1'||k==='gpu2'))SFX.remove();
   if(cur)backToInventory(catOf.get(cur.part)||slotCat(k),cur);
   build[k]=null;
+  if(k==='cpu')build.paste=false;
+  if(k==='gpu1'&&build.gpu2){build.gpu1=build.gpu2;build.gpu2=null;}
+}
+function clearBenchSlots(){
+  for(const k of ['gpu2','gpu1','cooler','cpu','case','psu'])removeSlot(k);
+  build.rams.forEach((r,i)=>{if(r)removeSlot('ram'+i);});
+  build.m2.forEach((r,i)=>{if(r)removeSlot('m2'+i);});
+  build.sata.forEach((r,i)=>{if(r)removeSlot('sata'+i);});
+  removeSlot('mb');
+  build.paste=false;
 }
 let _cashShown=null,_cashRAF=0;
 function setCash(v){
@@ -7290,7 +7398,7 @@ function maybeTutTip(){
   t.seen=t.seen||{};
   const tip={
     shop:['点「新」或「二手」买入，货会进仓库；买之前先看客户要跑什么'],
-    inv:['点「装上」把件放进对应槽位；灰色槽位要先装前置部件'],
+    inv:['点「装上」把配件移到工作台。拆下后会放回仓库。'],
     soft:['这里是软件配置表：查客户要跑的软件大概需要多少分']
   }[state.panel];
   if(!tip||t.seen[state.panel])return;
@@ -7735,6 +7843,7 @@ function renderShopList(){
     <span>${matched.length?'适配旧机 '+matched.length+' 张':'暂无适配卡'} · ${options.watts} W 余量</span>
     ${matched.length&&matched.length<total?`<button id="toggleGpuFit">${filterOn?'查看全部':'只看适配'}</button>`:''}</div>`:
     `<div style="font-size:11px;color:#8d95a3;margin:4px 0 6px">共 ${all.length} 件${all.length>arr.length?`，先显示 ${arr.length} 件`:''}</div>`;
+  const onBench=new Set(isInv?installedItems(build).map(it=>it.part?.n):[]);
   box.innerHTML=heading+
    arr.map(x=>{
     if(isInv){
@@ -7742,13 +7851,17 @@ function renderShopList(){
       const sell=resaleValue(x);
       const badNote=x.claim==='fail'?'仲裁失败，钱要不回来了，只能当废品卖':(x.claim==='ok'?'':'买到坏件：可以点「仲裁」要一次钱，80% 能要回来');
       const picked=options&&x.uid===filt.focusGpu;
+      const reason=brk||bad?'':!state.activeId?'先接一张工单':
+        own&&x.owner!==state.activeId?'只能装在原客户那一单':planPart(x.cat,p).error;
+      const spare=onBench.has(p.n);
       return `<div class="item inv${picked?' gpu-picked':''}"><div class="ic">${partIcon(curCat,p.kind,p,true)}</div>
-        <div class="mid"><div class="n">${p.n}${own?'<span class="tbbadge own">客户</span>':''}${brk?'<span class="tbbadge brk">故障</span>':''}${bad&&x.claim!=='ok'?'<span class="tbbadge brk">坏件</span>':''}</div>
+        <div class="mid"><div class="n">${p.n}${spare?'<span class="tbbadge">同款备用</span>':''}${own?'<span class="tbbadge own">客户</span>':''}${brk?'<span class="tbbadge brk">故障</span>':''}${bad&&x.claim!=='ok'?'<span class="tbbadge brk">坏件</span>':''}</div>
         <div class="s">${brk?'故障件 · 装不上，只能当废品卖':(bad&&x.claim!=='ok'?badNote:specOf(curCat,p))}</div>
+        ${reason?`<div class="fit-why">${reason}</div>`:''}
         <div class="irow">
           ${own?'':`<div class="ipaid">${money(x.paid)} · ${x.shop==='xianyu'?'二手':'全新'}</div>`}
           <div class="irow-acts">
-            ${(brk||bad)?'':`<button class="ibtn" data-install="${x.uid}">${picked?'装上这张':'装上'}</button>`}
+            ${(brk||bad)?'':`<button class="ibtn" data-install="${x.uid}"${reason?' disabled':''}>${picked?'装上这张':'装上'}</button>`}
             ${bad&&x.claim!=='ok'?`<button class="ibtn" data-claim="${x.uid}">仲裁</button>`:''}
             ${own?'':`<button class="ibtn ghost" data-sell="${x.uid}">${(brk||bad)?'卖废品':'卖 '+money(sell)}</button>`}
           </div>
@@ -7759,19 +7872,13 @@ function renderShopList(){
     const ub=x.u!=null?`<button class="buy u" data-buy="${x.n}" data-kind="used">二手 ${money(x.u)}</button>`:'';
     const status=x.p==null?'<span class="statonly only-used">停产 · 只有二手</span>':(x.u==null?'<span class="statonly only-new">仅全新</span>':'');
     const hit=tutMarkItem(curCat,x);
+    const conflict=state.activeId?partConflict(curCat,x):'';
     return `<div class="item${hit}"><div class="ic">${partIcon(curCat,null,x,true)}</div>
       <div class="mid"><div class="n">${x.n}${hit?'<span class="tutbadge">按这个买</span>':''}${(function(){
         try{const t=x&&x.tier;if(!t)return '';
           const cls=t==='flag'?'tFlag':(t==='mid'?'tMid':'tBudget');
           return '<span class="tierTag '+cls+'">'+(t==='flag'?'旗舰':(t==='mid'?'中端':'低端'))+'</span>';
-        }catch(e){return '';}}())}${(function(){
-        try{
-          const mbp=part('mb');if(!mbp)return '';
-          if(curCat==='cpu'&&x.s&&x.s!==mbp.s)return '<span class="tutbadge bad">插槽不符</span>';
-          if(curCat==='ram'&&x.m&&x.m!==mbp.m)return '<span class="tutbadge bad">代际不符</span>';
-        }catch(e){}
-        return '';
-      })()}</div><div class="s">${specOf(curCat,x)}${status}${off>=8?`<span class="statonly off">省 ${off}%</span>`:''}</div></div>
+        }catch(e){return '';}}())}</div>${conflict?`<div class="fit-why">${conflict}</div>`:''}<div class="s">${specOf(curCat,x)}${status}${off>=8?`<span class="statonly off">省 ${off}%</span>`:''}</div></div>
       <div class="acts">${nb}${ub}</div></div>`;
    }).join('')+(all.length>arr.length?`<div class="acts" style="justify-content:center;margin:10px 0 4px">
       <button class="mini" data-more="1">加载更多（还有 ${all.length-arr.length} 件）</button></div>`:'');
@@ -7840,7 +7947,7 @@ function bindShopList(){
       }
       save();renderAll();
       if(options){scrollLeftTop();toast('已入库，点「装上这张」给陈默换卡');}
-      else if(!tutOn())toast('已入库，点工作台上的空槽位就能装上');
+      else if(!tutOn())toast('已入库，去仓库点「装上」');
     });
   });
   document.querySelectorAll('[data-sell]').forEach(el=>el.onclick=e=>{
@@ -7868,7 +7975,10 @@ function bindShopList(){
     }catch(e){}
     const sell=resaleValue(it);
     modal('确认卖出',`<b>${it.part.n}</b><br>买入 ${money(it.paid)}　回收 <b>${money(sell)}</b>`,()=>{
-      state.cash+=sell;state.todayIn=(state.todayIn||0)+sell;state.inv.splice(i,1);save();renderAll();toast('已卖出');});
+      const index=state.inv.indexOf(it);
+      if(index<0)return;
+      state.inv.splice(index,1);
+      state.cash+=sell;state.todayIn=(state.todayIn||0)+sell;save();renderAll();toast('已卖出');});
   });
   document.querySelectorAll('[data-claim]').forEach(el=>el.onclick=e=>{
     e.stopPropagation();
@@ -7889,24 +7999,16 @@ function bindShopList(){
   document.querySelectorAll('[data-install]').forEach(el=>el.onclick=e=>{
     e.stopPropagation();
     if(!state.activeId){toast('先接受一个工单才能装机');return;}
+    if(!el.isConnected)return;
     const i=state.inv.findIndex(x=>x.uid===el.dataset.install);if(i<0)return;
     const it=state.inv[i];
     if(it.broken){toast('坏件装不上，只能当废品卖');return;}
     if(it.owner&&it.owner!==state.activeId){toast('这是客户自带的件，只能装在他那一单上');return;}
     const upgrade=it.cat==='gpu'&&isReopeningDay()&&isChenmoUpgrade(job());
-    const ok=placePart(it.cat,it.part,it.paid,it.shop,it.owner);
+    const ok=placePart(it.cat,it.part,it.paid,it.shop,it.owner,it.uid);
     if(ok==='ok'){
-      SFX.install(it.cat);
-      /* 装哪件就显示哪一层：电源/机械盘/SATA 盘是装进机箱的，显示空机箱视图；
-         M.2 是插在主板上的，显示主板视图。视图几秒后自动回到按配件推算的那张。 */
-      try{
-        const kind=(it.part&&it.part.kind)||'';
-        /* 视图跟着「最后装的那件」走，不再几秒后自动跳回：
-           装电源/机械盘/SATA 就一直停在机箱内部视图，直到装了主板类配件才回俯视图。 */
-        _stageView=(it.cat==='psu')?'case':(it.cat==='disk'?(kind==='m2'?'board':'case'):null);
-        clearTimeout(_stageViewT);
-      }catch(e){}
       state.inv.splice(i,1);
+      saveBench();
       if(state.tut){
         /* 装错同类件不算这步：只有引导点名的那件压上台面才记 */
         let _ok=true;try{const _w=tutWanted(it.cat);_ok=!_w||(it.part&&it.part.n===_w);}catch(e){}
@@ -7915,6 +8017,7 @@ function bindShopList(){
       if(upgrade&&isMobile())mViewSet('bench',true);
       save();
       if(!benchDemoAfterInstall(it))renderAll();
+      SFX.install(it.cat);
     }else toast(ok);
   });
 }
@@ -8041,7 +8144,7 @@ function applyPaste(){
   if(!part('cpu')){toast('先装 CPU');return;}
   if(build.paste){toast('已经涂过了');return;}
   if(build.cooler){toast('先拆下散热器，再涂硅脂');return;}
-  if(build.case){toast('整机已经进机箱了，要涂得先拆出来');return;}
+  if(!part('mb')){toast('先把台面上的 CPU 拆回仓库，再装主板');return;}
   build.paste=true;
   if(!tutOn())toast('硅脂涂好了，可以压散热器了');
   try{state.tut=state.tut||{};state.tut.done.paste=true;save();}catch(e){}
@@ -8102,6 +8205,8 @@ function showBenchDemo(photo,label,hold,name){
   el.style.setProperty('--hold',hold+'ms');
   img.onload=()=>{if(el.onclick===finish)el.classList.add('ready');};
   img.onerror=finish;
+  img.parentElement.querySelector('.board-layers')?.remove();
+  img.insertAdjacentHTML('afterend',benchLayers(photo));
   img.src=photo.src;
   if(img.complete&&img.naturalWidth)el.classList.add('ready');
   document.getElementById('bfLabel').textContent=label;
@@ -8115,72 +8220,123 @@ function showBenchDemo(photo,label,hold,name){
 function benchDemoAfterInstall({cat,part}){
   if(!tutOn()||tutFree())return false;
   // SATA 盘、电源还没进箱，沿用刚买到的型号图。整机留到装好机箱时展示。
-  const photo=_stageView==='case'&&!build.case?
+  const photo=!build.case&&(cat==='psu'||(cat==='disk'&&part.kind!=='m2'))?
     {isPart:true,src:pictExact(part)||PART_ICON[cat]}:benchPhoto();
   const labels={mb:'主板已就位',cpu:'CPU 已装好',cooler:'散热器已固定',ram:'内存已插好',
     disk:'硬盘已装好',psu:'电源已接好',case:'整机已装好'};
   return showBenchDemo(photo,labels[cat]||'安装完成',cat==='case'?1800:1300,part.n);
 }
-function placePart(cat,p,paid,shop,owner){
-  if(p&&p.faulty)return '这个件是坏的，装回去还是会出问题';
-  const mb=part('mb'),cs=part('case');
-  if(cat==='case'){
-    if(build.case)return '机箱槽已占';
-    if(!mb)return '先在台面上装好主板';
-    if(!build.psu)return '先把电源装上，再整机进箱';
-    if(!p.ff.includes(mb.ff))return '机箱不支持 '+mb.ff;
-    if(build.cooler){const cl=build.cooler.part;
-      if(cl.h>0&&p.mc<cl.h)return '散热器太高，限高 '+p.mc+'mm';
-      if(cl.rad>0&&p.rad<cl.rad)return '机箱装不下 '+cl.rad+' 冷排';}
-    build.case={part:p,paid,shop,owner:owner||null};return 'ok';
+// 台面和机箱都可以先开工。只有真正占用插槽的部件才依赖主板。
+function boardAttachment(){
+  if(build.cooler)return '散热器';
+  if(build.cpu)return 'CPU';
+  if(build.rams.some(Boolean))return '内存';
+  if(build.gpu1||build.gpu2)return '显卡';
+  if(build.m2.some(Boolean))return 'M.2 硬盘';
+  if(build.sata.some(Boolean))return 'SATA 硬盘';
+  return '';
+}
+function removeReason(k){
+  if(k==='cpu'&&build.cooler)return '先拆下散热器，再拆 CPU';
+  if(k==='mb'){
+    const attached=boardAttachment();
+    if(attached)return '先拆下'+attached+'，再拆主板';
   }
-  if(cat==='psu'){if(!mb)return '先装主板，台面上把电源接好';if(build.psu)return '电源槽已占，先把现有的拆下来';
-    build.psu={part:p,paid,shop,owner:owner||null};return 'ok';}
-  if(cat==='mb'){if(build.mb)return '主板槽已占，先把现有的拆下来';
-    build.mb={part:p,paid,shop,owner:owner||null};return 'ok';}
-  if(cat==='cpu'){if(!mb)return '先装主板';if(build.cpu)return 'CPU 槽已占，先把现有的拆下来';
-    /* 6~9 代酷睿不分 1151 / 1151V2：两个插槽视为同一家族，随便配 */
-    const _fam1151=s=>s==='LGA1151'||s==='LGA1151V2';
-    const _modBoard=_fam1151(mb.s)&&_fam1151(p.s);
-    if(mb.s!==p.s&&!_modBoard)return '插槽不匹配：主板 '+mb.s+'，CPU '+p.s;
-    build.cpu={part:p,paid,shop,owner:owner||null};build.paste=false;return 'ok';}
-  if(cat==='cooler'){if(!part('cpu'))return '先装 CPU';if(!build.paste)return '先在 CPU 顶盖涂硅脂，再压散热器';
-    if(build.cooler)return '散热槽已占，先把现有的拆下来';
-    if(!p.s.includes(mb.s))return '散热器不支持 '+mb.s;
-    build.cooler={part:p,paid,shop,owner:owner||null};return 'ok';}
-  if(cat==='gpu'){
-    if(!mb)return '先装主板';
-    if(!build.case)return '先把整机装进机箱，再插显卡';
-    if(build.gpu1&&!build.gpu2){if(build.gpu1.part.n!==p.n)return '双卡必须同型号';
-      if(mb.pcie<2)return '主板只有 1 条 x16';build.gpu2={part:p,paid,shop,owner:owner||null};return 'ok';}
-    if(build.gpu1)return '显卡槽已满';
-    if(build.case&&build.case.part.mg<p.len)return '显卡太长，机箱限长 '+build.case.part.mg+'mm';
-    build.gpu1={part:p,paid,shop,owner:owner||null};return 'ok';}
-  if(cat==='ram'){if(!mb)return '先装主板';if(!build.paste)return '先在 CPU 顶盖涂硅脂';if(!build.cooler)return '先压好散热器，再插内存';
-    if(p.m!==mb.m)return '内存代际不匹配：主板 '+mb.m+'，这条 '+p.m;
-    const mult=p.mult>1?p.mult:1;
-    let idx=-1;
-    for(let i=0;i+mult<=mb.dimm;i++){
-      let free=true;for(let k=0;k<mult;k++)if(build.rams[i+k]){free=false;break;}
-      if(free){idx=i;break;}
-    }
-    if(idx<0)return mult>1?('套条要连着插 '+mult+' 条，主板 '+mb.dimm+' 槽不够') : ('内存槽已插满（'+mb.dimm+' 条）');
-    /* 套条两根记同一个 kitId：拆的时候一起下台，仓库只回一件 */
-    let kid=null;
-    if(mult>1){
-      do{kid='k'+(uidSeq++);}while(build.rams.some(r=>r&&r.kitId===kid));
-    }
-    for(let k=0;k<mult;k++)build.rams[idx+k]={part:p,paid:(k===0?paid:0),shop,owner:owner||null,kitId:kid};
-    return 'ok';}
+  return '';
+}
+function slotRequirement(k){
+  if(k==='psu'||k==='case')return '';
+  if(k==='mb'||k==='cpu'){
+    // 旧存档可能只剩悬空的 CPU 或散热器，允许逐件收回，不替玩家报废。
+    const left=k==='mb'?boardAttachment():build.cooler?'散热器':'';
+    if(left)return '请先把台面上的'+left+'拆回仓库';
+    if(k==='mb')return '';
+  }
+  if(!build.mb)return '先装主板';
+  if(k==='cooler'){
+    if(!build.cpu)return '先装 CPU';
+    if(!build.paste)return '先涂硅脂';
+  }
+  if(k==='gpu2'){
+    if(part('mb').pcie<2)return '主板只有一个显卡槽';
+    if(!build.gpu1)return '先装第一张显卡';
+  }
+  return '';
+}
+function sataLimit(){
+  return Math.min(part('mb')?.sata||0,part('case')?.bay??Math.max(...K.map(k=>k.bay)));
+}
+function caseConflict(cs,mb,cooler,gpu,sataCount){
+  if(!cs)return '';
+  if(mb&&!cs.ff.includes(mb.ff))return '机箱不支持 '+mb.ff+' 主板';
+  if(gpu&&gpu.len>cs.mg)return '显卡太长，机箱限长 '+cs.mg+'mm';
+  if(cooler?.h>cs.mc)return '散热器太高，机箱限高 '+cs.mc+'mm';
+  if(cooler?.rad>(cs.rad||0))return '机箱不支持 '+cooler.rad+'mm 冷排';
+  if(sataCount>cs.bay)return '机箱硬盘位不足，最多 '+cs.bay+' 块 SATA 硬盘';
+  return '';
+}
+// 商店可以提前备货，只提示与当前机器冲突的规格。仓库实际安装时另查空位与装拆顺序。
+function partConflict(cat,p){
+  const mb=part('mb'),cs=part('case');
+  if(mb){
+    if(cat==='cpu'&&mb.s!==p.s)return '插槽不匹配，主板 '+mb.s+'，CPU '+p.s;
+    if(cat==='cooler'&&!p.s.includes(mb.s))return '散热器不支持 '+mb.s;
+    if(cat==='ram'&&p.m!==mb.m)return '主板用 '+mb.m+'，这条是 '+p.m;
+    if(cat==='disk'&&p.kind==='m2'&&!mb.m2)return '这块主板没有 M.2 插槽';
+    if(cat==='disk'&&p.kind!=='m2'&&!mb.sata)return '这块主板没有 SATA 接口';
+  }
+  if(cat==='case'&&part('gpu2')?.len>p.mg)return '第二张显卡超过机箱限长 '+p.mg+'mm';
+  if(['case','mb','cooler','gpu'].includes(cat)){
+    return caseConflict(cat==='case'?p:cs,cat==='mb'?p:mb,cat==='cooler'?p:part('cooler'),
+      cat==='gpu'?p:part('gpu1'),build.sata.filter(Boolean).length);
+  }
+  return '';
+}
+// 仓库提示和实际落位共用这次检查。失败时不改工作台、库存或成本。
+function planPart(cat,p){
+  if(!p||p.broken||p.faulty)return {error:'故障件不能装机'};
+  const mb=part('mb');
+  const key=cat==='gpu'?(build.gpu1?'gpu2':'gpu1'):cat;
+  if(build[key]&&cat!=='disk'&&cat!=='ram'){
+    return {error:cat==='gpu'?'显卡槽已满':'已装'+CNAME[cat]+'，更换前先拆下'};
+  }
+  const missing=slotRequirement(key);
+  if(missing)return {error:missing};
+  const conflict=partConflict(cat,p);
+  if(conflict)return {error:conflict};
+  if(key==='gpu2'&&build.gpu1.part.n!==p.n)return {error:'双卡必须同型号'};
+  if(cat==='ram'){
+    const count=p.mult||1;
+    if(ramTotal()+p.cap*count>mb.max)return {error:'超过主板内存上限 '+mb.max+'G'};
+    const indices=[];
+    for(let i=0;i<mb.dimm&&indices.length<count;i++)if(!build.rams[i])indices.push(i);
+    if(indices.length===count)return {row:'rams',indices};
+    return {error:count>1?'套条需要 '+count+' 个空槽':'内存槽已满'};
+  }
   if(cat==='disk'){
-    if(!mb)return '先装主板';
-    if(p.kind==='m2'){if(mb.m2<=0)return '这块主板没有 M.2 插槽';
-      for(let i=0;i<mb.m2;i++)if(!build.m2[i]){build.m2[i]={part:p,paid,shop,owner:owner||null};return 'ok';}
-      return 'M.2 槽已满（'+mb.m2+' 个）';}
-    const lim=Math.min(mb.sata,cs?cs.bay:6,6);
-    for(let i=0;i<lim;i++)if(!build.sata[i]){build.sata[i]={part:p,paid,shop,owner:owner||null};return 'ok';}
-    return 'SATA 位已满（'+lim+' 个）';}
-  return '未知类型';
+    const isM2=p.kind==='m2',row=isM2?'m2':'sata',limit=isM2?mb.m2:sataLimit();
+    if(!limit)return {error:'没有可用的 SATA 盘位'};
+    if(build[row].filter(Boolean).length<limit){
+      for(let i=0;i<limit;i++)if(!build[row][i])return {row,indices:[i]};
+    }
+    return {error:(isM2?'M.2 槽':'SATA 位')+'已满（'+limit+' 个）'};
+  }
+  return CNAME[cat]?{key}:{error:'未知类型'};
+}
+function placePart(cat,p,paid,shop,owner,uid){
+  const {error,row,indices,key}=planPart(cat,p);
+  if(error)return error;
+  const item={part:p,paid,shop,owner:owner||null,uid};
+  if(row){
+    if(indices.length>1){
+      do{item.kitId='k'+(uidSeq++);}while(build.rams.some(r=>r?.kitId===item.kitId));
+    }
+    indices.forEach((i,j)=>{build[row][i]={...item,paid:j===0?paid:0};});
+  }else{
+    build[key]=item;
+    if(key==='cpu')build.paste=false;
+  }
+  return 'ok';
 }
 function idleHTML(){
   const open=state.jobs.filter(j=>j.status==='open').length;
@@ -8335,8 +8491,21 @@ function checks(){
   const order=state.activeId?job():null;
   const b={case:part('case'),mb:part('mb'),cpu:part('cpu'),cooler:part('cooler'),
     gpu1:part('gpu1'),gpu2:part('gpu2'),psu:part('psu')};
-  const out=[],add=(ok,m,soft)=>out.push({ok,m,soft:!!soft});
-  REQ_SLOTS.forEach(([k,label,has,err])=>{if(!has())add(false,err);});
+  const out=[],add=(ok,m,soft=false)=>out.push({ok,m,soft});
+  // 物理限制不能靠后期验机概率放行。分类与提示措辞无关。
+  const physical=(ok,m)=>out.push({ok,m,hard:true});
+  REQ_SLOTS.forEach(([,,has,err])=>{if(!has())physical(false,err);});
+  // 未装齐时在「检查」页提醒性能；装齐后同步到顶部。隐藏分数的单只给方向。
+  const incomplete=out.length>0;
+  const unmet=(m,soft=false)=>out.push({ok:false,m,soft,target:true});
+  if(order?.target&&!order.repair&&b.cpu){
+    const want=order.target,score=totalScore();
+    if(score.cs<want.cs)unmet(order.hideScore?'CPU 多核性能不足':'CPU 多核 '+score.cs+' / 目标 '+want.cs,incomplete);
+    if(!isChenmoUpgrade(order)&&(b.gpu1||b.cpu.ig)&&score.ts<want.ts){
+      const source=b.gpu1?'显卡':'核显';
+      unmet(order.hideScore?source+'性能不足':source+'跑分 '+score.ts+' / 目标 '+want.ts,incomplete);
+    }
+  }
   if(isChenmoUpgrade(order)){
     const changed=[build.gpu1,build.gpu2].some(g=>g&&g.owner!==order.id);
     if(!changed)add(false,b.gpu1?'请换下陈默带来的原显卡':'还没给陈默装独立显卡');
@@ -8345,29 +8514,36 @@ function checks(){
       add(score>=order.target.ts,'显卡跑分 '+score+' / 目标 '+order.target.ts);
     }
   }
-  if(b.cpu&&b.mb)add(b.cpu.s===b.mb.s,b.cpu.s===b.mb.s?'CPU 插槽匹配':'CPU '+b.cpu.s+' 与主板 '+b.mb.s+' 不匹配');
+  if(b.cpu&&b.mb)physical(b.cpu.s===b.mb.s,b.cpu.s===b.mb.s?'CPU 插槽匹配':'CPU '+b.cpu.s+' 与主板 '+b.mb.s+' 不匹配');
   if(b.mb){
     const bad=build.rams.filter(r=>r&&r.part.m!==b.mb.m);
-    add(!bad.length,!bad.length?'内存代际匹配':'有内存条与主板代际不符');
-    add(build.rams.filter(Boolean).length<=b.mb.dimm,'内存条数 '+build.rams.filter(Boolean).length+' / 槽位 '+b.mb.dimm);
-    add(ramTotal()<=b.mb.max,'内存 '+ramTotal()+'G / 上限 '+b.mb.max+'G');
+    physical(!bad.length,!bad.length?'内存代际匹配':'有内存条与主板代际不符');
+    physical(build.rams.filter(Boolean).length<=b.mb.dimm,'内存条数 '+build.rams.filter(Boolean).length+' / 槽位 '+b.mb.dimm);
+    physical(ramTotal()<=b.mb.max,'内存 '+ramTotal()+'G / 上限 '+b.mb.max+'G');
     /* 工单的目标内存也要算进来：4G 顶着 8G 的目标，不能再显示「全部通过」 */
     try{
       const j=state.activeId?job():null;
       const t=j&&j.target;
-      if(!j?.repair&&t&&t.ram&&ramTotal()<t.ram)add(false,'内存 '+ramTotal()+'G / 目标 '+t.ram+'G');
+      if(!j?.repair&&t&&t.ram&&ramTotal()<t.ram)unmet('内存 '+ramTotal()+'G / 目标 '+t.ram+'G');
     }catch(e){}
     const usedM2=build.m2.filter(Boolean).length,usedSata=build.sata.filter(Boolean).length;
-    add(usedM2<=b.mb.m2,'M.2 已用 '+usedM2+' / '+b.mb.m2);
-    add(usedSata<=b.mb.sata,'SATA 已用 '+usedSata+' / '+b.mb.sata);
+    physical(usedM2<=b.mb.m2,'M.2 已用 '+usedM2+' / '+b.mb.m2);
+    physical(usedSata<=b.mb.sata,'SATA 已用 '+usedSata+' / '+b.mb.sata);
   }
   if(b.cooler&&b.cpu)add(b.cooler.cap>=coolNeed(b.cpu),'散热 '+b.cooler.cap+'W / 需要 '+coolNeed(b.cpu)+'W（CPU 标称 '+b.cpu.t+'W）');
-  if(b.cpu&&b.cooler&&!build.paste)add(false,'CPU 没涂硅脂，散热器压上去也白搭');
+  if(b.cpu&&b.cooler&&!build.paste)physical(false,'CPU 没涂硅脂，散热器压上去也白搭');
   if(b.cpu&&!build.paste&&!b.cooler)add(false,'CPU 还没涂硅脂',true);
-  if(b.mb&&b.case)add(b.case.ff.includes(b.mb.ff),b.case.ff.includes(b.mb.ff)?'主板装得进机箱':'机箱不支持 '+b.mb.ff);
-  if(b.gpu1&&b.case)add(b.case.mg>=b.gpu1.len,'显卡 '+b.gpu1.len+'mm / 限长 '+b.case.mg+'mm');
-  if(b.gpu2&&b.gpu1)add(b.gpu1.n===b.gpu2.n,'双卡同型号');
-  if(b.cpu&&!b.cpu.ig&&!b.gpu1)add(false,'该 CPU 无核显，必须装独立显卡');
+  if(b.mb&&b.cooler&&!b.cooler.s.includes(b.mb.s))physical(false,'散热器不支持 '+b.mb.s);
+  if(b.case){
+    const conflict=partConflict('case',b.case);
+    if(conflict)physical(false,conflict);
+    else if(b.mb)physical(true,'主板和配件装得进机箱');
+  }
+  if(b.gpu2){
+    if(!b.gpu1||b.mb?.pcie<2)physical(false,'这块主板不能安装第二张显卡');
+    else physical(b.gpu1.n===b.gpu2.n,'双卡必须同型号');
+  }
+  if(b.cpu&&!b.cpu.ig&&!b.gpu1)physical(false,'该 CPU 无核显，必须装独立显卡');
   if(b.psu&&!repUnlocked())add(b.psu.w>=powerNeed(),'需要 '+powerNeed()+'W / 电源 '+b.psu.w+'W');
   /* 档位检查（旗舰单）：
        主板/电源/散热 必须是旗舰件；
@@ -8495,7 +8671,8 @@ function renderChecks(){
       预计利润 <b class="profit${spare+labor<0?' loss':''}">${money(spare+labor)}</b></div>
       <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
       <button class="primary" id="btnDeliver">开机测试并交付</button>
-      ${j.story?`<button class="btn-soft" id="btnClearBench">清空工作台</button>`:`<button class="bad" id="btnAbandon">放弃本单</button>`}</div>`;
+      <button class="btn-soft" id="btnClearBench"${benchIsEmpty()?' disabled':''}>清空工作台</button>
+      ${j.story?'':'<button class="bad" id="btnAbandon">放弃本单</button>'}</div>`;
     document.getElementById('btnDeliver').onclick=confirmDeliver;
     try{if(_readyUntil&&Date.now()<_readyUntil)document.getElementById('btnDeliver').classList.add('readyPulse');}catch(e){}
     try{
@@ -8509,10 +8686,7 @@ function renderChecks(){
     const ab=document.getElementById('btnAbandon');if(ab)ab.onclick=()=>{
       const cur=state.activeId?job():null;
       modal('放弃本单','已装的件会退回仓库，客户给差评。确认？',()=>{
-        ['case','psu','mb','cpu','cooler','gpu1','gpu2'].forEach(k=>{if(slotHas(k))removeSlot(k);});
-        build.rams.forEach((r,i)=>{if(r)removeSlot('ram'+i);});
-        build.m2.forEach((r,i)=>{if(r)removeSlot('m2'+i);});
-        build.sata.forEach((r,i)=>{if(r)removeSlot('sata'+i);});
+        clearBenchSlots();
         if(cur){
           cur.status='rejected';
           if(cur.story){state.story.done[cur.storyId]=true;}
@@ -8522,8 +8696,8 @@ function renderChecks(){
         if(cur&&state.benches)delete state.benches[cur.id];
         state.activeId=null;build=newBuild();state.panel='jobs';save();renderAll();});
     };
-    const cb=document.getElementById('btnClearBench');
-    if(cb)cb.onclick=()=>{
+    const clear=()=>{
+      if(job()!==j||benchIsEmpty())return;
       /* 客户的整机不抖散：先把自带的件收进整机、整机回仓库，再收玩家自己的件 */
       const mid=state.benchMachines&&state.benchMachines[state.activeId];
       const md=(mid?getMachine(mid):null)
@@ -8531,12 +8705,14 @@ function renderChecks(){
         || null;
       let back=0;
       if(md)back=machineBackToInv(md);
-      ['case','psu','mb','cpu','cooler','gpu1','gpu2'].forEach(k=>{if(build[k])removeSlot(k);});
-      build.rams.forEach((r,i)=>{if(r)removeSlot('ram'+i);});
-      build.m2.forEach((r,i)=>{if(r)removeSlot('m2'+i);});
-      build.sata.forEach((r,i)=>{if(r)removeSlot('sata'+i);});
+      clearBenchSlots();
       save();renderAll();
-      toast(md?'旧机已整机收回仓库'+(back?'（'+back+' 个件）':''):'工作台已清空，工单还在');
+      toast(back?'旧机已整机收回仓库（'+back+' 个件）':'工作台已清空，工单还在');
+    };
+    document.getElementById('btnClearBench').onclick=()=>{
+      if(j.story){clear();return;}
+      modal('清空工作台？','这张工单会保留，台上的配件会退回仓库。',clear);
+      document.getElementById('mYes').textContent='拆回仓库';
     };
   }else document.getElementById('deliverBox').innerHTML='';
 }
@@ -8815,9 +8991,8 @@ function deliver(){
   const bad=checks().filter(c=>!c.ok&&!c.soft);
   /* 真·开不了机（缺件、插槽不对、装不进、尺寸不够）还是一律打回；
      客户要求类（内存频率、混插）算「能开机但会被挑毛病」，第三周起可以硬交 */
-  const HARD_RE=/缺少|不匹配|不支持|装不进|限长|双卡|无核显|代际|条数|已用|上限/;
-  const hardBad=bad.filter(c=>HARD_RE.test(c.m));
-  const softBad=bad.filter(c=>!HARD_RE.test(c.m));
+  const hardBad=bad.filter(c=>c.hard);
+  const softBad=bad.filter(c=>!c.hard&&!c.target);
   if(hardBad.length){
     failResult(box,'<b>开不了机</b><br>'+hardBad.map(b=>'· '+b.m).join('<br>'),'开不了机：'+hardBad[0].m);
     return;
@@ -9697,7 +9872,11 @@ function closeBusinessDay(){
   const _carry=[];let _expired=0;
   for(const j of state.jobs){
     if(j.status!=='open'&&j.status!=='taken')continue;
-    if(j.dueDay!=null&&j.dueDay<_nextDay){_expired++;}
+    if(j.dueDay!=null&&j.dueDay<_nextDay){
+      _expired++;
+      // 逾期退单时，留在台上的自购件和套条应退回货架，客户自带件随客户带走。
+      if(state.benches[j.id])returnBenchParts(state.benches[j.id]);
+    }
     else {if(j.status==='taken'&&!j.bulkQty)j.status='open';_carry.push(j);}   /* 接了没做完的退回"待接"，工作台进度还在 */
   }
   const _fresh=makeJobs(next,_nextDay);
@@ -9949,9 +10128,9 @@ document.addEventListener('visibilitychange',()=>{
 document.getElementById('tbMask').onclick=e=>{if(e.target.id==='tbMask'){const o=state.tb;if(o){o.closed=true;save();}tbRender();}};
 document.getElementById('tbMini').onclick=()=>{
   const owner=state,o=state.tb;
-  if(!o||o.bought||Scene.busy()||sceneBusy())return;
+  if(!tbCurrent(o)||Scene.busy()||sceneBusy())return;
   const show=()=>{
-    if(owner!==state||o!==state.tb)return;
+    if(owner!==state||!tbCurrent(o))return;
     state.story.flags.catCafeIntro=1;
     o.closed=false;
     save();
@@ -10288,14 +10467,13 @@ function showTitle(){
     if(!g.intro)return;
     const shelf=document.createElement('div');
     shelf.className='disc-shelf';
-    let html='<b>留声机 · 唱片</b>';
+    let html='';
     if(g.own.legend)html+=discCard(DISCS.legend,true);
     else if(g.phone||g.day3)html+='<button class="mini" data-gramo="legend">拨打纸袋上的号码 · ¥1,500</button>';
-    else html+='<p>重开第 3 天起，会有卖唱片的客人上门。</p>';
     if(g.own.seven)html+=discCard(DISCS.seven,true);
     else if(g.shop7)html+='<button class="mini" data-gramo="seven">7co 典藏集 · ¥2,200</button>';
-    else html+='<p>修好某菇的旧电脑，可以买到 7co 典藏集。</p>';
-    shelf.innerHTML=html;
+    // 唱片和联系方式只在玩家亲自遇到之后出现。
+    shelf.innerHTML='<b>留声机 · 唱片</b>'+(html||'<p>唱片架还空着，先听听店内配乐吧。</p>');
     body.appendChild(shelf);
     shelf.querySelectorAll('[data-gramo]').forEach(button=>{
       button.onclick=()=>{
@@ -10319,8 +10497,9 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01445':['工作台和仓库同步更新。装拆遇到限制时，会提示下一步该做什么。','微信来信时手机会亮屏响一声，轻触就能查看。','旺财多了两种表情，递奶茶时换了新配音。精简了 B 站和唱片架的提示。'],
     '01444':['陈默和旺财拍第一条装机视频时的五句对白都配好音了。','交机并发过视频后，点「电脑」→「B站」→「回看拍摄剧情」就能重听。回看不消耗素材。','发视频会显示播放量。更新勤、口碑好，更容易涨粉，偶尔还能上推荐。第二天开店时也可能收到新关注。','游戏里超过一周没更新视频，偶尔有人取关。关掉游戏不计时。'],
-    '01443':['收到爸爸的留声机后，点底栏「留声机」就能换六首店内配乐。原有唱片和存档保留。','给陈默换完显卡，可以跟他一起拍第一条视频。以后点「电脑」里的「B站」就能再拍。','修好了粉丝满千却没多来订单的问题。','剧情和微信旁白只显示文字。爸爸亲自念了纸条，落款不念。','不是阿妈送奶茶时又开始学吴京了。三句台词都配上了她的声音。','移除顶部动效开关。短片随时可以点右上角跳过。'],
+    '01443':['收到爸爸的留声机后，点底栏「留声机」就能换六首店内配乐。原有唱片和存档保留。','给陈默换完显卡，可以跟他一起拍第一条视频。以后点「电脑」里的「B站」就能再拍。','剧情和微信旁白只显示文字。爸爸亲自念了纸条，落款不念。','不是阿妈送奶茶时的三句台词都有了配音。','移除顶部动效开关。短片随时可以点右上角跳过。'],
     '01442':['新手引导中，确认购买后会直接高亮刚买到的配件。','安装特写会显示配件型号，轻触即可继续。关闭动效可直接进入下一步。'],
     '01441':['开业到陈默换卡交机的剧情、微信、工单和新手引导加入配音。','自动阅读会等这一句说完。点「上一句」可以重听，在声音设置里可以调整语音音量。'],
     '01440':['开业那天，墨桀问起饭钱时，旺财多回了一句。'],
@@ -10734,6 +10913,8 @@ function canAutoUpdate(){
     return false;
   }
   window.__WC_BACK=function(){
+    const wake=document.getElementById('wxWake');
+    if(wake){wake.click();return 'closed';}
     if(StoryReader.stop())return 'closed';
     /* 有弹窗/面板开着：先收掉，不退出 */
     if(closeTopLayer()) return 'closed';

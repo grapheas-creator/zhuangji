@@ -20,7 +20,7 @@
 仓库已包含客户端需要的配音。只在替换录音时，才需要用带有 `index.json`、`配音对照.csv` 和 Ogg / FLAC 文件的混合压缩包重新导入。
 
 ```sh
-python tools/import-voices.py /path/to/wangcai-voice-01444-mixed.zip
+python tools/import-voices.py /path/to/wangcai-voice-01445-mixed.zip
 node tools/prepare-boot-media.mjs
 python tests/test_game.py
 ```
@@ -29,7 +29,7 @@ python tests/test_game.py
 
 剧情和微信的旁白只显示字幕。导入时会跳过角色为「旁白」的文件。留声机纸条用独立角色「父亲的便笺」，保留爸爸的录音和整屏插画。背面字幕为「碟自己买——爸」，录音正文只填“碟自己买”。旧版混合包里这两句是旺财的录音，导入脚本会拒绝使用。
 
-不是阿妈的三句台词使用 `showCase`，每句独占一页。短片引导里陈默和旺财的五句对白用 `playVideoStory`，对应 `plot:videoIntro`，收在 `chenmo` 组。第 01 和 05 页是无声旁白。01444 的 `video_04` 使用第二版录音 `video_04_v2.wav`，保留完整的 1.63 秒。
+01445 的奶茶对白 `cafe_02` 使用 `cafe_02_v2.wav`，5.47 秒无损 FLAC。放杯子的旁白不朗读，接下来不是阿妈的三句台词使用 `showCase`，每句独占一页。短片引导里陈默和旺财的五句对白用 `playVideoStory`，对应 `plot:videoIntro`，收在 `chenmo` 组。第 01 和 05 页是无声旁白。01444 的 `video_04` 使用第二版录音 `video_04_v2.wav`，保留完整的 1.63 秒。
 
 请在完整配音包里追加或替换录音，导入会重建整份索引。
 

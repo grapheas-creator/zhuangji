@@ -80,7 +80,7 @@ def check_cues():
     index = json.loads((ROOT/'cues.js').read_text().split('window.WC_EFFECTS=')[1].rstrip(';\n'))
     # Only visible actions have cues. Music preview is routed separately.
     assert set(index)=={'ram','ram2','gpu','gpu2','remove','remove2','case','boot',
-                        'shutter','knock','tea','preview'}
+                        'shutter','knock','tea','preview','message'}
     last = 0
     for name,(start,duration) in index.items():
         a = round(start*RATE)

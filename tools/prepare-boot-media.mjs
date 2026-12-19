@@ -90,8 +90,6 @@ function portraitIndex() {
     record(path,readFileSync(new URL(path,root)));
     lines.push(`window.PORTRAIT_VIDEO.${key}=WCAssets.url('${path}');`);
   }
-  // The smirk uses Mo-Jie's regular idle motion.
-  lines.push('window.PORTRAIT_VIDEO.mojie_smirk=window.PORTRAIT_VIDEO.mojie_default;');
   return lines.join('\n');
 }
 const media = [unpack('core'),unpack('bench'),portraitIndex()].join('\n');
@@ -104,6 +102,7 @@ const voices=readdirSync(new URL('assets/voice/',root)).filter(name=>name.endsWi
 const assets = [
   'robbery.webp','shop_robbed.webp','shop-closed.webp','pc_wall.webp','gramo.webp','diagcard.webp','sakura-shop.webp','officer-liu.webp',
   'aftermath.webp','wangcai-call.webp','wangcai-footage.webp','cafe-counter.webp',
+  'wangcai-listen.webp','wangcai-tease.webp',
   'vlog/setup.webp','vlog/fasten.webp','vlog/power.webp','vlog/reveal.webp','vlog.js',
   'ama-avatar.webp','ama-cups.webp','ama-relaxed.webp','ama-phone.webp','scene-portrait.js','story-reader.js',
   ...[...music,'cues'].map(name=>'audio/'+name+'.ogg'),

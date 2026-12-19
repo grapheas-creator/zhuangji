@@ -80,6 +80,25 @@ class Cue:
         return x*(self.peak/np.max(abs(x)))
 
 
+def message_alert(rand):
+    # One handset ping. A short contact buzz under two rounded glass notes.
+    # Render the motor here so silent mode also silences it on every WebView.
+    c = Cue(.72,-15.8,rand)
+    t = c.t
+    motor = TAU*(176*t-.74*(1-np.exp(-t/.032)))
+    contact = np.sin(motor)+.36*np.sin(2*motor)+.19*np.sin(3*motor)
+    c.add(contact*env(t,.009,.072)*np.clip((.157-t)/.047,0,1),level=.24)
+    c.brush(.007,.024,370,1520,.007,.044)
+    for at, freq, decay, level in ((.033,784,.059,.78),(.168,1046.5,.098,1)):
+        # The pitch settles quickly after the attack. Higher modes fall
+        # away first, leaving a soft, short tail on the second note.
+        phase = TAU*freq*(t+.00043*(1-np.exp(-t/.011)))
+        note = np.sin(phase)*env(t,.005,decay)
+        glass = mode(t,freq,decay,[(2.006,.23,.57),(3.14,.083,.28),(4.21,.03,.18)])
+        c.add(note+glass*(1-np.exp(-t/.002)),at,level)
+    return c
+
+
 def effects():
     cues = {}
     rand = np.random.default_rng(153)
@@ -188,7 +207,7 @@ def effects():
     clips, offsets = [], {}
     gap = np.zeros(round(RATE*.055))
     cursor = 0
-    for label,c in [*cues.items(),('preview',None)]:
+    for label,c in [*cues.items(),('preview',None),('message',message_alert(rand))]:
         clip = c.finish() if c else hook
         offsets[label] = [round(cursor/RATE,6),round(len(clip)/RATE,6)]
         clips.extend([clip,gap])

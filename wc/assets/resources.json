@@ -810,6 +810,16 @@
     "sha256": "d1bbe1c53f09cf698dd433fff3d43a9de392e950b760b959a4de9e97cac698fa"
   },
   {
+    "path": "assets/wangcai-listen.webp",
+    "size": 177638,
+    "sha256": "b72c89be4009c1712390ff699d1f41a7c2964a48db882dc31424a025534d7199"
+  },
+  {
+    "path": "assets/wangcai-tease.webp",
+    "size": 198080,
+    "sha256": "78c8bc614ca16874ad11f4f8b91f0d6b388fdb3f933302b5acb891caccd81bb4"
+  },
+  {
     "path": "assets/vlog/setup.webp",
     "size": 210312,
     "sha256": "353af1921ffa473feca3896c64176a5e7a36f2a01ecbfd7501b21104b04cccb4"
@@ -831,8 +841,8 @@
   },
   {
     "path": "assets/vlog.js",
-    "size": 10839,
-    "sha256": "0772db2b418af735523723fed07eb3144f25c78e242a138e6951201585ea8a2d"
+    "size": 10261,
+    "sha256": "968955b141375583bc16ccfe2d91e76bfffa8428bbb9ea8b12dcb6c46e736a95"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -896,13 +906,13 @@
   },
   {
     "path": "assets/audio/cues.ogg",
-    "size": 113094,
-    "sha256": "e26249c9c16a826dcc8fa4c4c983f35beb7841c4925b82240f82ec4c0da7f2fa"
+    "size": 119726,
+    "sha256": "9fd2d54c1bf3bc0667ccd1f633ecb5fd6f0b61998ca06ad9633eb0f91290a3a0"
   },
   {
     "path": "assets/voice/case.bin",
-    "size": 1122658,
-    "sha256": "1e2d874a4a6f85a133dc8fa5a4d3a5fac561547a2be58cb68833da6920b14288"
+    "size": 1165813,
+    "sha256": "eae6771f2182d8ef5c96bd4970fc6528761ed774fd13500b39701ccfcc590ff1"
   },
   {
     "path": "assets/voice/chenmo.bin",
@@ -931,8 +941,8 @@
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 17763,
-    "sha256": "dc1a5788908f85ee15c000d2d758efe5310fff837a12aa20437f0dd842614c7e"
+    "size": 17764,
+    "sha256": "406659479c2b242fcfcf0ba7606c98a27902396037f8a2df4bd0b1292ae8b1c8"
   },
   {
     "path": "assets/audio/parts.js",
@@ -941,8 +951,8 @@
   },
   {
     "path": "assets/audio/cues.js",
-    "size": 346,
-    "sha256": "3ebaea6785bfd9caf8b27387a954af74e852decc90b2a59398882643cb17017c"
+    "size": 370,
+    "sha256": "5bfcb2925936a97072a95c9a88ab368cee3f84454ac064cd1c0e1c786064f6ef"
   },
   {
     "path": "assets/score.js",
@@ -951,13 +961,13 @@
   },
   {
     "path": "assets/audio.js",
-    "size": 18381,
-    "sha256": "ef1706e0f3ba53e297c59794cf2f208b613f219703ffe33eb618f61ea83cd48d"
+    "size": 18391,
+    "sha256": "8e6976b2fff1e32d0015784528e30c57cd9fd72315805620aa26492d9a36515d"
   },
   {
     "path": "assets/media-index.js",
-    "size": 10015,
-    "sha256": "c237b53d3e19a78d4d5b3adad29f3f79c737b38514c5d876887b105ede3c8ddb"
+    "size": 9944,
+    "sha256": "1b57cbb693ccd4a8fcf6c3fff6f6cde1a489726bc7eecddbcd2603f774c4aa20"
   },
   {
     "path": "assets/art-coach-full.js",
@@ -986,8 +996,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 643692,
-    "sha256": "d41ff27d7cdc380ba8cdbc68def84c424231c6370abb3b46ff5ef823c162a5b5"
+    "size": 649630,
+    "sha256": "b3af21502d3ba78149a6ab6910da9aa39b64f8547de5c86fc721d1fe672437ca"
   },
   {
     "path": "assets/misc-stats.js",
@@ -1001,8 +1011,8 @@
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 51034,
-    "sha256": "3ffee1bf61093fa07683d3c20b7e3cace5d8872f11d16dcc02ebddc04fb0a897"
+    "size": 55650,
+    "sha256": "340426150204d2fec147f3fd8d251fce60d16dddf624fe9f022538a7718f9e8c"
   },
   {
     "path": "assets/art-sprites.js",

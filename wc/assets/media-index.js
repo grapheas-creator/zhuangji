@@ -94,4 +94,3 @@ window.PORTRAIT_VIDEO.mojie_skirt=WCAssets.url('assets/portraits/mojie_skirt.web
 window.PORTRAIT_VIDEO.mojie_dress=WCAssets.url('assets/portraits/mojie_dress.webm');
 window.PORTRAIT_VIDEO.wangcai_default=WCAssets.url('assets/portraits/wangcai_default-loop.webm');
 window.PORTRAIT_VIDEO.wangcai_work=WCAssets.url('assets/portraits/wangcai_work-loop.webm');
-window.PORTRAIT_VIDEO.mojie_smirk=window.PORTRAIT_VIDEO.mojie_default;

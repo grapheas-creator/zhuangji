@@ -50,18 +50,14 @@ window.WCVideoPost=(()=>{
   function card(game,{first=false,published=false}={}){
     const fans=count(game.fans),post=game.latestVideo,days=daysLeft(game);
     const replay=!published&&(game.story.flags.lastVideoDay||fans>0);
-    const bonus=orderBonus(fans),gain=count(post?.gain);
-    const next=(bonus+1)*1000;
+    const gain=count(post?.gain);
     const hint=days===2?'今天的素材用完了，后天再拍。':days?'明天就能再拍一条了。':
       post&&game.day-game.story.flags.lastVideoDay>=7?'一周没更新了，再不发可能会有人取关。':'今天的装机素材够剪一条了。';
-    const progress=bonus===3?'每天多来 3 单，已经到上限啦。':
-      `再涨 ${next-fans} 粉，每天就能多来 ${bonus+1} 单。`;
-    const unlocked=published&&bonus>orderBonus(fans-gain);
     const report=post?`${post.hot?'上了推荐':published?'这条视频':'上条视频'} · ${count(post.views).toLocaleString('zh-CN')} 次播放${published?'':' · 涨粉 '+gain}`:'';
     if(first)return `<div class="post-card first-film">
       <img alt="" src="${art('setup')}">
       <b>拍下开机那一刻，发到 B 站</b>
-      <p>每两天能拍一条。看的人越多，越容易涨粉。每满 1,000 粉，每天多来一单，最多加 3 单。</p>
+      <p>每两天能拍一条。发出去就能看到播放量和新关注。</p>
       <p class="post-hint">下次点「电脑」里的「B站」，或去「生活」里找「拍条视频」。</p>
     </div>`;
     return `<div class="post-card">
@@ -69,10 +65,7 @@ window.WCVideoPost=(()=>{
       <div class="post-stats">粉丝 <b>${fans.toLocaleString('zh-CN')}</b>${published?`<strong>+${gain}</strong>`:''}
         ${replay?'<button type="button" id="postReplay">回看拍摄剧情</button>':''}
       </div>
-      <div class="post-meter"><i style="width:${bonus===3?100:(fans%1000)/10}%"></i></div>
       ${report?`<p class="post-reach">${report}</p>`:''}
-      <p>${unlocked?`从明天起，每天多来 ${bonus} 单！`:progress}</p>
-      ${!post||bonus>=2?'<p>每天最多亲手装 5 台，忙不过来可以请师傅。</p>':''}
       <p class="post-hint">${published?'明早再看看，说不定还有人关注。':hint}</p>
     </div>`;
   }

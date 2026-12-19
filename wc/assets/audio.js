@@ -17,7 +17,7 @@
   let activePreview='',pendingCue=null,scoreSerial=0,lastAction=-Infinity;
   const streamOnly=new Set();
   const sounds=new Map(),last=new Map(),rounds=new Map();
-  const sceneEffects=['shutter','knock','tea'];
+  const sceneEffects=['shutter','knock','tea','message'];
   const enabled=()=>ready&&!hidden&&!muted;
   const canRecord=()=>enabled()&&!hold&&levels.music>0&&activePreview!=='music';
   const asset=name=>WCAssets.url('assets/audio/'+name+'.ogg');
