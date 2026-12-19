@@ -32,7 +32,7 @@ class ReleaseTests(unittest.TestCase):
         folder = ROOT / "wc/assets/voice"
         raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
         entries = json.loads(raw.strip().removesuffix(";"))
-        self.assertEqual(len(entries), 85)
+        self.assertEqual(len(entries), 90)
         self.assertNotIn("旁白", {r["who"] for r in entries})
         notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
         self.assertEqual(notes, {"gift_03": "「店里就你一个人，嫌静了就放点歌。」",
@@ -518,6 +518,7 @@ class GameTests(unittest.TestCase):
             if(!__ARC.resume())throw new Error(step);
           }
           resume('case');
+          resume('videoIntro');
           for(const difficulty of ['wangcai','mojie','mogu','486']){
             state.diff=difficulty;
             resume('result');
@@ -1583,7 +1584,7 @@ class GameTests(unittest.TestCase):
           hideTitle();
           state.tut.guideOff=true;
           state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17};
-          Object.assign(state,{day:17,fans:268,cash:8641,activeId:null,jobs:[],dayTotal:0});
+          Object.assign(state,{day:17,seed:1,fans:268,cash:8641,activeId:null,jobs:[],dayTotal:0});
           __GRAMO.sync();renderAll();
         }""")
 
@@ -1592,17 +1593,50 @@ class GameTests(unittest.TestCase):
         self.p.emulate_media(reduced_motion="reduce")
         self.js("""([step,fans])=>{
           const d=JSON.parse(JSON.stringify({state,build}));
-          Object.assign(d.state,{day:17,cash:8641,dayTotal:1,jobs:[],fans});
+          Object.assign(d.state,{day:17,seed:1,cash:8641,dayTotal:1,jobs:[],fans});
           d.state.story.flags={opening:1,robbery:1,reopen:1,reopenDay:17,arcStep:step};
           d.state.story.done={c1d1:1,c1d2:1,c3d1:1};
           d.state.tut.guideOff=true;
           restoreSave(d);
         }""",[step,fans])
 
+    def test_video_dialogue_voices_match_pages_and_replay(self):
+        self.prepare_video()
+        self.p.emulate_media(reduced_motion="reduce")
+        self.js("state.story.done.c3d1=1;state.story.flags.lastVideoDay=17;save();__ARC.videoUI()")
+        self.p.locator("#postReplay").click()
+        self.p.locator("#plotEvent.on").wait_for()
+        self.assertIn("桌角的手机",self.p.locator("#galText").inner_text())
+        self.assertIsNone(self.js("WCAudio.status.voice"))
+
+        def check_voice(clip,who,text,timeout=4000):
+            self.p.wait_for_function("id=>WCAudio.status.voice===id",arg=clip,timeout=timeout)
+            self.assertEqual(self.p.locator("#galWho").inner_text(),who)
+            self.assertEqual(self.p.locator("#galText").inner_text().replace("\n",""),text)
+
+        self.js("plotEvent.click()")
+        check_voice("video_02","陈默","等等，刚才那段再放一遍。")
+        self.js("plotEvent.click()")
+        check_voice("video_03","旺财","你走进塔里那段？")
+        self.js("plotEvent.click()")
+        check_voice("video_04","陈默","……往前倒。刚开机那儿。")
+        self.js("plotEvent.click()")
+        self.assertTrue(self.js("galCg.src===PLOT_ARTS.fan && !WCAudio.status.voice"))
+        self.js("galPrev.click()")
+        check_voice("video_04","陈默","……往前倒。刚开机那儿。")
+        self.js("plotEvent.click();plotEvent.click()")
+        check_voice("video_06","陈默","拿我这台拍条视频，发 B 站呗。比发传单管用。")
+        self.p.locator("#plotEvent .story-auto").click()
+        check_voice("video_07","旺财","成。那你先别走，帮我举个灯。",timeout=7200)
+        self.p.locator("#postFilm").wait_for(timeout=6500)
+        self.assertIsNone(self.js("WCAudio.status.voice"))
+        self.assertEqual(self.js("[state.fans,state.story.flags.lastVideoDay]"),[268,17])
+
     def test_first_video_guide_waits_for_player_and_resumes_after_post(self):
         self.start_pickup_scene("videoIntro")
         self.p.locator("#plotEvent.on").wait_for()
         self.js("plotEvent.click();plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='video_03'",timeout=3500)
         self.assertTrue(self.js("galWho.textContent==='旺财'&&galText.textContent.includes('进塔')"))
         self.js("plotEvent.click();plotEvent.click()")
         self.assertTrue(self.js("galCg.src===PLOT_ARTS.fan&&!!document.querySelector('.post-fan')"))
@@ -1635,7 +1669,8 @@ class GameTests(unittest.TestCase):
         self.p.locator("#mYes").click()
         self.p.locator("#postFilm").wait_for()
         fans=self.js("autoSaveData().state.fans")
-        self.assertTrue(80<=fans<=300)
+        self.assertTrue(0<fans<80)
+        self.assertEqual(self.js("autoSaveData().state.latestVideo.gain"),fans)
         # Killing the WebView during the clip must not roll back or duplicate the post.
         self.p.reload()
         self.wait_ready()
@@ -1647,6 +1682,9 @@ class GameTests(unittest.TestCase):
         self.js("()=>{const plot=plotEvent;for(let i=0;i<8;i++)plot.click()}")
         self.p.locator("#dayGo").click()
         self.p.wait_for_function("state.day===18")
+        self.assertGreater(self.js("state.fans"),fans)
+        self.assertEqual(self.js("state.latestVideo.gain"),self.js("state.fans"))
+        self.assertIn("B 站粉丝",self.p.locator("#dayOpen").inner_text())
         self.assertTrue(self.js("!state.story.flags.arcStep&&state.jobs.length>0&&state.fans===autoSaveData().state.fans"))
 
     def test_video_guide_back_does_not_publish_and_old_posts_do_not_repeat(self):
@@ -1700,7 +1738,9 @@ class GameTests(unittest.TestCase):
             document.elementFromPoint(160,280).closest('#postFilm')!==null;
         }"""))
         fans=self.js("state.fans")
-        self.assertTrue(348<=fans<=568)
+        self.assertEqual(fans-268,self.js("state.latestVideo.gain"))
+        self.assertGreater(fans,268)
+        self.assertIn("次播放",self.p.locator(".post-reach").inner_text())
         self.js("mYes.click();__ARC.videoUI()")
         self.assertEqual(self.js("""[state.fans,autoSaveData().state.fans,
           autoSaveData().state.story.flags.lastVideoDay,state.cash]"""),[fans,fans,17,8641])
@@ -1781,8 +1821,68 @@ class GameTests(unittest.TestCase):
                 self.assertEqual(self.js("""[mYes.disabled,mTitle.textContent,autoSaveData().state.story.flags.lastVideoDay,
                   autoSaveData().state.fans===state.fans,starts]"""),[False,"视频发出去了",day,True,[]])
                 gain=int(self.p.locator(".post-card strong").inner_text())
-                self.assertTrue(80<=gain<=300)
+                self.assertEqual(gain,self.js("state.latestVideo.gain"))
+                self.assertTrue(self.js("state.latestVideo.gain<state.latestVideo.views"))
                 self.assertEqual(self.js("state.fans"),before+gain)
+
+    def test_video_reach_and_inactive_followers(self):
+        stats=self.js("""()=>{
+          const v=WCVideoPost;
+          const account=(seed,fans=0,score=3,lastVideoDay=0)=>({
+            seed,day:17,fans,rep:{score},story:{flags:{lastVideoDay}}
+          });
+          let hits=0,small=0;
+          for(let seed=1;seed<=500;seed++){
+            const game=account(seed),post=v.publish(game);
+            if(post.hot)hits++;
+            if(post.gain<10)small++;
+            const repeat=v.publish(account(seed));
+            if(post.views!==repeat.views||post.gain!==repeat.gain)throw Error('Reload rerolled a video');
+            if(post.gain<0||post.gain>=post.views||post.gain!==game.fans)throw Error('Invalid audience');
+            if(v.publish(game)!==null)throw Error('Double post');
+            if(v.publish(account(seed,1000)).views<=post.views)throw Error('Missing audience');
+            if(v.publish(account(seed,0,5)).gain<v.publish(account(seed,0,1)).gain)throw Error('Reputation');
+            if(v.publish(account(seed,500,3,15)).views<=v.publish(account(seed,500,3,8)).views)throw Error('Cadence');
+          }
+          const game=account(1,3000,3,16);
+          if(v.nextDay(game)!==0||game.fans!==3000)throw Error('Legacy save changed');
+          game.day++;
+          v.publish(game);
+          let losses=0;
+          for(let age=1;age<=100;age++){
+            game.day++;
+            const before=game.fans,diff=v.nextDay(game);
+            if(v.nextDay(game)!==0||game.fans!==before+diff)throw Error('Double settlement');
+            if(age>1&&age<=7&&diff!==0)throw Error('Early decay');
+            if(age>7&&diff<0)losses++;
+            if(game.fans<0||diff < -4)throw Error('Excessive loss');
+          }
+          return {hits,small,losses};
+        }""")
+        self.assertTrue(10<stats["hits"]<70)
+        self.assertGreater(stats["small"],100)
+        self.assertTrue(0<stats["losses"]<50)
+
+    def test_overnight_video_followers_count_for_morning_orders(self):
+        self.start_pickup_scene("closing",999)
+        self.p.locator("#dayGo").wait_for()
+        self.js("""()=>{
+          state.latestVideo={views:1200,gain:17,hot:false,updated:17};
+          state.story.flags.lastVideoDay=17;
+        }""")
+        self.p.locator("#dayGo").click()
+        self.p.wait_for_function("state.day===18")
+        self.assertIn("B 站粉丝",self.p.locator("#dayOpen").inner_text())
+        self.assertTrue(self.js("""()=>{
+          const d=autoSaveData().state,after=d.fans;
+          if(after<1000||d.latestVideo.views<=1200||d.latestVideo.gain!==17+after-999)return false;
+          if(WCVideoPost.nextDay(d)!==0||d.fans!==after)return false;
+          const count=jobs=>jobs.filter(j=>!j.storyId).length;
+          state.fans=999;
+          const base=count(makeJobs(state.date,state.day));
+          state.fans=after;
+          return count(d.jobs)===base+1;
+        }"""))
 
     def test_video_fan_orders_are_added_after_chenmo_and_capped(self):
         self.prepare_video()

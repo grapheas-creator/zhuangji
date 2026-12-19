@@ -84,5 +84,10 @@ window.WC_VOICES=[
 {"id":"plot_chenmoPickup_07","scope":"plot:chenmoPickup","who":"陈默","text":"你那开业传单还有吗？给我一张。","bank":"chenmo","at":345009,"size":30332,"fmt":"ogg","ms":3200,"gain":1.0},
 {"id":"plot_chenmoPickup_08","scope":"plot:chenmoPickup","who":"旺财","text":"保修贴、传单……你还集上了？","bank":"chenmo","at":375341,"size":38519,"fmt":"ogg","ms":4090,"gain":1.0},
 {"id":"plot_chenmoPickup_09","scope":"plot:chenmoPickup","who":"陈默","text":"给楼下打印店的周姨。她那台电脑今天又蓝屏了。","bank":"chenmo","at":413860,"size":45695,"fmt":"ogg","ms":4780,"gain":1.0},
-{"id":"plot_chenmoPickup_10","scope":"plot:chenmoPickup","who":"旺财","text":"明早九点开门，你让她过来吧。","bank":"chenmo","at":459555,"size":21615,"fmt":"ogg","ms":2350,"gain":1.0}
+{"id":"plot_chenmoPickup_10","scope":"plot:chenmoPickup","who":"旺财","text":"明早九点开门，你让她过来吧。","bank":"chenmo","at":459555,"size":21615,"fmt":"ogg","ms":2350,"gain":1.0},
+{"id":"video_02","scope":"plot:videoIntro","who":"陈默","text":"等等，刚才那段再放一遍。","bank":"chenmo","at":481170,"size":28210,"fmt":"ogg","ms":2700,"gain":1.0},
+{"id":"video_03","scope":"plot:videoIntro","who":"旺财","text":"你走进塔里那段？","bank":"chenmo","at":509380,"size":28278,"fmt":"ogg","ms":2600,"gain":0.955},
+{"id":"video_04","scope":"plot:videoIntro","who":"陈默","text":"……往前倒。刚开机那儿。","bank":"chenmo","at":537658,"size":18824,"fmt":"ogg","ms":1630,"gain":1.0},
+{"id":"video_06","scope":"plot:videoIntro","who":"陈默","text":"拿我这台拍条视频，发 B 站呗。比发传单管用。","bank":"chenmo","at":556482,"size":40301,"fmt":"ogg","ms":3880,"gain":0.8414},
+{"id":"video_07","scope":"plot:videoIntro","who":"旺财","text":"成。那你先别走，帮我举个灯。","bank":"chenmo","at":596783,"size":27969,"fmt":"ogg","ms":2660,"gain":0.7762}
 ];

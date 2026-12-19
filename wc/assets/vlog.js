@@ -3,33 +3,77 @@ window.WCVideoPost=(()=>{
   'use strict';
   const art=id=>WCAssets.url('assets/vlog/'+id+'.webp');
 
-  // 订单生成和投稿页使用同一套涨粉规则。
-  const orderBonus=fans=>Math.min(3,Math.max(0,Math.floor((Number(fans)||0)/1000)));
+  // 拍摄只用游戏日和本存档的种子。回看、读档和开关弹窗不会重抽播放量。
+  const count=n=>Number.isSafeInteger(+n)&&n>0?+n:0;
+  const orderBonus=fans=>Math.min(3,Math.floor(count(fans)/1000));
+  const daysLeft=game=>Math.max(0,2-(game.day-count(game.story.flags.lastVideoDay)));
 
-  function card(fans,{days=0,gain=0,first=false,replay=false}){
-    fans=Math.max(0,Math.floor(Number(fans)||0));
-    const bonus=orderBonus(fans);
+  function publish(game){
+    if(daysLeft(game))return null;
+    const flags=game.story.flags,fans=count(game.fans);
+    const rand=rngFrom(hash('video:'+(game.seed||0)+':'+game.day));
+    // 老观众让起步容易些，连续更新有一点优势。多数视频平平，偶尔上推荐。
+    const recent=flags.lastVideoDay&&game.day-flags.lastVideoDay<=4;
+    const base=950+140*Math.sqrt(fans)+(recent?800:0);
+    const hot=rand()<.07;
+    const views=Math.round(base*(hot?3+rand()*4:.12+1.5*rand()**1.6));
+    const rep=Math.max(1,Math.min(5,Number(game.rep?.score)||3));
+    const gain=Math.round(views*(.009+.013*rand())*(1+(rep-3)*.12));
+    game.fans=fans+gain;
+    flags.lastVideoDay=game.day;
+    game.latestVideo={views,gain,hot,updated:game.day};
+    return game.latestVideo;
+  }
+
+  // 只在游戏翻日时结算。旧档没有本条视频的统计，不补算历史播放量。
+  function nextDay(game){
+    const post=game.latestVideo;
+    const age=game.day-game.story.flags.lastVideoDay;
+    if(!post||typeof post!=='object'||post.updated>=game.day||!(age>0))return 0;
+    post.updated=game.day;
+    const rand=rngFrom(hash('audience:'+(game.seed||0)+':'+game.day));
+    const fans=count(game.fans);
+    let change=0;
+    if(age===1){
+      const tail=.2+.65*rand();
+      change=Math.round(count(post.gain)*tail);
+      post.views=count(post.views)+Math.round(count(post.views)*tail);
+      post.gain=count(post.gain)+change;
+    }else if(age>7&&rand()<.35){
+      // 停更一周后偶尔有人取关。小号也可能连着几天都不掉粉。
+      change=-Math.floor(Math.min(fans,10000)*.0008*rand()+rand());
+    }
+    game.fans=fans+change;
+    return change;
+  }
+
+  function card(game,{first=false,published=false}={}){
+    const fans=count(game.fans),post=game.latestVideo,days=daysLeft(game);
+    const replay=!published&&(game.story.flags.lastVideoDay||fans>0);
+    const bonus=orderBonus(fans),gain=count(post?.gain);
     const next=(bonus+1)*1000;
-    const hint=days===2?'今天的素材用完了，后天再拍。':days?'明天就能再拍一条了。':'今天的装机素材够剪一条了。';
+    const hint=days===2?'今天的素材用完了，后天再拍。':days?'明天就能再拍一条了。':
+      post&&game.day-game.story.flags.lastVideoDay>=7?'一周没更新了，再不发可能会有人取关。':'今天的装机素材够剪一条了。';
     const progress=bonus===3?'每天多来 3 单，已经到上限啦。':
       `再涨 ${next-fans} 粉，每天就能多来 ${bonus+1} 单。`;
-    const result=bonus>orderBonus(fans-gain)?`从明天起，每天多来 ${bonus} 单！`:
-      bonus?`现在每天多来 ${bonus} 单。`:'每满 1,000 粉，每天多来一单，最多加 3 单。';
+    const unlocked=published&&bonus>orderBonus(fans-gain);
+    const report=post?`${post.hot?'上了推荐':published?'这条视频':'上条视频'} · ${count(post.views).toLocaleString('zh-CN')} 次播放${published?'':' · 涨粉 '+gain}`:'';
     if(first)return `<div class="post-card first-film">
       <img alt="" src="${art('setup')}">
       <b>拍下开机那一刻，发到 B 站</b>
-      <p>两天能攒够一条视频的素材。每涨 1,000 粉，店里每天就多来一单，最多加 3 单。</p>
+      <p>每两天能拍一条。看的人越多，越容易涨粉。每满 1,000 粉，每天多来一单，最多加 3 单。</p>
       <p class="post-hint">下次点「电脑」里的「B站」，或去「生活」里找「拍条视频」。</p>
     </div>`;
     return `<div class="post-card">
-      <img alt="" src="${art(gain?'reveal':'setup')}" class="${gain?'published':''}">
-      <div class="post-stats">粉丝 <b>${fans.toLocaleString('zh-CN')}</b>${gain?`<strong>+${gain}</strong>`:''}
+      <img alt="" src="${art(published?'reveal':'setup')}" class="${published?'published':''}">
+      <div class="post-stats">粉丝 <b>${fans.toLocaleString('zh-CN')}</b>${published?`<strong>+${gain}</strong>`:''}
         ${replay?'<button type="button" id="postReplay">回看拍摄剧情</button>':''}
       </div>
       <div class="post-meter"><i style="width:${bonus===3?100:(fans%1000)/10}%"></i></div>
-      <p>${gain?result:progress}</p>
-      <p>每天最多亲手装 5 台，忙不过来可以请师傅。</p>
-      <p class="post-hint">${gain?(bonus===3?'粉丝带来的额外订单已达上限。':progress):hint}</p>
+      ${report?`<p class="post-reach">${report}</p>`:''}
+      <p>${unlocked?`从明天起，每天多来 ${bonus} 单！`:progress}</p>
+      ${!post||bonus>=2?'<p>每天最多亲手装 5 台，忙不过来可以请师傅。</p>':''}
+      <p class="post-hint">${published?'明早再看看，说不定还有人关注。':hint}</p>
     </div>`;
   }
 
@@ -150,5 +194,5 @@ window.WCVideoPost=(()=>{
       animate(film,[{opacity:1},{opacity:0}],finish-245,245).onfinish=end;
     }).catch(end);
   }
-  return {card,play,orderBonus,showFan};
+  return {card,play,orderBonus,showFan,daysLeft,publish,nextDay};
 })();

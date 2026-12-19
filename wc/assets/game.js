@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01443';
+const APP_BUILD='01444';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -4425,17 +4425,14 @@ function giftStarterStock(){
     else showVideoCard(false);
   };
   function showVideoCard(first,onDone=null){
-    const owner=state,f=g(),day=state.day;
-    const days=Math.max(0,2-(day-(f.lastVideoDay||0)));
-    modal(first?'第一条装机视频':'拍条视频发 B 站',WCVideoPost.card(state.fans,{days,first,replay:f.lastVideoDay||state.fans>0}),()=>{
+    const owner=state,day=state.day,days=WCVideoPost.daysLeft(state);
+    modal(first?'第一条装机视频':'拍条视频发 B 站',WCVideoPost.card(state,{first}),()=>{
       // 先把发布写进存档。过场只显示结果，切后台、跳过和返回都不再结算。
-      if(days||state!==owner||state.day!==day||day-(f.lastVideoDay||0)<2)return;
-      const gain=Math.round(80+Math.random()*220);
-      state.fans=(Number(state.fans)||0)+gain;
-      f.lastVideoDay=day;
+      if(days||state!==owner||state.day!==day)return;
+      if(!WCVideoPost.publish(state))return;
       save();
       renderAll();
-      modal('视频发出去了',WCVideoPost.card(state.fans,{gain}),onDone);
+      modal('视频发出去了',WCVideoPost.card(state,{published:true}),onDone);
       document.getElementById('mNo').style.display='none';
       document.getElementById('mYes').textContent=onDone?'收工':'好';
       WCVideoPost.play();
@@ -9359,23 +9356,6 @@ function playDayOpen(info,onDone){
      换天的日期对玩家是信息，不该因为「减少动态效果」就整个跳过。 */
   const reduce=(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(document.getElementById('dayOpen')){finish();return;}
-  if(reduce||typeof requestAnimationFrame!=='function'){
-    const ov=document.createElement('div');
-    ov.className='dayopen static';ov.id='dayOpen';
-    const md=(info.date||'').slice(5).replace('-',' / ');
-    ov.innerHTML=`<div class="do-inner">
-        <div class="do-k">${info.label||("第 "+info.day+" 天")}</div>
-        <div class="do-date">${md}</div>
-        <div class="do-y">${(info.date||'').slice(0,4)}　${weekdayCn(info.date)}</div>
-        <div class="do-line"></div>
-        <div class="do-sub">今日工单 <b>${info.jobs||0}</b> 单</div>
-      </div>`;
-    document.body.appendChild(ov);
-    ov.classList.add('on');
-    setTimeout(finish,1500);
-    ov.onclick=finish;
-    return;
-  }
   const ov=document.createElement('div');
   ov.className='dayopen';ov.id='dayOpen';
   const md=(info.date||'').slice(5).replace('-',' / ');
@@ -9385,8 +9365,15 @@ function playDayOpen(info,onDone){
       <div class="do-y">${(info.date||'').slice(0,4)}　${weekdayCn(info.date)}</div>
       <div class="do-line"></div>
       <div class="do-sub">今日工单 <b>${info.jobs||0}</b> 单</div>
+      ${info.fanChange?`<div class="do-sub">B 站粉丝 <b>${info.fanChange>0?'+':''}${info.fanChange}</b></div>`:''}
     </div>`;
   document.body.appendChild(ov);
+  if(reduce||typeof requestAnimationFrame!=='function'){
+    ov.classList.add('static','on');
+    setTimeout(finish,1500);
+    ov.onclick=finish;
+    return;
+  }
   requestAnimationFrame(()=>ov.classList.add('on'));
   const t1=setTimeout(()=>{ov.classList.add('out');},1500);
   const t2=setTimeout(finish,1960);
@@ -9703,6 +9690,8 @@ function closeBusinessDay(){
   const d=new Date(state.date+'T12:00:00');d.setDate(d.getDate()+1);
   const next=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   state.date=next;state.day+=1;
+  // 隔夜新增的关注也算进今天的订单数，读档或预览明天的工单不结算。
+  const fanChange=WCVideoPost.nextDay(state);
   /* 跨天保留：没做完且没到交期的单继续挂着；过了交期的算退单并扣口碑 */
   const _nextDay=state.day;
   const _carry=[];let _expired=0;
@@ -9755,7 +9744,7 @@ function closeBusinessDay(){
     return;
   }
   _daySwitching=true;
-  playDayOpen({day:state.day,label:dayLabel().full,date:next,jobs:state.jobs.length},()=>{
+  playDayOpen({day:state.day,label:dayLabel().full,date:next,jobs:state.jobs.length,fanChange},()=>{
     _daySwitching=false;
     if(window.__ARC.resume())return;
     if(showIncome)showIncome();
@@ -10330,6 +10319,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01444':['陈默和旺财拍第一条装机视频时的五句对白都配好音了。','交机并发过视频后，点「电脑」→「B站」→「回看拍摄剧情」就能重听。回看不消耗素材。','发视频会显示播放量。更新勤、口碑好，更容易涨粉，偶尔还能上推荐。第二天开店时也可能收到新关注。','游戏里超过一周没更新视频，偶尔有人取关。关掉游戏不计时。'],
     '01443':['收到爸爸的留声机后，点底栏「留声机」就能换六首店内配乐。原有唱片和存档保留。','给陈默换完显卡，可以跟他一起拍第一条视频。以后点「电脑」里的「B站」就能再拍。','修好了粉丝满千却没多来订单的问题。','剧情和微信旁白只显示文字。爸爸亲自念了纸条，落款不念。','不是阿妈送奶茶时又开始学吴京了。三句台词都配上了她的声音。','移除顶部动效开关。短片随时可以点右上角跳过。'],
     '01442':['新手引导中，确认购买后会直接高亮刚买到的配件。','安装特写会显示配件型号，轻触即可继续。关闭动效可直接进入下一步。'],
     '01441':['开业到陈默换卡交机的剧情、微信、工单和新手引导加入配音。','自动阅读会等这一句说完。点「上一句」可以重听，在声音设置里可以调整语音音量。'],

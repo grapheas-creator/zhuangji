@@ -831,8 +831,8 @@
   },
   {
     "path": "assets/vlog.js",
-    "size": 8552,
-    "sha256": "342b701609f4427887422c47eb7cace838a973ebf7263f06987c69f25efe4df2"
+    "size": 10839,
+    "sha256": "0772db2b418af735523723fed07eb3144f25c78e242a138e6951201585ea8a2d"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -906,8 +906,8 @@
   },
   {
     "path": "assets/voice/chenmo.bin",
-    "size": 481170,
-    "sha256": "ca2981033bb2473dbd3e43d12264a28bbb43e8e1f8eb005c6c491b8608a2cce2"
+    "size": 624752,
+    "sha256": "744ceb636a488d3278ef025caf19e2dbfb1aba5d34ea2a2da6791bdac9976fc3"
   },
   {
     "path": "assets/voice/gpu.bin",
@@ -931,8 +931,8 @@
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 16834,
-    "sha256": "18d952a85b2a40bcc96c140e3c45bf7c5a44c6d74ede6d73629c873e4c78f483"
+    "size": 17763,
+    "sha256": "dc1a5788908f85ee15c000d2d758efe5310fff837a12aa20437f0dd842614c7e"
   },
   {
     "path": "assets/audio/parts.js",
@@ -986,8 +986,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 643693,
-    "sha256": "62b9a423a1ea4f758bf04bd7e545fcdc61e87e3bcc7749baac22b81667b41f8f"
+    "size": 643692,
+    "sha256": "d41ff27d7cdc380ba8cdbc68def84c424231c6370abb3b46ff5ef823c162a5b5"
   },
   {
     "path": "assets/misc-stats.js",
