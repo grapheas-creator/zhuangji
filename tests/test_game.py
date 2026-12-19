@@ -58,9 +58,9 @@ class ReleaseTests(unittest.TestCase):
         rows.extend(shop)
         raw = (ROOT / "wc/assets/voice/catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
         clips = {r["id"]: r for r in json.loads(raw.strip().removesuffix(";"))}
-        # The shop is a separate recording session. Missing takes must stay silent.
-        pending = {r["id"] for r in shop}
-        self.assertEqual({r["id"] for r in rows} - clips.keys(), pending)
+        self.assertFalse({r["id"] for r in rows} - clips.keys())
+        self.assertEqual({k for k,c in clips.items() if c['bank']=='mini'}, {r["id"] for r in shop})
+        self.assertNotIn('people_mini_after_04', clips)  # The fourth page is narration.
         self.assertEqual(len({r["id"] for r in rows}), len(rows))
         self.assertEqual(len({(r["scope"], r["person"], r["text"]) for r in rows}), len(rows))
         self.assertEqual({r["person"] for r in rows}, {"旺财", "墨桀", "陈默", "爸爸", "不是阿妈", "某菇"})
@@ -68,10 +68,9 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(line=r["id"]):
                 bank, scope = location(r["source"])
                 self.assertEqual(scope, r["scope"])
-                if r["id"] in clips:
-                    c = clips[r["id"]]
-                    self.assertEqual((c["bank"], c["scope"], c["who"], c["text"]),
-                                     (bank, scope, r["person"], r["text"]))
+                c = clips[r["id"]]
+                self.assertEqual((c["bank"], c["scope"], c["who"], c["text"]),
+                                 (bank, scope, r["person"], r["text"]))
                 self.assertEqual(r["file"], r["id"] + ".wav")
                 self.assertTrue(r["spoken"] and r["voice"])
 
@@ -149,7 +148,7 @@ class ReleaseTests(unittest.TestCase):
         folder = ROOT / "wc/assets/voice"
         raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
         entries = json.loads(raw.strip().removesuffix(";"))
-        self.assertEqual(len(entries), 263)
+        self.assertEqual(len(entries), 275)
         self.assertNotIn("旁白", {r["who"] for r in entries})
         notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
         self.assertEqual(notes, {"gift_03": "「店里就你一个人，嫌静了就放点歌。」",
@@ -2894,6 +2893,26 @@ class GameTests(unittest.TestCase):
         self.assertIn("双卡不能叠加显存",out['dual'])
         self.assertIn("独立显卡",out['none'])
 
+    def test_figure_shop_voice_and_narration(self):
+        self.prepare_street(7)
+        self.js("state.story.done.g5=true;openLife()")
+        self.p.locator('[data-figure-shop]').click()
+        self.p.locator('#plotEvent').wait_for()
+        for page in range(1, 14):
+            if page == 4:
+                self.assertIsNone(self.js("WCAudio.status.voice"))
+                self.assertIn('某菇掀开盒盖',self.js('galText.textContent'))
+            else:
+                key = f"people_mini_after_{page:02d}"
+                self.p.wait_for_function("k=>WCAudio.status.voice===k",arg=key,timeout=5000)
+                self.assertTrue(self.js("""key=>{
+                    const line=WC_VOICES.find(r=>r.id===key);
+                    return galWho.textContent===line.who && galText.textContent.replaceAll('\\n','')===line.text;
+                }""",key), key)
+            self.js('plotEvent.click()')
+        self.p.locator('#figureView').wait_for()
+        self.assertEqual(self.js('[WCAudio.status.voice,state.cash]'),[None,18841])
+
     def test_figure_shop_intro_and_replay(self):
         self.prepare_street(7)
         self.js("""()=>{
@@ -2920,6 +2939,7 @@ class GameTests(unittest.TestCase):
         self.js("openHistory('people')")
         self.assertEqual(self.p.locator('#bookPage [data-figure]').count(),0)
         self.p.locator('[data-memory=mini]').click()
+        self.p.wait_for_function("WCAudio.status.voice==='people_mini_after_01'",timeout=5000)
         self.finish_street_scene()
         self.p.locator('#mask.on [data-memory=mini]').wait_for()
         self.assertEqual(self.p.locator('#figureView').count(),0)

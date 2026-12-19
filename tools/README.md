@@ -54,7 +54,7 @@ python tools/check-economy.py --days 365 --seeds 6
 仓库已包含客户端需要的配音。只在替换录音时，才需要用带有 `index.json`、`配音对照.csv` 和 Ogg / FLAC 文件的混合压缩包重新导入。
 
 ```sh
-python tools/import-voices.py /path/to/wangcai-voice-01448-mixed.zip
+python tools/import-voices.py /path/to/wangcai-voice-01449-mixed.zip
 node tools/prepare-boot-media.mjs
 python tests/test_game.py
 ```
@@ -69,8 +69,8 @@ python tests/test_game.py
 
 01448 的配音清单用 `node tools/people-lines.mjs > /tmp/people-lines.json` 导出。新增十五段故事共 165 条配音，另外 8 条用于更新墨桀和某菇的原剧情。先前的街坊台本中如有 `quiet` 同页对白，请按新版替换。旧录音仍按完整字幕匹配，未录音的新台词只显示字幕。
 
-手办剧情另用 `node tools/people-lines.mjs --shop > /tmp/people-mini.json` 导出 12 句。第 04 页是无声旁白。原来的 173 句与编号保持不变，人物篇按故事线拆包，补录只需更新对应的资源和索引。
+01449 接入手办剧情。另用 `node tools/people-lines.mjs --shop > /tmp/people-mini.json` 导出 12 句。第 04 页是无声旁白。原来的 173 句与编号保持不变，人物篇按故事线拆包，补录只需更新对应的资源和索引。
 
-请在完整配音包里追加或替换录音，导入会重建整份索引。当前 263 句，包括原先的 90 句和本次的 173 句，其中 16 句为 FLAC。
+请在完整配音包里追加或替换录音，导入会重建整份索引。当前 275 句，包括原有的 90 句、人物篇的 173 句和手办铺的 12 句，其中 16 句为 FLAC。
 
 游戏按场景、说话人和折行前的完整字幕匹配录音。改台词时请同步核对配音表里的字幕列，标点也要一致。剧情缺少匹配时会继续显示文字，自动阅读仍可翻页。

@@ -1040,6 +1040,11 @@
     "sha256": "91873e3faa09ecd42eba2d483324352e5435122d7575d150d7fe49313fab0783"
   },
   {
+    "path": "assets/voice/mini.bin",
+    "size": 334585,
+    "sha256": "06ca65487768c913f2f35896fa3399c94eadfde0e4b7676e67693eadc63f89fa"
+  },
+  {
     "path": "assets/voice/mogu.bin",
     "size": 1215127,
     "sha256": "8cf65d455d078b8f7fcfe7b2e711f657e1cd008f16fed8ccc9479b4a0a908627"
@@ -1066,8 +1071,8 @@
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 53998,
-    "sha256": "3c4df0038119b2de875a8fe36f60edd0573fd7f19308c8e516857ace3af31015"
+    "size": 56316,
+    "sha256": "0ca43557fd0fad3365a98c68d1f497d79ff46b05b0b855ed9ba9a1ea9e041512"
   },
   {
     "path": "assets/audio/parts.js",
@@ -1201,8 +1206,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 637718,
-    "sha256": "c706185383e8f93a2c6b3da84344b678f708621aade56e5b91f47727a0da03c2"
+    "size": 637908,
+    "sha256": "45f9fbd6f2335961e69e8ae00a921ada18b4289bbf317edfee6d4341c7232d71"
   },
   {
     "path": "assets/misc-stats.js",
