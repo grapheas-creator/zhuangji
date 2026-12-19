@@ -14,3 +14,17 @@
 4. 将生成的 `wc/assets/media/`、`media-index.js`、`resources.json` 与对应改动一起提交。确认 GitHub Pages 已成功部署相同提交，再联网重启客户端核对标题页版本。
 
 下载页按解压后的字节统计大小。客户端逐文件验证 SHA-256，复用校验通过的缓存。缓存不可用时会使用内存，下次启动可能需要重新下载。存档独立保存在本机，排查下载问题时请勿清除应用数据。
+
+## 更新配音
+
+仓库已包含客户端需要的配音。只在替换录音时，才需要用带有 `index.json`、`配音对照.csv` 和 Ogg / FLAC 文件的混合压缩包重新导入。
+
+```sh
+python tools/import-voices.py /path/to/wangcai-voice-123-mixed.zip
+node tools/prepare-boot-media.mjs
+python tests/test_game.py
+```
+
+导入脚本核对台本编号、角色、来源和文件 SHA-256，保留原音频字节和每句的播放增益。提交 `wc/assets/voice/` 中的分组文件、`catalog.js` 和更新后的 `wc/assets/resources.json`，按上面的步骤发布。
+
+游戏按场景、说话人和折行前的完整字幕匹配录音。改台词时请同步核对配音表里的字幕列，标点也要一致。剧情缺少匹配时会继续显示文字，自动阅读仍可翻页。

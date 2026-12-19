@@ -137,7 +137,6 @@ function playChatScene(id,onDone){
     };
     function next(){
       if(closed)return;
-      reader.reset();
       if(typing){
         clearTimeout(timer);typing=false;
         narText.textContent=sc.lines[i-1][1];
@@ -146,6 +145,7 @@ function playChatScene(id,onDone){
       }
       if(i>=sc.lines.length){close();return;}
       const [side,txt]=sc.lines[i++];
+      reader.speak('chat:'+id,side==='me'?'旺财':side==='nar'?'旁白':sc.who,txt);
       if(side==='nar'){
         typeNar(txt);
         return;

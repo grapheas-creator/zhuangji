@@ -28,6 +28,26 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(item["size"], len(data), hint)
                 self.assertEqual(item["sha256"], hashlib.sha256(data).hexdigest(), hint)
 
+    def test_voice_packs(self):
+        folder = ROOT / "wc/assets/voice"
+        raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
+        entries = json.loads(raw.strip().removesuffix(";"))
+        self.assertEqual(len(entries), 123)
+        self.assertEqual(len({r["id"] for r in entries}), len(entries))
+        self.assertEqual(len({(r["scope"], r["who"], r["text"]) for r in entries}), len(entries))
+        self.assertEqual(sum(r["fmt"] == "flac" for r in entries), 10)
+        packs = {f.stem: f.read_bytes() for f in folder.glob("*.bin")}
+        offsets = dict.fromkeys(packs, 0)
+        for row in entries:
+            with self.subTest(clip=row["id"]):
+                bank = row["bank"]
+                self.assertEqual(row["at"], offsets[bank])
+                magic = {"flac": b"fLaC", "ogg": b"OggS"}[row["fmt"]]
+                self.assertTrue(packs[bank].startswith(magic, row["at"]))
+                self.assertTrue(0 < row["gain"] <= 1 and row["ms"] > 0)
+                offsets[bank] += row["size"]
+        self.assertEqual(offsets, {k: len(data) for k, data in packs.items()})
+
 
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -72,12 +92,12 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def track_effects(self):
-        # Observe actual mono bank starts without counting stereo music slices.
+        # Effects use a sprite offset and a duration. Whole voice clips have no offset.
         self.js("""()=>{
           window.starts=[];
           const start=AudioBufferSourceNode.prototype.start;
           AudioBufferSourceNode.prototype.start=function(...args){
-            if(this.buffer?.numberOfChannels===1){
+            if(this.buffer?.numberOfChannels===1&&args.length===3){
               starts.push(Object.keys(WC_EFFECTS).find(k=>WC_EFFECTS[k][0]===args[1]));
             }
             return start.apply(this,args);
@@ -172,6 +192,7 @@ class GameTests(unittest.TestCase):
         # its curtain before the welcome card even when those overlays are open.
         self.assertFalse(self.js("!!document.querySelector('#storyCurtain.on')"))
         self.p.locator("#mask.on #mYes").click()
+        self.p.wait_for_function("WCAudio.status.voice==='order_c1d1_01'",timeout=4000)
         self.p.locator("#spTake").click()
         self.p.wait_for_function("state.activeId && job().status==='taken'")
         self.assertEqual(self.js("autoSaveData().state.activeId"), self.js("state.activeId"))
@@ -180,6 +201,7 @@ class GameTests(unittest.TestCase):
         self.p.locator("#storyPop").wait_for(state="detached")
         self.p.locator("#tutGal.on").wait_for(timeout=4000)
         self.assertEqual(self.js("coachStep().k"), "buy:mb")
+        self.p.wait_for_function("WCAudio.status.voice==='tut_buy_mb'",timeout=4000)
         self.assertFalse(self.js("!!document.querySelector('#storyCurtain.on,body.scene-mode,body.story-curtain')"))
         self.p.wait_for_function("""()=>{
           const b=tutBuyEl('mb');
@@ -238,6 +260,7 @@ class GameTests(unittest.TestCase):
                     self.assertIn(f"成本 ¥{cost}", self.p.locator("#mBody").inner_text())
                     self.p.locator("#mYes").click()
                     self.p.locator("#mask.on .receipt").wait_for()
+                    self.p.wait_for_function("WCAudio.status.voice==='after_c1d1'",timeout=4000)
                     data=self.js("autoSaveData().state.done.at(-1)")
                     self.assertEqual(data["cost"],cost)
                     self.assertEqual(data["rewardMoney"],200)
@@ -369,6 +392,165 @@ class GameTests(unittest.TestCase):
         self.js("()=>{const o=plotEvent;for(let i=0;i<24;i++)o.click()}")
         self.p.locator("#plotEvent").wait_for(state="detached")
         self.assertEqual(self.js("window.ended"),1)
+
+    def test_recordings_match_story_branches_and_guide(self):
+        unmatched = self.js("""()=>{
+          // Capture the lines actually assembled for each choice, including temporary scenes.
+          const all=new Set();
+          function match(scope,who,text){
+            const clip=WC_VOICES.find(c=>c.scope===scope&&c.who===who&&c.text===text);
+            if(!clip)throw new Error(JSON.stringify([scope,who,text]));
+            all.add(clip.id);
+          }
+          hideTitle();
+          state.tut.guideOff=true;
+          window.playPlotEvent=(id,cb,extra=[])=>{
+            const ev=PLOT_EVENTS[id];
+            for(const row of [...ev.lines,...extra]){
+              const found=row.match(/^([^：]{1,5})：(.*)$/);
+              const who=found?.[1]||'旁白';
+              match('plot:'+(ev.voiceScene||id),who==='我'?'旺财':who,found?found[2]:row);
+            }
+            return true;
+          };
+          for(const id of ['opening','robberyCase','policeCaseVisit','chenmoPickup'])playPlotEvent(id);
+          function resume(step){
+            state.story.flags.arcStep=step;
+            if(!__ARC.resume())throw new Error(step);
+          }
+          resume('case');
+          for(const difficulty of ['wangcai','mojie','mogu','486']){
+            state.diff=difficulty;
+            resume('result');
+            resume('reopen');
+          }
+          for(const won of [true,false]){
+            state.story.flags.gpuWon=won;
+            resume('gpu');
+          }
+          for(const id of ['chat_chenmo_d1','chat_chenmo_gpu']){
+            const chat=CHAT_SCENES[id];
+            for(const [side,text] of chat.lines)match('chat:'+id,side==='me'?'旺财':side==='nar'?'旁白':chat.who,text);
+          }
+          for(const id of ['c1d1','c3d1']){
+            const card=storyDef(id);
+            for(const text of card.lines)match('order:'+id,card.who,text);
+            match('after:'+id,card.who,card.after);
+          }
+          window.tutPick=()=>({n:'Intel Core i5-4590'});
+          for(const step of TUT_SCRIPT)match('guide:'+step.k,'旺财',typeof step.text==='function'?step.text():step.text);
+          return WC_VOICES.filter(c=>!all.has(c.id)).map(c=>c.id);
+        }""")
+        self.assertEqual(unmatched, [])
+
+    def test_opening_voice_waits_for_audio_and_replays_previous(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.js("""()=>{
+          document.body.classList.add('no-motion');
+          window.spoken=[];
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            if(this.buffer.numberOfChannels===1 && args.length===1){
+              spoken.push({start:args[0],seconds:this.buffer.duration});
+            }
+            return start.apply(this,args);
+          };
+        }""")
+        self.p.locator("#tStart").click()
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_01'")
+        self.p.locator("#plotEvent .story-auto").click()
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'",timeout=8500)
+        self.assertTrue(self.js("spoken.length===2 && spoken[1].start>=spoken[0].start+spoken[0].seconds-.02"))
+        self.p.locator("#galPrev").click()
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_01'")
+        self.assertFalse(self.js("StoryReader.enabled"))
+        self.js("()=>{for(let i=0;i<7;i++)plotEvent.click()}")
+        for speaker,text,key in [
+            ("墨桀","我就想问问，你打算吃什么？","plot_opening_08"),
+            ("旺财","是啊，吃什么？","plot_opening_08b"),
+            ("旺财","……笔借我一下。我给你打个借条。","plot_opening_09")]:
+            self.p.wait_for_function("k=>WCAudio.status.voice===k",arg=key,timeout=4000)
+            self.assertEqual(self.js("[galWho.textContent,galText.textContent.replaceAll('\\n','')]"),[speaker,text])
+            self.js("plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_10'")
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='chat_chenmo_d1_01'")
+        self.assertEqual(self.js("document.querySelector('.chatRow .cb').textContent"),"开门了没，旺老板")
+        self.js("chatPop.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='chat_chenmo_d1_02'")
+        self.js("dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))")
+        self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
+
+    def test_voice_reveal_cancel_and_missing_recordings(self):
+        self.p.set_viewport_size({"width":360,"height":800})
+        self.p.locator("#tSet").click()
+        self.p.locator("#setOk").click()
+        self.p.locator("#setSheet").wait_for(state="detached")
+        self.js("""()=>{
+          hideTitle();state.tut.guideOff=true;
+          const decode=AudioContext.prototype.decodeAudioData;
+          const first=WC_VOICES.find(r=>r.id==='plot_opening_01');
+          window.pendingDecodes=0;
+          AudioContext.prototype.decodeAudioData=function(bytes){
+            if(bytes.byteLength===first.size){
+              pendingDecodes++;
+              return new Promise(resolve=>{window.releaseFirst=()=>resolve(decode.call(this,bytes))});
+            }
+            return decode.call(this,bytes);
+          };
+          playPlotEvent('opening');
+        }""")
+        self.p.wait_for_function("window.pendingDecodes===1")
+        self.js("plotEvent.click()")  # Complete the typewriter, don't restart the recording.
+        self.assertEqual(self.js("pendingDecodes"),1)
+        self.js("plotEvent.click()")
+        self.p.wait_for_function("WCAudio.status.voice==='plot_opening_02'")
+        self.js("releaseFirst();coachRefresh()")
+        self.p.wait_for_timeout(280)
+        self.assertEqual(self.js("WCAudio.status.voice"),"plot_opening_02")
+        self.js("WCAudio.setVolume('voice',0)")
+        self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
+        self.js("""()=>{
+          WCAudio.setVolume('voice',1);
+          document.body.classList.add('no-motion');
+          const lines=PLOT_EVENTS.opening.lines;
+          window.unmatched=WCAudio.speak('plot:opening','墨桀','换了一句新台词。');
+          window.wrongName=WCAudio.speak('plot:opening','旺财',lines[1].split('：')[1]);
+          WCAssets.pack=()=>undefined;
+          galPrev.click();
+        }""")
+        self.assertTrue(self.js("!unmatched&&!wrongName&&!WCAudio.status.voice"))
+        self.p.locator("#plotEvent .story-auto").click()
+        self.p.wait_for_function("galWho.textContent==='墨桀'",timeout=7000)
+        self.assertTrue(self.js("!WCAudio.status.voice && StoryReader.enabled"))
+
+    def test_voice_fallback_when_web_audio_is_unavailable(self):
+        self.p.locator("#tSet").click()
+        self.js("""()=>{
+          WCAudio.setVolume('music',0);
+          WCAudio.setVolume('sfx',0);
+          WCAudio.setVolume('voice',.6);
+          AudioContext.prototype.decodeAudioData=async()=>{throw Error('decoder unavailable')};
+          const c=WC_VOICES.find(x=>x.id==='plot_opening_08b');
+          window.fallback=WCAudio.speak(c.scope,c.who,c.text);
+        }""")
+        self.assertTrue(self.js("fallback.done"))
+        self.js("""()=>{
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(){window.direct=this;return play.call(this)};
+          Object.defineProperty(AudioContext.prototype,'state',{get(){return 'suspended'}});
+          window.sample=WC_VOICES.filter(c=>c.fmt==='flac').sort((a,b)=>a.ms-b.ms)[0];
+          window.flac=WCAudio.speak(sample.scope,sample.who,sample.text);
+        }""")
+        self.p.wait_for_function("WCAudio.status.voice===sample.id", timeout=5000)
+        self.assertAlmostEqual(self.js("direct.volume"), self.js("sample.gain*.6"))
+        self.assertTrue(self.js("flac.done"))
+        self.assertTrue(self.js("!direct.getAttribute('src') && WCAudio.status.duck===1"))
+        self.assertFalse(self.js("""()=>{
+          HTMLMediaElement.prototype.play=()=>Promise.reject(Error('playback blocked'));
+          return WCAudio.speak(sample.scope,sample.who,sample.text).done;
+        }"""))
+        self.assertIsNone(self.js("WCAudio.status.voice"))
 
     def test_auto_read_pauses_and_finishes_long_lines(self):
         self.p.set_viewport_size({"width":320,"height":568})
@@ -719,6 +901,7 @@ class GameTests(unittest.TestCase):
         expected=self.js("job().partBudget+jobLabor(job())+storyDef('c3d1').reward.money")
         self.js("deliver()")
         self.p.locator("#mask.receipt-open.on").wait_for()
+        self.p.wait_for_function("WCAudio.status.voice==='after_c3d1'",timeout=4000)
         paid=self.js("state.cash")
         self.assertAlmostEqual(paid,expected-price)
         self.assertAlmostEqual(self.js("state.todayIn"),expected)
@@ -1128,7 +1311,7 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_function("WCAudio.status.cues.includes('preview')&&!WCAudio.status.score")
         self.p.locator('[data-preview="sfx"]').click()
         self.p.locator('[data-preview="voice"]').click()
-        self.p.wait_for_function("WCAudio.status.voice==='install:gpu'")
+        self.p.wait_for_function("WCAudio.status.voice==='tut_buy_mb'")
         self.assertLess(self.js("WCAudio.status.duck"),.5)
         self.p.locator("#setMute").click()
         self.assertEqual(self.js("""[WCAudio.status.score,WCAudio.status.voice,WCAudio.status.cues,

@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01440';
+const APP_BUILD='01441';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -3111,7 +3111,6 @@ function playPlotEvent(evId,onDone,ending=[]){
   function displayLine(number,instant=false){
     clearTimeout(timer);
     if(closed||number<0||number>=lines.length)return;
-    reader.reset();
     stopLineSound();
     idx=number+1;
     const line=parse(lines[number]);
@@ -3129,6 +3128,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     for(let n=number-1;n>=0&&!actor&&artFor(n)===art;n--)actor=parse(lines[n]).who;
     const shot=ev.shots?.[number];
     setSpeaker(shot?.actor??actor,line.who,shot?.pose);
+    reader.speak('plot:'+(ev.voiceScene||evId),line.who,line.txt);
     prev.disabled=number===0;
     full=wrapDialogue(line.txt);
     textEl.textContent='';
@@ -4331,7 +4331,7 @@ function giftStarterStock(){
       caseLines.push('刘警官：'+(policeLines[diff]||policeLines.mogu));
       caseLines.push('刘警官：这是我的电话。回头清点的时候再想起什么，就打给我。');
       caseLines.push('柜台玻璃底下原来只压着一张价目表。我挪了挪，给那张名片腾了块地方。');
-      playTempPlot(caseLines,after,{musicAt:[[0,'cafe'],[1,'report']],shots:{1:{actor:''}}});
+      playTempPlot(caseLines,after,{voiceScene:'case',musicAt:[[0,'cafe'],[1,'report']],shots:{1:{actor:''}}});
     }
   function showCase(after){
     playTempPlot([
@@ -4342,7 +4342,7 @@ function giftStarterStock(){
       '我：我在算，下个月还进得起多少货。',
       '不是阿妈：那……店还开吗？'
     ],after,{
-      musicAt:[[0,'cafe']],artAt:[[2,'tea'],[3,'cg']],effects:{2:['tea',350]},
+      voiceScene:'cafe',musicAt:[[0,'cafe']],artAt:[[2,'tea'],[3,'cg']],effects:{2:['tea',350]},
       shots:{
         0:{actor:'不是阿妈',pose:'cups'},1:{pose:'cups'},
         2:{actor:''},3:{pose:'default'}
@@ -4454,7 +4454,7 @@ function giftStarterStock(){
       if(state!==owner)return;
       window.__GRAMO.receiveGift();
       after();
-    },{artAt:[[giftAt+1,'gramo']]});
+    },{voiceScene:'reopen',artAt:[[giftAt+1,'gramo']]});
   };
 
   A.ownGpuStory=function(after){
@@ -5431,12 +5431,14 @@ function openMask(el){
 function closeMask(el){
   if(!el)return;
   if(el.__closing)return;
+  if(el.classList.contains('receipt-open'))WCAudio.stopVoice('after');
   el.__closing=true;
   el.classList.add('off');
   el.__closeTimer=setTimeout(()=>{el.classList.remove('on','off');el.__closing=false;
     try{setTimeout(()=>coachRefresh(),60);}catch(e){} },240);
 }
 function modal(t,b,ok){
+  WCAudio.stopVoice('after');
   try{if(typeof coachHide==='function')coachHide();}catch(e){}
   const yesEl=document.getElementById('mYes'),noEl=document.getElementById('mNo');
   if(yesEl){yesEl.textContent='确认';yesEl.disabled=false;}
@@ -6484,7 +6486,7 @@ function coachVoiceToggle(){
   if(!WCAudio.coachOn)return;
   const step=coachStep();
   coachSay._lastKey='';
-  if(step)coachSay(step.k,step.title+'。'+step.text);
+  if(step)coachSay(step.k,step.text);
 }
 document.getElementById('tutVoice').onclick=coachVoiceToggle;
 
@@ -6492,7 +6494,7 @@ function coachHide(){
   tutStopScroll();
   tutGalHide();
   clearTimeout(coachSay._stepT);
-  WCAudio.stopVoice();
+  WCAudio.stopVoice('guide');
   document.getElementById('coach').classList.remove('on');
   document.body.classList.remove('coachOn');
   coachGlow(null);
@@ -6516,11 +6518,11 @@ function drawCoach(el,step){
   const c=document.getElementById('coach');
   if(_coachKey!==step.k||!document.getElementById('tutGal').classList.contains('on')){
     if(!tutGalShow(step))return;
-    WCAudio.stopVoice();
+    WCAudio.stopVoice('guide');
     _coachKey=step.k;
     clearTimeout(coachSay._stepT);
     coachSay._stepT=setTimeout(()=>{
-      if(_coachKey===step.k&&coachStep()?.k===step.k)coachSay(step.k,step.title+'。'+step.text);
+      if(_coachKey===step.k&&coachStep()?.k===step.k)coachSay(step.k,step.text);
     },380);
   }
   coachGlow(el);
@@ -8926,6 +8928,7 @@ function deliver(){
         ${_nextTaken?`<div class="receipt-note">已切换到下一单 · ${_nextTaken.name}</div>`:''}
       </div>`,pickup?()=>window.__ARC.resume():backToJobs);
 
+    if(storyAfter)WCAudio.speak('after:'+j.storyId,storyDef(j.storyId).who,storyAfter);
     const no=document.getElementById('mNo');if(no)no.style.display='none';
     const yes=document.getElementById('mYes');if(yes)yes.textContent=pickup?'陈默来取机':j.storyId==='c1d1'?'准备打烊':'继续接单';
   });
@@ -8936,7 +8939,8 @@ function deliver(){
    之后的对话仍然保留在工单列表里。 */
 function playStory(sd,j,onDone){
   if(typeof sceneBusy==='function'&&sceneBusy('storyPop')){return false;}
-  const old=document.getElementById('storyPop');if(old)old.remove();
+  const old=document.getElementById('storyPop');
+  if(old){WCAudio.stopVoice('order');old.remove();}
   const lines=(sd.lines||[]).slice(0,4);
   const ov=document.createElement('div');
   ov.className='story-pop';ov.id='storyPop';
@@ -8975,9 +8979,19 @@ function playStory(sd,j,onDone){
   document.body.appendChild(ov);Scene.enter('story');
   requestAnimationFrame(()=>ov.classList.add('on'));
   let closing=false;
+  // 工单上的两句一起显示，依次朗读。接单或离开时立刻停止，按钮不等配音。
+  async function readOrder(){
+    for(const line of lines){
+      if(closing||!ov.isConnected)return;
+      const speech=WCAudio.speak('order:'+sd.id,sd.who,line);
+      if(speech&&!(await speech.done))return;
+    }
+  }
+  readOrder();
   const close=(take)=>{
     if(closing)return;
     closing=true;
+    WCAudio.stopVoice('order');
     state.story=state.story||{done:{},flags:{}};
     state.story.seen=state.story.seen||{};
     state.story.seen[j.storyId]=true;
@@ -9337,7 +9351,7 @@ function openSettings(replayGuide=false){
       <b id="setTitle"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>声音设置</b>
       <button type="button" id="setMute"></button>
     </div>
-    ${row('music','音乐')+row('sfx','音效')+row('voice','引导语音')}
+    ${row('music','音乐')+row('sfx','音效')+row('voice','语音')}
     <div class="setVersion">
       <div>内容 ${APP_BUILD}　客户端 ${shell}</div>
       <button type="button" id="setCheckUpd">检查更新</button>
@@ -9429,7 +9443,7 @@ function openSettings(replayGuide=false){
       const step=replayGuide===true&&document.querySelector('#tutGal.on')&&coachStep();
       if(step){
         coachSay._lastKey='';
-        coachSay(step.k,step.title+'。'+step.text);
+        coachSay(step.k,step.text);
       }
     },210);
   }
@@ -10163,6 +10177,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01441':['开业到陈默换卡交机的剧情、微信、工单和新手引导加入配音。','自动阅读会等这一句说完。点「上一句」可以重听，在声音设置里可以调整语音音量。'],
     '01440':['开业那天，墨桀问起饭钱时，旺财多回了一句。'],
     '01439':['旺财记东西时会一直举着本子。修好了耳尖缺角、工具箱和鞋边冒黑块的问题。','难度选择页的最后一项改名为「486难度」，玩法和数值保持不变。'],
     '01438':['剧情和微信右上角新增「自动阅读」。轻触画面就能暂停，遇到选择或接单会自动停下。','猫咖老板「不是阿妈」换上黑白猫头像，新增递奶茶、抱臂聊天和小橘压手机三张立绘。','新增六首配乐。营业时听《店门口的风》，不是阿妈来访时听《猫压着我手机了》。','装机时只保留内存、显卡、机箱和开机声。买配件、聊天和翻页都安静了。音乐、音效、引导语音可分别试听和调整。','报案时补回店门口的插画和旺财含泪接电话、查看监控的动作。重开张时能收到爸爸寄来的留声机，旧存档保留唱片。'],

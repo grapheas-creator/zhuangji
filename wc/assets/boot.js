@@ -5,7 +5,7 @@
   const byId=id=>document.getElementById(id);
   const build=document.currentScript.dataset.build;
   const message=byId('bootMessage'), retry=byId('bootRetry');
-  const urls=new Map();
+  const urls=new Map(),packs=new Map();
   let cache, saved=0, received=0, network=0, total=0, started=false;
   let last=performance.now(), lastBytes=0, speed=0, done=0;
   const active=new Set();
@@ -101,7 +101,9 @@
     }
     const ext=file.path.split('.').pop();
     const type={js:'application/javascript',webp:'image/webp',png:'image/png',jpeg:'image/jpeg',webm:'video/webm',ogg:'audio/ogg'}[ext];
-    urls.set(file.path,URL.createObjectURL(new Blob([bytes],{type})));
+    // 配音包按句切片，只解码正在播放的那一句。
+    if(ext==='bin')packs.set(file.path,new Blob([bytes]));
+    else urls.set(file.path,URL.createObjectURL(new Blob([bytes],{type})));
     done+=file.size;
   }
   function execute(file){
@@ -145,6 +147,7 @@
     let ready;
     window.WCAssets={
       url:path=>urls.get(path),
+      pack:path=>packs.get(path),
       ready:new Promise(resolve=>{ready=resolve;})
     };
     document.documentElement.style.setProperty('--pc-wall','url("'+urls.get('assets/pc_wall.webp')+'")');

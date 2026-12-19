@@ -831,8 +831,8 @@
   },
   {
     "path": "assets/story-reader.js",
-    "size": 3555,
-    "sha256": "1d8c06ff70aab849a9b23c513d27db2da03806bea5eec82445432383661600e3"
+    "size": 4232,
+    "sha256": "9146c9da5aaf947542775e55f2ec0986c6a586b2b0d0d4c9ba5c6c199fb213e3"
   },
   {
     "path": "assets/audio/title.ogg",
@@ -870,6 +870,41 @@
     "sha256": "e26249c9c16a826dcc8fa4c4c983f35beb7841c4925b82240f82ec4c0da7f2fa"
   },
   {
+    "path": "assets/voice/case.bin",
+    "size": 1809496,
+    "sha256": "cae2cefe3e5faf8cdab238711a477a03b8be4bedc559c8b8d592cece1f1fa15c"
+  },
+  {
+    "path": "assets/voice/chenmo.bin",
+    "size": 654767,
+    "sha256": "b37f415f4bb79ba087d24c33cca5607fc74e2651ab8bf3a6e2bad096985599d5"
+  },
+  {
+    "path": "assets/voice/gpu.bin",
+    "size": 631445,
+    "sha256": "952966a4f0de6cd7c22ac1cfb7bfbd8cf3f4e0bc1db4ddcdb64e1259e59448de"
+  },
+  {
+    "path": "assets/voice/guide.bin",
+    "size": 810711,
+    "sha256": "d0cf35ebcbb218b0b730efa721ab41b376eedee90f227f2917b74a060bcab379"
+  },
+  {
+    "path": "assets/voice/opening.bin",
+    "size": 941667,
+    "sha256": "f7c5346a35c58b38d705d437e2cf52ccdfd3d5ea86700f07fb0e9363f5dbb596"
+  },
+  {
+    "path": "assets/voice/reopen.bin",
+    "size": 1073004,
+    "sha256": "737fe30f018eacca9442a6539b35a3e050f2055ebd092bbd9081bd18d23a7cc2"
+  },
+  {
+    "path": "assets/voice/catalog.js",
+    "size": 25458,
+    "sha256": "39096850b1f6d9d14cf25b6e2fc1341f7dd0d089719a29db27b029adf97a2daf"
+  },
+  {
     "path": "assets/audio/parts.js",
     "size": 19993,
     "sha256": "9ceb5ad3d44f70a89150bd192455172735a4f3dd6cc9d7602644a47ea1a9dcc4"
@@ -886,8 +921,8 @@
   },
   {
     "path": "assets/audio.js",
-    "size": 15363,
-    "sha256": "afcc694ecf7de50eb9968884c178b132e19610a28188b742a2ac130f5c8e8faa"
+    "size": 17723,
+    "sha256": "e786f0b81f9c5041d690716bab8c521e2a333f3f1732106803866b0aa954ca7e"
   },
   {
     "path": "assets/media-index.js",
@@ -898,11 +933,6 @@
     "path": "assets/art-coach-full.js",
     "size": 76436,
     "sha256": "dc3249c0448956248bc12bf4b95c65e01c57e171fce8f44b7118d8f499b30c7d"
-  },
-  {
-    "path": "assets/art-coach-voice.js",
-    "size": 849186,
-    "sha256": "a560faaaa07b760dfacfe981e54ebdc4f990a692f11cc2091aec0cd4e4e1fcd8"
   },
   {
     "path": "assets/art-extra-1.js",
@@ -926,8 +956,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 634496,
-    "sha256": "326147a7ab8a5490400eee1f587bbd65d1ee8c638073bda8eb0d7863ab5b2c0f"
+    "size": 635371,
+    "sha256": "34807eb827b0ee7592bf0ee39788c6aad543d4ac10f76d40c74742cb33c38cac"
   },
   {
     "path": "assets/misc-stats.js",
@@ -946,8 +976,8 @@
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 50970,
-    "sha256": "f20b3531d5515b9dd188a31063b1ad4f32118ddaecb93f2a3ecaf5f82bfc19bb"
+    "size": 51034,
+    "sha256": "3ffee1bf61093fa07683d3c20b7e3cace5d8872f11d16dcc02ebddc04fb0a897"
   },
   {
     "path": "assets/art-sprites.js",

@@ -26,8 +26,9 @@ window.StoryReader=(()=>{
     </svg><span></span>`;
     const progress=button.querySelector('.reading-time');
     const label=button.querySelector('span');
-    let timer=0,animation=null,delay=0;
+    let timer=0,animation=null,delay=0,epoch=0,speech=null;
     function clear(){
+      epoch++;
       clearTimeout(timer);
       animation?.cancel();
       animation=null;
@@ -35,8 +36,9 @@ window.StoryReader=(()=>{
     function schedule(){
       clear();
       if(!enabled||!delay||current!==session)return;
-      timer=setTimeout(()=>{
-        if(!enabled||current!==session)return;
+      const ticket=epoch;
+      const finish=()=>{
+        if(ticket!==epoch||!enabled||current!==session)return;
         if(!root.isConnected||document.hidden||
           document.querySelector('#mask.on,#smask.on,#diffPick,#storyPop,#dayOverlay,#setSheet,#tbMask.on')){
           stop();
@@ -44,10 +46,18 @@ window.StoryReader=(()=>{
         }
         reset();
         advance();
+      };
+      // 字幕阅读和配音同时计时。实际语音结束前不翻页，暂停、回看会使旧回调失效。
+      timer=setTimeout(()=>{
+        if(!speech?.pending){finish();return;}
+        speech.done.then(complete=>{
+          if(ticket===epoch)timer=setTimeout(finish,complete?160:0);
+        });
       },delay);
       if(!reducedMotion()&&progress.animate){
+        const duration=Math.max(delay,speech?.pending?speech.endAt-performance.now():0);
         animation=progress.animate([{strokeDashoffset:'52.78'},{strokeDashoffset:'0'}],
-          {duration:delay,fill:'forwards'});
+          {duration,fill:'forwards'});
       }
     }
     function refresh(){
@@ -59,6 +69,13 @@ window.StoryReader=(()=>{
     function reset(){
       clear();
       delay=0;
+      speech?.stop();
+      speech=null;
+    }
+    function speak(scope,who,text){
+      reset();
+      speech=WCAudio.speak(scope,who,text);
+      if(speech)speech.endAt=performance.now()+speech.ms;
     }
     function wait(text,typed=false,pages=1){
       // 保留正常打字速度。聊天气泡和关闭动效时一次显示全文，额外留出阅读时间。
@@ -76,7 +93,7 @@ window.StoryReader=(()=>{
       root.removeEventListener('touchmove',stop);
       root.removeEventListener('wheel',stop);
     }
-    const session=current={refresh,reset,wait,close};
+    const session=current={refresh,speak,wait,close};
     button.onclick=event=>{
       event.stopPropagation();
       if(current!==session||document.hidden)return;

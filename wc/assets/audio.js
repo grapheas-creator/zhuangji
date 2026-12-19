@@ -59,14 +59,7 @@
     if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
     decodeBank();
   }
-  // 录音以约 -20 LUFS 为目标。压低的是配乐和唱片，语音滑块不会改动其他声道。
-  const voiceTrim={
-    accept:1.19,cpu_ig:1.3,cpu_target:1.15,cpu_slider:1.19,'buy:mb':1.2,'install:mb':1.29,
-    'buy:cpu':1.3,'install:cpu':1.56,'buy:ram':1.27,'install:ram':1.17,'buy:cooler':1.24,
-    'install:cooler':1.11,'buy:disk':1.15,'install:disk':1.32,'buy:psu':1.22,'install:psu':1.1,
-    'buy:case':1.08,'install:case':1.11,'install:gpu':1.33,paste:1.36,paste2:1.36,
-    checks:1.27,deliver:1.29,close:1.1,install2:1.23,gotoInv:1.41
-  };
+  // 语音播放期间压低配乐和唱片，不改动玩家设置的音量。
   const duck=()=>voice?.playing ? .32 : 1;
   function mix(){
     const m=levels.music*duck();
@@ -164,47 +157,109 @@
   }
 
 
-  function stopVoice(){
+  // 剧情分支和临时场景会改变下标。只用场景、说话人和未折行的原句找录音。
+  const speechKey=(scope,who,text)=>[scope,who||'旁白',text].join('\n');
+  const clips=new Map();
+  for(const c of window.WC_VOICES||[])clips.set(speechKey(c.scope,c.who,c.text),c);
+
+  function stopVoice(kind,completed=false){
     const old=voice;
-    if(!old)return;
+    if(!old||(kind&&kind!==old.kind))return;
     voice=null;
+    clearTimeout(old.timeout);
+    if(old.node){
+      const {node,bus}=old;
+      const disconnect=()=>{node.onended=null;node.disconnect();bus.disconnect();};
+      if(!completed&&enabled()&&ctx.state==='running'){
+        // 点按换句给旧音频 12 ms 淡出，新句在淡出后才起声。
+        const t=ctx.currentTime;
+        bus.gain.cancelScheduledValues(t);
+        bus.gain.setValueAtTime(bus.gain.value,t);
+        bus.gain.linearRampToValueAtTime(0,t+.012);
+        node.onended=disconnect;
+        node.stop(t+.013);
+      }else{
+        if(!completed)node.stop();
+        disconnect();
+      }
+    }
     if(old.el)dispose(old);
+    if(old.url)URL.revokeObjectURL(old.url);
     if(old.utterance)try{speechSynthesis.cancel();}catch(e){}
     if(activePreview==='voice')activePreview='';
+    old.finish(completed);
     mix();
   }
-  function say(key,text,preview=false){
-    if(!enabled()||!levels.voice||(!preview&&!coachOn))return false;
+
+  function playVoice(clip,kind,fallbackText=''){
+    if(!enabled()||!levels.voice||(kind==='guide'&&!coachOn)||(!clip&&!fallbackText))return null;
     stopVoice();
     wake();
-    const uri=window.COACH_VOICE?.[key];
-    const started=()=>{if(voice===item){item.playing=true;mix();}};
-    const ended=()=>{if(voice===item)stopVoice();};
-    const item=voice={key};
-    if(preview)activePreview='voice';
-    function fallback(){
+    const item=voice={kind,key:clip?.id||'guide',playing:false};
+    if(kind==='preview')activePreview='voice';
+    const done=new Promise(resolve=>{item.finish=resolve;});
+    const ended=()=>{if(voice===item)stopVoice(kind,true);};
+    const failed=()=>{if(voice===item)stopVoice(kind);};
+    const started=()=>{
       if(voice!==item)return;
-      if(item.el){dispose(item);item.el=null;}
-      if(!text||!window.speechSynthesis){ended();return;}
-      try{
-        const u=item.utterance=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,''));
-        u.lang='zh-CN';u.rate=1.05;u.pitch=1.15;u.volume=levels.voice;
-        const zh=speechSynthesis.getVoices().find(v=>/zh|Chinese/i.test(v.lang+v.name));
-        if(zh)u.voice=zh;
-        u.onstart=started;
-        u.onend=u.onerror=ended;
-        speechSynthesis.speak(u);
-      }catch(e){ended();}
-    }
-    if(uri){
+      clearTimeout(item.timeout);
+      item.playing=true;
+      item.timeout=setTimeout(failed,(clip?.ms||15000)+1800);
+      mix();
+    };
+    // 不让旧 WebView 的解码失败或播放回调丢失卡住自动阅读。
+    item.timeout=setTimeout(failed,2500);
+    function nativeAudio(blob){
+      if(voice!==item)return;
       const el=new Audio();
-      Object.assign(item,channel(el,voiceGain,voiceTrim[key]||1));
+      // WebView 刚切回前台时音频上下文可能仍在挂起，改用播放器自己的输出。
+      Object.assign(item,channel(el,ctx?.state==='running'?voiceGain:null,clip.gain));
       if(!item.bus)el.volume=clamp(item.trim*levels.voice);
-      el.onplaying=started;el.onended=ended;
-      el.src=uri;
-      el.play().catch(fallback);
-    }else fallback();
-    return !!voice;
+      item.url=URL.createObjectURL(blob);
+      el.onplaying=started;el.onended=ended;el.onerror=failed;
+      el.src=item.url;
+      el.play().catch(failed);
+    }
+    async function load(){
+      if(!clip){
+        // 引导会根据库存改写硬件型号。没有对应录音时只读屏幕上的实际文案。
+        if(!window.speechSynthesis)return failed();
+        const u=item.utterance=new SpeechSynthesisUtterance(fallbackText);
+        u.lang='zh-CN';u.rate=1.05;u.pitch=1.15;u.volume=levels.voice;
+        u.onstart=started;u.onend=ended;u.onerror=failed;
+        speechSynthesis.speak(u);
+        return;
+      }
+      const pack=WCAssets.pack?.('assets/voice/'+clip.bank+'.bin');
+      if(!pack)return failed();
+      const blob=pack.slice(clip.at,clip.at+clip.size,'audio/'+clip.fmt);
+      let buffer;
+      if(ctx&&voiceGain&&blob.arrayBuffer){
+        try{
+          const bytes=await blob.arrayBuffer();
+          if(voice!==item)return;
+          buffer=await ctx.decodeAudioData(bytes);
+        }catch(e){/* 独立解码不可用时由系统媒体播放器解码同一条录音。 */}
+      }
+      if(voice!==item)return;
+      if(!buffer||ctx.state!=='running')return nativeAudio(blob);
+      const node=ctx.createBufferSource(),bus=route(voiceGain,clip.gain);
+      node.buffer=buffer;
+      node.connect(bus);
+      node.onended=ended;
+      item.node=node;item.bus=bus;
+      node.start(ctx.currentTime+.014);
+      started();
+    }
+    load().catch(failed);
+    return {done,stop:failed,get pending(){return voice===item;},ms:clip?.ms||0};
+  }
+  function speak(scope,who,text){
+    const clip=clips.get(speechKey(scope,who==='我'?'旺财':who,text));
+    return playVoice(clip,scope.split(':')[0]);
+  }
+  function say(key,text){
+    return !!playVoice(clips.get(speechKey('guide:'+key,'旺财',text)),'guide',text);
   }
 
   function stopCue(name){
@@ -237,7 +292,7 @@
     if(!WC_EFFECTS[name])return;
     // 只让玩家主动点的试听打断其他声音。连续装拆不排队、不堆叠，语音优先。
     const now=performance.now();
-    const busy=()=>activePreview||voice?.playing||sounds.size||
+    const busy=()=>activePreview||(voice?.playing&&!sceneEffects.includes(name))||sounds.size||
       now-lastAction<950||now-(last.get(name)??-Infinity)<1750;
     if(!preview&&busy())return;
     wake();
@@ -284,7 +339,7 @@
     stopPreview();
     if(!enabled()||!levels[kind])return;
     stopVoice();
-    if(kind==='voice'){say('install:gpu','把显卡装上去。',true);return;}
+    if(kind==='voice'){playVoice(window.WC_VOICES?.find(c=>c.id==='tut_buy_mb'),'preview');return;}
     wake();
     if(!ctx)return;
     activePreview=kind;
@@ -322,7 +377,7 @@
     if(next===theme&&busy===hold)return;
     if(next!==theme)sceneEffects.forEach(stopCue);
     theme=next;hold=busy;
-    if(hold)stopVoice();
+    if(hold)stopVoice('guide');
     syncMusic();
   }
   function reflect(){
@@ -377,7 +432,7 @@
   function toggleCoach(){
     coachOn=!coachOn;
     write('pcbs_coach_voice',coachOn?'1':'0');
-    if(!coachOn)stopVoice();
+    if(!coachOn)stopVoice('guide');
     reflect();
   }
   function visibility(hide){
@@ -395,7 +450,7 @@
   window.addEventListener('pageshow',()=>visibility(document.hidden));
   for(const type of ['pointerdown','touchend','keydown'])document.addEventListener(type,gesture,{passive:true,capture:true});
   window.WCAudio={
-    start,checkScene,levels,fx,setVolume,toggleMute,toggleCoach,preview,stopPreview,say,stopVoice,focusRecord,
+    start,checkScene,levels,fx,setVolume,toggleMute,toggleCoach,preview,stopPreview,say,speak,stopVoice,focusRecord,
     recordChannel:el=>channel(el,musicGain),
     setRecordLevel(ch,value){
       ch.trim=value;
