@@ -99,9 +99,9 @@ window.WCVideoPost=(()=>{
       </div></div>`);
   }
 
-  function play(replayHost){
+  function play(replayHost,onFinish){
     const mask=document.getElementById('mask');
-    if(!Element.prototype.animate||!HTMLImageElement.prototype.decode||document.hidden||document.getElementById('postFilm'))return;
+    if(!Element.prototype.animate||!HTMLImageElement.prototype.decode||document.hidden||document.getElementById('postFilm')){onFinish?.();return;}
     const result=replayHost||mask.querySelector('.modal');
     const confirm=document.getElementById('mYes'),disabled=confirm.disabled;
     const film=document.createElement('div');
@@ -133,6 +133,7 @@ window.WCVideoPost=(()=>{
       document.removeEventListener('visibilitychange',end);
       window.removeEventListener('pagehide',end);
       film.remove();
+      onFinish?.();
     }
     get('#postSkip').onclick=end;
     document.addEventListener('visibilitychange',end);

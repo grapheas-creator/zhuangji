@@ -1,7 +1,7 @@
 /* 演奏所得只用来收藏。出行和住处都可随时换回，绝不影响通关。 */
 window.WCRhythmLife=(()=>{
   'use strict';
-  const figurePrices={pilot:9800,lantern:15800,vr:23800,lamp:38800,nocturne:29800};
+  const figurePrices={pilot:9800,lantern:15800,vr:23800,lamp:38800,nocturne:29800,wangcai:36800,ama:42800};
   const discPrices={legend:680,seven:1280};
   const groups={
     car:[

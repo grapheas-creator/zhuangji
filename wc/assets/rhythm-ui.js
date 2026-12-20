@@ -48,7 +48,7 @@ window.WCRhythmUI=(()=>{
     const i=job.index,level=!job.extra&&r.pending?r.pending.level:r.level;
     const page=WCBeat.sheet(job.song,level,job.from,job.bars);
     const best=r.best[storageKey(job,level)];
-    const disc=track(job.song), ready=job.extra||r.heard[job.key];
+    const disc=track(job.song);
     const full=job.key.startsWith('song_');
     const kind=job.extra?'自由演奏':done?'已完成':`第 ${badge(i+1)} 话`;
     const title=full?disc:job.title;
@@ -70,9 +70,9 @@ window.WCRhythmUI=(()=>{
       <div class="rh-modes" role="group" aria-label="演奏难度">${WCBeat.levels.map((m,j)=>`<button data-level="${j}" aria-pressed="${j===level}" ${arc?'disabled':''}><span>${m.name}</span><i>${'◆'.repeat(j+1)}</i></button>`).join('')}</div>
       <div class="rh-advice">${arc?'奖励已到账，去看后续吧。':hard}</div>
       <div class="rh-actions">
-        ${!arc&&!job.extra?`<button class="rh-read" data-act="before">${icon('book')}${ready?'重温开场':'先看剧情'}</button>`:
+        ${!arc&&!job.extra?`<button class="rh-read" data-act="before">${icon('book')}重温开场</button>`:
           job.extra?`<button class="rh-read" data-tab="tunes">${icon('tunes')}换曲</button>`:''}
-        <button class="rh-go" data-act="${arc?'continue':'start'}">${icon('play')}${arc?'继续故事':ready?'开始演奏':'直接演奏'}</button>
+        <button class="rh-go" data-act="${arc?'continue':'start'}">${icon('play')}${arc?'继续故事':'开始演奏'}</button>
       </div>
       ${!WCAudio.muted&&WCAudio.levels.music?'':`<button class="rh-audio-alert" data-act="audio">配乐已静音 · 点这里开启</button>`}
     </section>`;
@@ -96,7 +96,7 @@ window.WCRhythmUI=(()=>{
   }
   const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">前往故事</button></div>`;
   function book(r,jobs,showShorts){
-    const open=WCRhythmShorts.unlocked(r,jobs);
+    const open=WCRhythmShorts.unlocked(r,jobs,state);
     const unread=s=>!r.read?.['short_'+s.key];
     const n=open.filter(unread).length;
     const switcher=`<div class="rh-badges rh-catalog">
@@ -109,9 +109,13 @@ window.WCRhythmUI=(()=>{
         const iconArt=av?`<img alt="" src="${av}">`:icon('book');
         return `<button class="rh-entry rh-short" data-short="${item.key}">
           <i>${iconArt}</i><span><b>${item.title}</b>
-          <small>第 ${job.index+1} 话之后 · ${item.who}</small></span>
+          <small>${item.figures?'手办合影':'第 '+(job.index+1)+' 话之后'} · ${item.who}</small></span>
           ${unread(item)?'<em>未读</em>':icon('done')}</button>`;
       }).join('');
+      if(state.journal.completed.seat&&!state.life.catTogether)
+        rows.push(`<button class="rh-entry" data-act="figure"><i>${icon('book')}</i><span>
+          <b>手办合影</b><small>${WCFriends.together(state)?'让四足的不是阿妈和旺财同框。':'收集旺财和不是阿妈，解锁合影番外。'}</small>
+          </span><em>去看看</em></button>`);
       return panel('街坊番外',`已读 ${open.length-n} / ${WCRhythmShorts.stories.length} 篇`,
         switcher+(rows||empty('读完第 2 话，就有第一篇番外了。')));
     }
@@ -125,12 +129,15 @@ window.WCRhythmUI=(()=>{
       }).filter(Boolean).join(' · ');
       items.push(`<div class="rh-page-entry">
         <div class="rh-label"><b>${badge(index+1)}　${job.title}</b><span>${job.who}</span></div>
-        ${entry('回看剧情',route||'演奏前后的对白','data-replay="'+key+'"')}
+        ${entry('回看剧情',route||(key==='quiet'?'纸条背面，还有一行小字。':ep?.note)||'演奏前后的对白','data-replay="'+key+'"')}
         ${entry(track(job.song),flags,'data-repeat="'+key+'"','replay')}
         ${job.letter&&b[job.letter]?entry(WCPeople.find(job.letter).title,'来信 · '+WCPeople.find(job.letter).who,'data-letter="'+job.letter+'"'):''}
         ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,id==='firstshot'?'小店手记 · 短片':'小店手记','data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
       </div>`);
     }
+    const missing=WCRhythmBook.extras.filter(([job,id])=>!r.read?.[id]&&jobs.slice(0,r.cursor).some(x=>x.key===job));
+    const resume=missing.find(x=>x[1]===r.catchup?.key)||missing[0];
+    if(resume)items.push(entry('按顺序补看 · '+resume[2],'还有 '+missing.length+' 段小店手记未读','data-side="'+resume[1]+'"','book',true));
     if(!items.length)items.push(entry('开门之前','序章','data-side="opening"'));
     if(b.encore)items.push(entry('再来两遍','某菇 · 动画短片','data-act="film"','film'));
     if(b.mini)items.push(entry('盒子里的墨桀','某菇 · 手办铺初见','data-letter="mini"'));
@@ -138,14 +145,15 @@ window.WCRhythmUI=(()=>{
   }
   function shelf(r,jobs){
     const b=state.journal, photos=WCPeople.unlocked(b),known=!!state.story.done.g5, gram=__GRAMO.G();
-    const owned=Object.values(state.life.figures||{}).filter(Boolean).length;
+    const figures=Object.keys(WCRhythmLife.figurePrices);
+    const owned=figures.filter(k=>state.life.figures?.[k]===true).length;
     const next=jobs.slice(r.cursor).find(j=>[j.ep,WCPeople.find(j.letter)].some(ep=>ep&&WCPeople.photoKeys(ep).length));
     const target=next?'完成第 '+(next.index+1)+' 话，收下下一张纪念照。':
       !b.completed.mini?'去某菇的手办铺，听她说说那个小盒子。':
       !b.completed.quartet?'集齐墨桀的四款手办，留下一张合照。':'相册已经集齐。';
     return panel('我的收藏',photos.length+' / 12 张纪念照',`
       <div class="rh-collect">
-        <button data-act="figure" ${known?'':'disabled'}><img src="${WCPeople.picture('mogu')}" alt=""><span><b>手办铺</b><small>${known?'已收藏 '+owned+' / 5':'完成第 7 话后开放'}</small></span></button>
+        <button data-act="figure" ${known?'':'disabled'}><img src="${WCPeople.picture('mogu')}" alt=""><span><b>手办铺</b><small>${known?'已收藏 '+owned+' / '+figures.length:'完成第 7 话后开放'}</small></span></button>
         <button data-act="player" ${gram.intro?'':'disabled'}><img src="${WCAssets.url('assets/gramo.webp')}" alt=""><span><b>留声机</b><small>${gram.intro?'唱片 '+__GRAMO.owned().length+' / 2':'首次过关后开放'}</small></span></button>
       </div>
       ${b.completed.encore?row('record','再来两遍','某菇 · 动画短片','data-act="film"',''):''}

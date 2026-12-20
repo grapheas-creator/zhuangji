@@ -921,8 +921,8 @@
   },
   {
     "path": "assets/vlog.js",
-    "size": 10384,
-    "sha256": "9279c3028b0c8255f5af7c9e4b4e8fbb1f8d775ae86d3c927ba002acfe24c930"
+    "size": 10428,
+    "sha256": "33f5f3c5a84b44047846c9c5ac5e7dacb5e7db1e01774ba194f3f207676d6b49"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -1205,9 +1205,49 @@
     "sha256": "418e3fb98fb09cacd272aa62a88ac6939aad4cd32f80762ebd378799ca78d512"
   },
   {
+    "path": "assets/lib-gltf.js",
+    "size": 58944,
+    "sha256": "5e875df824e47ad4a06564f0a2b0e61a34aa1d9df07f119cd662c43781443797"
+  },
+  {
+    "path": "assets/figure-neighbors.js",
+    "size": 5591,
+    "sha256": "bdc9d6f72557d097d5ccbe9924855c447092a4c12c5fa86c91b727cf9db52640"
+  },
+  {
+    "path": "assets/figure-wangcai.bin",
+    "size": 2922948,
+    "sha256": "734a40e88b90ef234ee35edf456dac89f9c7dad8e52253fd67de8c27a882914c"
+  },
+  {
+    "path": "assets/figure-wangcai.webp",
+    "size": 58210,
+    "sha256": "458dd226e1b29ac49830cfa4dc275fbe4699e2d330dea20a1fd3e814dcf916aa"
+  },
+  {
+    "path": "assets/figure-ama.bin",
+    "size": 2321394,
+    "sha256": "871d953a95427be9c7ebe4b4d7d8efa1eb8a581a0d370a0ed4687833b2dd990b"
+  },
+  {
+    "path": "assets/figure-ama.webp",
+    "size": 53264,
+    "sha256": "811cf80dcce5706e5b618b67e134d53b039a414f457029ff772726643824a250"
+  },
+  {
+    "path": "assets/figure-ama4.bin",
+    "size": 1805465,
+    "sha256": "3cea03950770b402514aef99eaa8d7d2c21cc39298f7d83872f1e2622b61fe6b"
+  },
+  {
+    "path": "assets/figure-ama4.webp",
+    "size": 74016,
+    "sha256": "1bf1ccc65465d5d445d4781cc5823eb86c02c250f45d601843523a48349800b8"
+  },
+  {
     "path": "assets/figure.js",
-    "size": 35000,
-    "sha256": "00a9983cca582be10dae0943f4bae69e1421e4d39774a096addb23bc1803cd19"
+    "size": 41942,
+    "sha256": "0afb08ee525273b230009db8526014ce2059bc7b7361e904589290976d396142"
   },
   {
     "path": "assets/encore.mp4",
@@ -1451,8 +1491,8 @@
   },
   {
     "path": "assets/rhythm.css",
-    "size": 29441,
-    "sha256": "4aaba22d5420fd84591222f82b25eabd70414fec582a74a86d1b2bc3540d5c8a"
+    "size": 34437,
+    "sha256": "ac4d034ed59ce7d4ea0a8450b66525a04d6aa2f01c802c8b155a1be6cec4e47f"
   },
   {
     "path": "assets/rhythm-maps.js",
@@ -1481,48 +1521,48 @@
   },
   {
     "path": "assets/rhythm-stories.js",
-    "size": 23848,
-    "sha256": "52e6a01966e2d2f6383faf81671ad363c15fa5e90e79cb71fbbc9b681d491ae8"
+    "size": 24360,
+    "sha256": "fd31d47dcef5a5ed596a569db72fc42c2527d3b9c585d8d0e7e2fc42c0c39fea"
   },
   {
     "path": "assets/rhythm-shorts.js",
-    "size": 9305,
-    "sha256": "eb754bec8d65cc2833d294f6974641288c8017b31bccb5f5370cff84ec806bf3"
+    "size": 17288,
+    "sha256": "f7e8c9b9605ad38280feee3a84643d3bab7987e41c2774cd4d63d2c199b8a402"
   },
   {
     "path": "assets/rhythm-letters.js",
-    "size": 6562,
-    "sha256": "6c645e259881d5e49cb7442b68f5c384c4a95c98532aebd634bd725f14b7edd2"
+    "size": 6712,
+    "sha256": "c0a484a068e99d16f65d091fc3ccc152d950ce3fb78c4ada3db23043b4b101e1"
   },
   {
     "path": "assets/rhythm-memories.js",
-    "size": 12315,
-    "sha256": "eab913706aa29b2751c9893052ecbe91f5aef291cb480e4962a888a837ab8705"
+    "size": 12272,
+    "sha256": "5458280dde63e0f975a6309387daed769ce6274c6ee3c4c5c6be22252cf684ac"
   },
   {
     "path": "assets/rhythm-book.js",
-    "size": 5000,
-    "sha256": "563317b00a01d627ed579e8b997a88df71d267f8ae17cffdff80e27d2b416976"
+    "size": 8953,
+    "sha256": "d79024b33b56f7a9ee5ea9229797347863049913b92073dffb375ef474a93d99"
   },
   {
     "path": "assets/rhythm-life.js",
-    "size": 5261,
-    "sha256": "65fd1e34e760f200b956af95215c62998179e9bacb8d9bcd65a681bb45c953ce"
+    "size": 5285,
+    "sha256": "b8b543912dc381ae62e06031799761f9c7de4a1cb7491a08f27f1441fe6c4a93"
   },
   {
     "path": "assets/rhythm-ui.js",
-    "size": 14805,
-    "sha256": "bb92beb89258edf5b961b5d7bd4194e4f7e4cf43611b5f50775a9e8af002d4fc"
+    "size": 15616,
+    "sha256": "ae70c83e591b7e2314b2160c0bbdb3b9e634c1208ed348cb87700ae30d22bd78"
   },
   {
     "path": "assets/rhythm.js",
-    "size": 17530,
-    "sha256": "10c6293cdd9787796837ee9436cf2464c4d00ce6001068c8494e9fe535a90cb1"
+    "size": 21839,
+    "sha256": "e8e7d73118075644d4b31b93ce77a1c086d373fd7787cbc8bcfd2cd0548e4ea4"
   },
   {
     "path": "assets/game.js",
-    "size": 663193,
-    "sha256": "462e00c19afdb0baa3dbf4e4d1e31b246bd2c253a64bbc3f36c73f17889985c2"
+    "size": 664905,
+    "sha256": "d74949fbf5c38b98ff6aeaea64fe8492c82c3955943774ba866967a780b9d21b"
   },
   {
     "path": "assets/misc-stats.js",
@@ -1536,8 +1576,8 @@
   },
   {
     "path": "assets/misc-mobile-dialog.js",
-    "size": 55650,
-    "sha256": "340426150204d2fec147f3fd8d251fce60d16dddf624fe9f022538a7718f9e8c"
+    "size": 57155,
+    "sha256": "38cf3635b3b43d7edb97b10958e9ee9f9ea8b15c2752dbf37367c9b9bd9d9d15"
   },
   {
     "path": "assets/art-sprites.js",

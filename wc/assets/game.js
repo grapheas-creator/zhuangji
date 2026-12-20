@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01457';
+const APP_BUILD='01458';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2970,10 +2970,11 @@ function playPlotEvent(evId,onDone,ending=[]){
   };
   const ov=document.createElement('div');
   ov.className='plotCg';ov.id='plotEvent';
+  ov.dataset.story=ev.voiceScene||evId;
   ov.dataset.scene=evId;
   if(ev.musicAt)ov.dataset.music=valueAt(ev.musicAt,0);
   if(ev.listen)ov.dataset.listen=ev.listen;
-  ov.dataset.closed=String(!!state?.story?.flags?.robbery&&!state.story.flags.reopen);
+  ov.dataset.closed=String(!!ev.closed||!!state?.story?.flags?.robbery&&!state.story.flags.reopen);
   const blossom=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
     <g fill="currentColor">
       ${[0,72,144,216,288].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 12Q5.2 5.6 10.7 1L12 3.3 13.3 1Q18.8 5.6 12 12"/>').join('')}
@@ -3010,6 +3011,9 @@ function playPlotEvent(evId,onDone,ending=[]){
   try{ if(!_storyChain)storyCurtain(true); }catch(e){}
   requestAnimationFrame(()=>ov.classList.add('on'));
   const first=ev.startAt??0;
+  const mark=window.WCRhythm?.bookmark?.(),offset=ev.rhOffset||0;
+  const saved=mark?.line-offset;
+  const initial=Number.isInteger(saved)&&saved>=first&&saved<lines.length?saved:first;
   let filmAttempted=false;
   let closed=false,idx=0,typing=false,full='',timer=0;
   let soundTimer=0,sound='',furthest=-1;
@@ -3053,7 +3057,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     }else if(who==='我'||who==='旺财'){
       const f=state?.story?.flags;
       // 退款到账时她还在后怕。没退成的分支里，她在记序列号。
-      const refundPose=evId==='mojie2'?(f?.gpuWon?'shaken':'serious'):'';
+      const refundPose=evId==='mojie2'?(window.WCRhythm?.active||f?.gpuWon?'shaken':'serious'):'';
       pose=poseOverride||refundPose||PLOT_SPRITE_WC[evId]||(f?.robbery&&!f.reopen?'serious':'default');
       actor='wangcai';key='wangcai_'+pose;src=SPRITES.wangcai[pose];
     }else if(who==='不是阿妈'){
@@ -3140,6 +3144,14 @@ function playPlotEvent(evId,onDone,ending=[]){
     ov.classList.add('view-art');
   };
   ov.appendChild(view);
+  mark?.bind(ov,finish=>{
+    // 只做与正常关场相同的清理，不执行推进剧情或结算的回调。
+    onDone=()=>{
+      if(evId.startsWith('__tmpStory_'))delete PLOT_EVENTS[evId];
+      finish();
+    };
+    close();
+  });
   function lineReady(wasTyped){
     updateHint();
     // 超长对白按可见页依次读完，一次只前进一页。
@@ -3164,6 +3176,7 @@ function playPlotEvent(evId,onDone,ending=[]){
   function displayLine(number,instant=false){
     clearTimeout(timer);
     if(closed||number<0||number>=lines.length)return;
+    mark?.at(number+offset);
     stopLineSound();
     if(!filmAttempted&&number===ev.filmAt&&!instant&&(!reducedMotion()||ev.filmOnly)){
       filmAttempted=true;
@@ -3262,7 +3275,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     if(ov.classList.contains('view-art')){ov.classList.remove('view-art');return;}
     if(!StoryReader.stop())advance();
   };
-  displayLine(first);
+  displayLine(initial);
   return true;
 }
 
@@ -4259,7 +4272,16 @@ function giftStarterStock(){
     advance('reopen');
   };
 
-  A.readReopening=after=>showCase(()=>showCaseResult(after));
+  // 软核的连续演出只读场景。不要触发经营里的失窃扣款、难度选择、倒计时和手把手教学。
+  A.readCafe=showCase;
+  A.readCaseResult=showCaseResult;
+  A.readLock=next=>playTempPlot([
+    '剪完我才发现，右上角露着陈默半只手。',
+    '第一条评论来得倒快。陈默：「灯是我举的。」',
+    lockLine
+  ],next,{voiceScene:'lockShop',art:PLOT_ARTS.locked,
+    shots:{0:{actor:'',art:WCAssets.url('assets/vlog/reveal.webp')},
+           1:{actor:'',art:WCAssets.url('assets/vlog/reveal.webp')},2:{actor:''}}});
   A.playReopen=function(after,replayGift=false){
     const diff=state.diff||'mogu';
     const TEXT={
@@ -4282,21 +4304,22 @@ function giftStarterStock(){
     );
     playTempPlot(lines,()=>{
       if(state!==owner)return;
-      window.__GRAMO.receiveGift();
+      if(!replayGift)window.__GRAMO.receiveGift();
       after();
     },{voiceScene:'reopen',artAt:[[giftAt+1,'gramo']]});
   };
 
   A.ownGpuStory=function(after){
     const f=g();
-    if(typeof f.gpuWon!=='boolean'){
+    const soft=window.WCRhythm?.active;
+    if(!soft&&typeof f.gpuWon!=='boolean'){
       f.gpuWon=Math.random()<0.8;
       if(!f.gpuWon){
         WCEconomy.post(state,-620);
       }
       save();
     }
-    const ending=f.gpuWon?[
+    const ending=soft||f.gpuWon?[
       '今早刚拉开新卷帘门，手机就响了。六百二，原路退回。',
       '墨桀：你这一宿没睡，就等这条消息呢？',
       '我：嗯。现在敢把那段开箱录像删了。'
@@ -10471,10 +10494,12 @@ function showTitle(){
   }
 
   function askForRecord(id){
-    const disc=DISCS[id];
-    if(!disc||G().own[id])return;
+    const original=DISCS[id];
+    if(!original||G().own[id])return;
+    const soft=window.WCRhythm?.active;
+    const disc=soft?{...original,price:WCRhythmLife.discPrices[id]}:original;
     const cash=state.cash||0;
-    const body=id==='legend'?'「还是那张，一千五。要的话我给你送去。」':
+    const body=id==='legend'?(soft?'「还是那张，封套也在。要的话我给你送去。」':'「还是那张，一千五。要的话我给你送去。」'):
       '「契约写在封套背面了。……就是价签。」';
     modal(id==='legend'?'神秘人的电话':'某菇的电话',body+discCard(disc,false)+
       '手头现金 '+money(cash)+(cash<disc.price?'，还差 '+money(disc.price-cash):''),()=>buy(id));
@@ -10590,7 +10615,7 @@ function showTitle(){
     });
   }
 
-  window.__GRAMO={G,allow,owned,buy,sync,DISCS,onDay,finishVisit,onDelivered,addShelf,receiveGift,chooseMusic};
+  window.__GRAMO={G,allow,owned,buy,askForRecord,sync,DISCS,onDay,finishVisit,onDelivered,addShelf,receiveGift,chooseMusic};
 
 })();
 
@@ -10604,6 +10629,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01458':['节奏物语每话先读故事，再选难度演奏。陈默的微信提示音和聊天过场回来了。','小店手记随主线依次播放，读到一半也能续上。旧存档可以在回忆里按顺序补看。','节奏物语的手办铺上架旺财和不是阿妈，不是阿妈有站姿和四足两种造型。收齐两只能同框，还有两篇合影番外。'],
     '01457':['软核故事续到第 42 话。回忆里新增九篇街坊番外，已经读过对应章节的存档直接解锁。'],
     '01456':['开始新游戏时选「软核模式」，直接看剧情、玩音游，无需装机。已有节奏存档可在标题页点「继续物语」。','新增生活页，买过的车和住处可以自由更换。两种模式的生活里都能买到红拖拉机。'],
     '01455':['标题页加入「节奏物语」。用 8 首曲子、4 档谱面完成委托，打得越准报酬越高。','剧情、照片、唱片与手办跟着委托解锁。节奏进度单独保存，原来的经营存档照常使用。'],

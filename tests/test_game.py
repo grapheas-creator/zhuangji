@@ -310,6 +310,97 @@ class GameTests(unittest.TestCase):
         source = (ROOT / "tests/rhythm-client.js").read_text()
         return self.js(source, {"caseName": case, "route": route})
 
+    def test_story_exit_resumes_the_page_without_skipping(self):
+        self.p.click('#tStart')
+        self.p.click('#modeRhythm')
+        self.p.wait_for_selector('#plotEvent [data-story-back]')
+        self.js("""()=>{document.body.classList.add('no-motion');
+            const ov=document.querySelector('#plotEvent');ov.click();ov.click();}""")
+        point=self.js("JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading")
+        self.p.click('#plotEvent [data-story-back]')
+        self.p.click('#mNo')
+        self.p.wait_for_selector('#mask',state='hidden')
+        self.js('window.__WC_BACK()')
+        self.p.click('#mYes')
+        self.p.wait_for_selector('#titleScr:not(.hide)')
+        self.p.click('#tRhythm')
+        self.p.wait_for_selector('#plotEvent')
+        self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading"),point)
+        self.assertEqual(self.p.locator('#rhHome .rh-ticket').count(),0)
+        self.js("""async()=>{for(let n=0;n<70;n++){
+          const ov=document.querySelector('#plotEvent');if(!ov)break;
+          ov.click();await new Promise(r=>setTimeout(r,25));
+        }}""")
+        self.p.wait_for_selector('#wxWake',state='detached')
+        self.p.click('#chatPop [data-story-back]')
+        self.p.click('#mYes')
+        self.p.wait_for_selector('#titleScr:not(.hide)')
+        self.p.click('#tRhythm')
+        self.p.wait_for_selector('#chatPop .chatRow')
+        self.assertEqual(self.p.locator('#wxWake,.rh-ticket').count(),0)
+        self.assertEqual(self.p.locator('#chatPop .chatRow').count(),1)
+        self.assertEqual(self.js("state.cash"),0)
+
+    def test_rhythm_full_collection_and_records(self):
+        self.assertEqual(self.rhythm_run("steps"),[42,6])
+        self.js("""()=>{
+          WCRhythm.back();
+          const data=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          data.state.journal.completed.mini={id:'mini',day:1,choice:0};
+          data.state.journal.completed.seat={id:'seat',day:1,choice:0};
+          data.state.story.done.g5=1;
+          data.state.story.flags.reopen=1;
+          data.state.gramo={own:{},intro:1,phone:1,shop7:1};
+          data.state.cash=100000;
+          data.r.cursor=42;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(data);
+        }""")
+        self.p.click('#tRhythm')
+        self.p.click('.rh-nav [data-tab=shelf]')
+        self.p.click('[data-disc=legend]')
+        self.assertIn('680',self.p.locator('#mBody').inner_text())
+        self.p.click('#mNo')
+        self.p.wait_for_selector('#mask',state='hidden')
+        self.assertEqual(self.js('state.cash'),100000)
+        self.p.click('[data-disc=seven]')
+        self.assertIn('契约',self.p.locator('#mBody').inner_text())
+        self.p.click('#mYes')
+        self.p.wait_for_selector('#mask',state='hidden')
+        self.assertEqual(self.js('state.cash'),98720)
+        self.p.click('#rhHome [data-act=figure]')
+        def hit(selector):
+            self.p.click('#figureView '+selector,timeout=60000)
+        def ready():
+            self.p.wait_for_function("""()=>{const node=document.querySelector('#figureView .fig-strip [role=status]');
+              return node && node.innerText && !node.textContent.includes('正在');}""",timeout=70000)
+        for k in ['wangcai','ama']:
+            hit('[data-style='+k+']')
+            self.assertTrue(self.p.locator('#figureView canvas').is_hidden())
+            self.assertTrue(self.p.locator('#figureView [data-duet]').is_hidden())
+            hit('[data-buy-figure]')
+            hit('[data-pay]')
+            hit('[data-keep]')
+            ready()
+            if k=='wangcai':
+                self.assertTrue(self.p.locator('#figureView [data-form=four]').is_hidden())
+        self.assertEqual(self.js('state.cash'),19120)
+        hit('[data-duet]')
+        ready()
+        hit('[data-form=four]')
+        ready()
+        self.p.wait_for_function('state.life.catTogether===true',timeout=50000)
+        hit('[data-place]')
+        hit('[data-back]')
+        self.p.click('.rh-nav [data-tab=book]')
+        self.p.click('[data-collection=shorts]')
+        self.assertEqual(self.p.locator('#rhHome [data-short]').count(),20)
+        self.assertTrue(self.js("state.life.figureForms.ama==='four'&&state.journal.figurine==='ama'"))
+        self.p.reload()
+        self.wait_ready()
+        self.p.click('#tRhythm')
+        self.assertEqual(self.js('state.cash'),19120)
+        self.assertTrue(self.js('state.life.catTogether&&state.gramo.own.seven&&WCFriends.together(state)'))
+
     def test_rhythm_job_scenes_and_routes(self):
         self.assertEqual(self.rhythm_run("steps"), [42, 6])
 
@@ -322,14 +413,49 @@ class GameTests(unittest.TestCase):
         self.assertGreater(self.rhythm_run("resume"), 2400)
         self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_biz_v17).cash"), 123456)
 
+    def test_rhythm_story_bookmarks_and_legacy_saves(self):
+        def reload():
+            self.p.reload()
+            self.wait_ready()
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.assertGreaterEqual(self.rhythm_run('bookmarks'), 1)
+        reload()
+        self.assertEqual(self.rhythm_run('reload'), 3)
+        reload()
+        self.assertIn('robberyCase', self.rhythm_run('chatSave'))
+        reload()
+        self.assertIn('chat_chenmo_gpu', self.rhythm_run('recover'))
+        self.js("""() => {
+          document.querySelector('#rhHome [data-tab=orders]').click();
+          WCRhythm.back();
+          if(WCRhythm.active)throw Error('未返回标题页面');
+          const data=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          delete data.r.read.reopen;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(data);
+        }""")
+        reload()
+        self.assertIn('reopen', self.rhythm_run('old'))
+        self.js("""() => {
+          document.querySelector('#rhHome [data-tab=orders]').click();
+          WCRhythm.back();
+          if(WCRhythm.active)throw Error('未返回标题页面');
+          const data=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          data.r.cursor=2;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(data);
+        }""")
+        reload()
+        self.assertTrue(self.rhythm_run('returning'))
+
     def test_rhythm_calibration_and_pause_with_held_note(self):
-        self.p.click("#tStart")
-        self.p.click("#modeRhythm")
+        self.assertTrue(self.rhythm_run('clock'))
         self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 3600)
 
     def test_rhythm_entire_story_unlocks(self):
         self.p.set_viewport_size({"width": 1366, "height": 768})
         self.assertEqual(self.rhythm_run("journey", 1), [42, 42, 10, 6])
+        self.p.reload()
+        self.wait_ready()
+        self.assertIn("chat_chenmo_d1", self.rhythm_run("complete"))
 
     def test_cached_boot_does_not_redownload_resources(self):
         requests=[]

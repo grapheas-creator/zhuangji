@@ -1,5 +1,28 @@
 /* 节奏物语 · 故事票根、珊瑚红拍键、夜间工位。 */
 body.rhythm-mode{overflow:hidden!important}
+body.rhythm-mode #rhHome[data-screen=reading]{background:linear-gradient(160deg,#38213d,#1c1426)}
+#plotEvent [data-story-back]{
+  position:absolute;left:14px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;
+  display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;
+  background:#fff7fbd9;color:#94315c;border:1px solid #fff9;box-shadow:0 2px 10px #28091424}
+#plotEvent [data-story-back] svg{width:20px;height:20px}
+#plotEvent #galView:not([hidden])~[data-story-back]{left:85px}
+#plotEvent:is(.in-film,.view-art) [data-story-back]{display:none}
+body.desktop #plotEvent [data-story-back]{top:20px;left:24px;width:44px;height:44px}
+body.desktop #plotEvent #galView:not([hidden])~[data-story-back]{left:112px}
+#chatPop .wxBack[data-story-back]{cursor:pointer}
+#chatPop .wxBack[data-story-back]::after{position:absolute;content:'';inset:-9px}
+/* 片子看起来像静帧，等到对面的回复才知道是视频。 */
+body.rhythm-mode #chatPop .chatRow.them .cb.wxClip{
+  width:clamp(164px,46vw,221px)!important;aspect-ratio:16/9;display:flex;flex-direction:column;
+  justify-content:center;gap:7px;overflow:hidden;padding:0 17px!important;border-radius:8px!important;
+  color:#e8e6f1!important;background:radial-gradient(ellipse at 72% 5%,#353750,#1b1c29 82%)!important;
+  box-shadow:inset 0 0 0 1px #120e2040!important;letter-spacing:.02em}
+#chatPop .wxClip:before{display:none!important}
+#chatPop .wxClip span{display:flex;align-items:center;justify-content:space-between;font:500 12px/1.2 sans-serif}
+#chatPop .wxClip strong{font:600 14px/1.2 sans-serif;color:#87f4ee}
+#chatPop .wxClip i{height:4px;border-radius:4px;background:linear-gradient(90deg,#6de6de 37%,#525668 37%)}
+#chatPop .wxClip small{position:absolute;bottom:5px;right:7px;color:#ffffffc9;font:11px/1.3 sans-serif}
 body.rhythm-mode>:is(main,header,#actionBar,#mobileBar,#mNav,#coach,#tbMini,#verMark){visibility:hidden!important;pointer-events:none!important}
 body.rhythm-mode #postFilm.post-replay{position:fixed;z-index:510;inset:0}
 @media(min-aspect-ratio:11/10){
@@ -335,3 +358,56 @@ body.rhythm-mode #toast{z-index:13000!important}
   border-radius:50%;overflow:hidden;background:linear-gradient(140deg,#fbd6bf,#ffedf2);box-shadow:0 1px 6px #ab616439;color:#a24359}
 #rhHome .rh-short img{width:100%;height:100%;object-fit:cover;object-position:50% 7%;min-height:0}
 #rhHome .rh-short svg{flex:none}
+/* 手办铺里四脚和站姿共用一张收藏卡。 */
+#figureView .fig-clothes.neighbors{gap:4px}
+#figureView .fig-clothes.neighbors button{
+  overflow:hidden;line-height:1.25;min-height:58px;gap:5px;font-size:clamp(10px,2.85vw,13px)!important;
+  padding:5px 0!important;border-radius:14px!important;
+}
+#figureView .fig-clothes.neighbors i{width:clamp(29px,8.5vw,39px);height:auto;aspect-ratio:1}
+#figureView .fig-clothes.neighbors [data-style=wangcai] i{background:#ffdacd}
+#figureView .fig-clothes.neighbors [data-style=ama]{flex:1.4}
+#figureView .fig-clothes.neighbors [data-style=ama] i{background:#f8dbe6}
+#figureView .fig-clothes.neighbors [data-style=wangcai] img{transform:scale(2.2) translateY(-6%)}
+#figureView .fig-clothes.neighbors [data-style=ama] img{transform:scale(2.8) translateY(-6%)}
+#figureView .fig-forms{
+  align-self:center;display:flex;gap:2px;padding:3px;background:#fffbfd9c;border:1px solid #fffe;border-radius:28px;
+}
+#figureView .fig-forms button{
+  min-height:34px;min-width:72px;font-size:13px!important;padding:5px 14px!important;
+  background:none!important;border-color:transparent!important;box-shadow:none!important;
+}
+#figureView .fig-forms button[aria-pressed=true]{
+  color:white!important;background:linear-gradient(122deg,#e76389,#bc3768)!important;
+  box-shadow:0 2px 6px #a0244e33!important;
+}
+#figureView .fig-forms [data-duet]:disabled{color:#946579!important;opacity:.55}
+#figureView .fig-pal .fig-actions{display:grid;grid-template-columns:repeat(4,1fr);border-radius:21px;gap:1px}
+#figureView .fig-pal .fig-actions button{font-size:13px!important}
+#figureView .fig-pal .fig-counter strong{font-size:13px}
+#figureView .fig-pal .fig-price{white-space:nowrap}
+#figureView .fig-pal .fig-strip span{font-size:clamp(11px,3.1vw,13px)}
+#figureView .fig-pal .fig-head b{font-size:clamp(13px,3.85vw,17px);letter-spacing:0}
+#figureView .fig-pal .fig-paper p{font-size:clamp(13px,3.63vw,16px)}
+body.desktop #figureView .fig-room>.fig-forms{grid-column:2;grid-row:4;justify-self:center}
+body.desktop #figureView .fig-room>.fig-clothes.neighbors{gap:6px}
+body.desktop #figureView .fig-room>.fig-clothes.neighbors button{
+  min-width:0;font-size:13px!important;padding:8px 1px!important;
+}
+body.desktop #figureView .fig-room>.fig-clothes.neighbors i{width:47px;height:47px}
+body.desktop #figureView .fig-pal .fig-head b{font-size:22px}
+body.desktop #figureView .fig-pal .fig-actions button,body.desktop #figureView .fig-forms button{font-size:16px!important}
+@media(max-width:365px){
+  #figureView .fig-room:has(.neighbors){padding-inline:9px}
+  #figureView .fig-clothes.neighbors{gap:2px}
+  #figureView .fig-clothes.neighbors button{font-size:10px!important}
+  #figureView .fig-clothes.neighbors [data-style=ama]{flex:1.56}
+}
+@media(max-height:690px){
+  #figureView .fig-pal .fig-actions button,#figureView .fig-forms button{min-height:30px!important;padding-block:3px!important}
+  #figureView .fig-clothes.neighbors button{gap:2px;min-height:46px;padding:4px 0!important}
+  #figureView .fig-clothes.neighbors i{width:26px}
+}
+
+#figureView .fig-stage.fig-both img{width:50%;right:auto}
+#figureView .fig-stage.fig-both img.fig-friend{left:50%}

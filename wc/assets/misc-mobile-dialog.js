@@ -103,7 +103,7 @@ function phoneArrival(ov,sc,avatar,enter){
       </div>
     </div>
     <div class="wxSwipe" aria-hidden="true">轻触查看</div>`;
-  const date=state.date||'';
+  const date=sc.date||state.date||'';
   const stamp=date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1月$2日');
   wake.querySelector('time').textContent=sc.time;
   wake.querySelector('.wxClock span').textContent=stamp+'  '+weekdayCn(date);
@@ -156,14 +156,16 @@ function phoneArrival(ov,sc,avatar,enter){
   return finish;
 }
 
-function playChatScene(id,onDone){
+function playChatScene(id,onDone,options={}){
   try{
-    const sc=CHAT_SCENES[id];if(!sc)return false;
+    const source=CHAT_SCENES[id];if(!source)return false;
+    const sc={...source,lines:options.lines||source.lines,date:options.date};
+    const mark=window.WCRhythm?.bookmark?.();
     if(document.getElementById('chatPop'))return false;
     if(sceneBusy('chatPop'))return false;   /* 别的场景在播：先不创建，等它关 */
     const A=CHAT_ACTORS[sc.who]||{role:'',av:''};
     const ov=document.createElement('div');
-    ov.id='chatPop';ov.className='chatPop chatFull';
+    ov.id='chatPop';ov.className='chatPop chatFull';ov.dataset.scene=id;
     const myAv=(function(){try{return (typeof CHAR_AVATAR!=='undefined'&&CHAR_AVATAR['我'])||'';}catch(e){return '';}})();
     ov.innerHTML=
       '<div class="wxThread"><div class="wxTop">'+
@@ -195,16 +197,19 @@ function playChatScene(id,onDone){
     const close=()=>{
       if(closed)return;closed=true;clearTimeout(timer);
       reader.close();
-      try{state.story.seen=state.story.seen||{};state.story.seen['chat_'+id]=1;save();}catch(e){}
+      if(!window.WCRhythm?.active){
+        try{state.story.seen=state.story.seen||{};state.story.seen['chat_'+id]=1;save();}catch(e){}
+      }
       ov.classList.remove('on');
       setTimeout(()=>{
         ov.remove();
         Scene.exit();
         if(typeof onDone==='function')onDone();
         /* 剧情关掉之后把引导叫回来，不然玩家会「没有任何提示」地卡着 */
-        setTimeout(()=>{try{if(typeof coachRefresh==='function')coachRefresh();}catch(e){}},260);
+        if(!window.WCRhythm?.active)setTimeout(()=>{try{if(typeof coachRefresh==='function')coachRefresh();}catch(e){}},260);
       },240);
     };
+    mark?.bind(ov,finish=>{onDone=finish;close();});
     const typeNar=(txt)=>{
       narBox.classList.add('show');
       if(reducedMotion()){
@@ -233,8 +238,12 @@ function playChatScene(id,onDone){
       }
       if(i>=sc.lines.length){close();return;}
       const [side,txt]=sc.lines[i++];
-      reader.speak('chat:'+id,side==='me'?'旺财':side==='nar'?'旁白':sc.who,txt);
+      const who=side==='me'?'旺财':side==='nar'?'旁白':sc.who;
+      const scope=options.voiceScope||'chat:'+id;
+      mark?.at(i);
+      reader.speak(window.WCRhythm?.active?WCRhythmBook.voice(scope,who,txt):scope,who,txt);
       if(side==='nar'){
+        if(i-1===options.videoAt)bubble('video','正在导出 37%');
         typeNar(txt);
         return;
       }
@@ -247,6 +256,12 @@ function playChatScene(id,onDone){
       row.className='chatRow '+(side==='me'?'me':'them');
       const avSrc=(side==='me')?myAv:A.av;
       const b=document.createElement('div');b.className='cb';b.textContent=txt;
+      if(side==='video'){
+        b.classList.add('wxClip');
+        b.setAttribute('role','img');
+        b.setAttribute('aria-label','陈默发来的视频，'+txt);
+        b.innerHTML='<span>正在导出 <strong>37%</strong></span><i></i><small>0:06</small>';
+      }
       const AVSTYLE='width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;'+
         'border-radius:6px;display:block;flex:0 0 40px;background:var(--rose-blush)';
       if(side==='me'){
@@ -263,9 +278,23 @@ function playChatScene(id,onDone){
     }
     // 展开时让通知里的第一条气泡就位。此时不推进台本，切到前台也只读一次。
     const preview=sc.lines[0]?.[0]==='them';
-    if(preview)bubble(...sc.lines[0]);
-    let lastTap=0;
-    let arrival=phoneArrival(ov,sc,A.av,()=>{arrival=null;next();});
+    let lastTap=0,arrival=null;
+    if(Number.isInteger(mark?.line)&&mark.line>0&&mark.line<=sc.lines.length){
+      // 重新打开时恢复已显示的气泡，不再响一次通知，也不把之前的台词重读一遍。
+      while(i<mark.line){
+        const [side,txt]=sc.lines[i++];
+        if(side!=='nar')bubble(side,txt);
+        else if(i-1===options.videoAt)bubble('video','正在导出 37%');
+      }
+      const [side,txt]=sc.lines[i-1];
+      if(side==='nar'){narBox.classList.add('show');narText.textContent=txt;}
+      const date=sc.date||state.date||'';
+      ov.querySelector('.wxTime').textContent=date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1月$2日')+'  '+sc.time;
+      updateHint();reader.wait(txt);
+    }else{
+      if(preview)bubble(...sc.lines[0]);
+      arrival=phoneArrival(ov,sc,A.av,()=>{arrival=null;next();});
+    }
     ov.addEventListener('click',e=>{
       const now=Date.now();
       if(arrival){

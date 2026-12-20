@@ -77,17 +77,17 @@ window.WCRhythmMemories=(()=>{
     const key=id.startsWith('__tmpStory_')?ev.voiceScene:id;
     switch(key){
       case 'policeCaseVisit':
-        return revise(ev,{
+        return revise({...ev,closed:true},{
           7:'刘警官：丢的东西有序列号吗？能找到几个算几个。'
         });
       case 'cafe':
-        return revise(ev,{
+        return revise({...ev,art:WCAssets.url('assets/shop_robbed.webp'),closed:true},{
           2:'我把奶茶往桌上一放，清单上多了两个水印。',
           7:'我：数到最后一箱，我就想起监控里那只手。又得从头数。',
           9:'我低头看了好一会儿，才点了点头。'
         },{9:{actor:'我',pose:'serious'}});
       case 'case':
-        return revise(ev,{
+        return revise({...ev,art:WCAssets.url('assets/shop_robbed.webp'),closed:true},{
           4:'刘警官：你报的东西找齐了。来，咱们照着清单再核一遍。',
           6:'我把刘警官的名片压在柜台玻璃底下。边上那张清单，还留着两个圆圆的水印。'
         });
@@ -112,11 +112,9 @@ window.WCRhythmMemories=(()=>{
       }
       case 'videoIntro':
         return revise(ev,{
-          0:'我刚要收起桌角的手机，陈默又折了回来。',
-          4:'小灯一闪，爪印跟着亮了。就这两秒，陈默看了三遍。',
-          7:'剪完我才发现，右上角露着陈默半只手。',
-          8:'视频刚发出去，底下就多了条评论。陈默：「灯是我举的。」'
-        },{7:{actor:''}});
+          0:'我刚要收起桌角的手机，陈默又把电脑放下了。',
+          4:'小灯一闪，爪印跟着亮了。就这两秒，陈默看了三遍。'
+        });
       case 'legendOffer':
         return revise(ev,{
           2:'我：还没。你这张……里面有碟吧？',
@@ -132,9 +130,9 @@ window.WCRhythmMemories=(()=>{
           2:'我：劳驾，您看看门上贴的。',
           3:'韩经理：看了。六点关门，这才五点五十八。',
           4:'我：再往上看一行。',
-          5:'我早上刚补了四个字。「今日休息」',
+          5:'「墙上的钟慢五分钟。」',
           6:'那半张传单慢慢缩了回去。',
-          7:'过了一会儿，又探进一个角。背面多了几个字。「那您好好歇着。」'
+          7:'纸角又探出来，我伸爪一抽。背面写着「那您好好歇着」，底下还有三个数。138。'
         });
       case 'police1':
         return revise(ev,{
@@ -149,14 +147,14 @@ window.WCRhythmMemories=(()=>{
         });
       case 'meet_chenmo':
         return revise(ev,{
-          1:'我：就在你手边。昨晚又改到几点？',
+          1:'我：就在你手边。那两只燕子，后来又改了几遍？',
           2:'陈默：记不清了。光甲方的语音我就听了三十多条。',
-          4:'陈默：交了。对了，我同事小韩想找你，我把你微信推给他了。',
-          5:'我：他是不是特爱说「就耽误您两分钟」？',
-          6:'陈默：对。哎，甲方又回了一条。你听听。',
-          7:'「还是第一版好。」',
+          4:'陈默：交了。刚才他又发来一条。你听听。',
+          5:'「那个，春天的感觉能不能再明显点？」',
+          6:'我：这句说了多久？',
+          7:'陈默：四十九秒。前头四十六秒都是「那个」。',
           8:'电量刚好充到百分之三十七。我俩盯着那个七，一直等到它跳成八。'
-        },{1:{pose:'listen'},5:{pose:'tease'},7:{actor:''},8:{actor:'我',pose:'awkward'}});
+        },{1:{pose:'listen'},5:{actor:''},6:{pose:'tease'},8:{actor:'我',pose:'awkward'}});
       case 'mojie9':
         return revise(ev,{
           0:'墨桀把一台旧电脑往柜台上一放，灰扑了我一脸。',
@@ -167,7 +165,7 @@ window.WCRhythmMemories=(()=>{
       case 'meet_zhouqin':
         return revise(ev,{
           0:'周芹：小旺，帮阿姨搭把手。这电脑怎么越搬越沉？',
-          2:'周芹：家里这台打不开了。偏偏闺女说今晚要跟我打视频。',
+          2:'周芹：我闺女说，今晚还得跟我打视频。等不到明天喽。',
           3:'我：您用手机接啊。',
           4:'周芹：她也这么说。还说晚上打个视频，教我怎么接视频。',
           6:'我俩隔着柜台练了三回。第四回，我手机怎么也不响。',

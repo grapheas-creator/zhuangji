@@ -47,24 +47,29 @@ window.WCRhythmBook=(()=>{
     ['quietgroup',  'shop',   32,16],
     ['pickup',      'encore',  8,16]
   ];
-  // 借款、失窃、重开张取回配件这条故事线在手记中连续播放。没有经营倒计时。
+  // 一张表同时决定主线和手记顺序。before 先于本话对白，embedded 已包含在本话，其余在演奏后。
+  // 一次性读完的段落也照常收录，旧存档可按原顺序补看。
   const extras=[
-    ['c1d1','opening','开门之前'],
+    ['c1d1','opening','开门之前','before'],
+    ['c1d1','chat_chenmo_d1','开门了没，旺老板','embedded'],
     ['c1d1','reopen','卷帘门又开了'],
-    ['c1d2','mojie2','三声口哨'],
+    ['c1d2','mojie2','三声口哨','before'],
+    ['c1d2','chat_chenmo_gpu','卷帘门外的早饭','before'],
     ['c1d2','firstshot','帮我举个灯'],
     ['c1d3','legendOffer','一张没有名字的碟'],
     ['c1d3','day3end','门上第一行'],
+    ['still','chat_hanjingli','昨晚那半张传单','before'],
     ['still','police1','那串序列号'],
     ['g5','mojie6','面要凉了'],
     ['c2d1','meet_chenmo','借个插座'],
     ['c2d2','mojie9','存钱罐'],
+    ['poster','chat_zhouqin','周姨的微信'],
     ['poster','meet_zhouqin','视频电话'],
     ['c2d5','mojie12','老规矩'],
     ['c3d2','policeBulk','活动室的旧电脑'],
     ['c3d3','mojie15','借条的背面'],
     ['album','mojie17','夜宵'],
-    ['pencil','mojie21','转租'],
+    ['c3d5','mojie21','转租'],
     ['auditorium','mojie24','隔街都看得见'],
     ['quiet','mojie30','那把椅子']
   ];
@@ -104,17 +109,79 @@ window.WCRhythmBook=(()=>{
     if(scopes.size===1)return [...scopes][0];
     return scope;
   }
+  // 手机里的日期属于故事当天。重看时不能带入存档当日，停业的半个月也不产生账单。
+  const messages={
+    chat_chenmo:{date:'2027-01-05',lines:[
+      ['them','昨晚那条片子，甲方回了'],
+      ['me','过了？'],
+      ['them','他说挺好，还是想看第一版'],
+      ['me','……幸好导出快'],
+      ['them','对了，我同事问电脑哪儿配的'],
+      ['them','我把你名片推过去了，他姓韩'],
+      ['nar','我打了一行「店里进贼了」，又一个字一个字地删掉。'],
+      ['them','你那边怎么一直在输入？'],
+      ['me','我店里进贼了'],
+      ['them','你人呢？'],
+      ['me','我没事，在店门口坐着呢'],
+      ['nar','他没再回。十分钟后，台阶上多了个人，挨着我坐下了。']
+    ]},
+    chat_chenmo_gpu:{date:'2027-01-20',lines:[
+      ['them','刚从你店门口过，看见换了个新卷帘门'],
+      ['me','怎么不进来'],
+      ['them','手里拎着早饭呢，回去给你搬电脑'],
+      ['me','又卡在 37 了？'],
+      ['them','剪片子好着呢。昨晚开黑，一打团，画面就停了'],
+      ['them','你还没吃吧？'],
+      ['me','你再晚来五分钟，我就去买早饭了']
+    ]},
+    chat_hanjingli:{date:'2027-01-22',lines:[
+      ['them','你好，我姓韩，陈默把你名片推给我的'],
+      ['them','昨晚从门底下递传单的就是我'],
+      ['me','哦，您在背面写了字'],
+      ['them','对。我们公司最近要搬家，能请你来一趟吗？'],
+      ['them','昨天想留个电话，写到第三个数，纸就让你抽走了'],
+      ['me','怪不得。我还以为您给我打了个 138 分']
+    ]},
+    chat_zhouqin:{date:'2027-01-31'}
+  };
   function side(key,next){
+    // 主线存场次和页码，手动重看不挪动主线书签。
+    const mark=window.WCRhythm?.bookmark?.();
+    function sequence(parts){
+      let i=Object.keys(parts).indexOf(mark?.part);
+      const entries=Object.entries(parts);
+      function play(){
+        if(i>=entries.length){next();return;}
+        const [part,fn]=entries[i++];
+        mark?.section(part);
+        fn(play);
+      }
+      i=Math.max(0,i);
+      play();
+    }
+    const chat=(id,done)=>playChatScene(id,done,messages[id]);
     if(key==='reopen'){
-      playPlotEvent('robberyCase',()=>playPlotEvent('policeCaseVisit',()=>
-        __ARC.readReopening(()=>__ARC.playReopen(next,true))));
-    }else if(key==='mojie2')__ARC.ownGpuStory(next);
-    else if(key==='firstshot')__ARC.readFirstVideo(()=>{
-      const host=document.getElementById('rhHome');
-      if(host)WCVideoPost.play(host);
-      next();
-    });
-    else playPlotEvent(key,next);
+      sequence({
+        robbery:done=>playPlotEvent('robberyCase',done),
+        visit:done=>playPlotEvent('policeCaseVisit',done),
+        news:done=>chat('chat_chenmo',done),
+        cafe:done=>__ARC.readCafe(done),
+        case:done=>__ARC.readCaseResult(done),
+        reopen:done=>__ARC.playReopen(done,true)
+      });
+    }else if(key==='chat_chenmo_d1')firstMessage(WCRhythmStories.c1d1,next);
+    else if(messages[key])chat(key,next);
+    else if(key==='mojie2')__ARC.ownGpuStory(next);
+    else if(key==='firstshot'){
+      sequence({
+        lights:done=>__ARC.readFirstVideo(done),
+        capture:done=>{
+          const host=document.getElementById('rhHome');
+          if(host)WCVideoPost.play(host,done);else done();
+        },
+        lock:done=>__ARC.readLock(done)
+      });
+    }else playPlotEvent(key,next);
   }
   function part(ep,which,choice,next,film=false){
     const p=page(ep,which,choice);
@@ -125,9 +192,24 @@ window.WCRhythmBook=(()=>{
     }
     playTempPlot(p.lines,next,p.options);
   }
+  // 陈默在微信里发来卡住的短片，最后一句到店才切回店面。角色与原句共用正式台本。
+  function firstMessage(s,next){
+    const voiceScene='rhythm_c1d1_before',last=s.before.length-1;
+    const arrive=()=>playTempPlot([s.before[last]],next,{
+      voiceScene,rhOffset:last+1,shots:{0:s.beforeShots[last]},musicAt:[[0,'story']]
+    });
+    if(window.WCRhythm.bookmark()?.line===last+1)return arrive();
+    const lines=s.before.slice(0,last).map(line=>{
+      const m=line.match(/^(陈默|我)：(.+)$/);
+      return m?[m[1]==='我'?'me':'them',m[2]]:['nar',line];
+    });
+    return playChatScene('chat_chenmo_d1',arrive,{lines,voiceScope:'plot:'+voiceScene,videoAt:1,date:'2027-01-04'});
+  }
   function script(job,which,choice,next){
     if(job.ep)return part(job.ep,which,choice,next);
     const s=job.main;
+    if(job.key==='c1d1'&&which==='before')return firstMessage(s,next);
+    if(job.key==='c1d2'&&which==='after')return playPlotEvent('chenmoPickup',next);
     playTempPlot(s[which],next,{voiceScene:'rhythm_'+job.key+'_'+which,
       shots:s[which+'Shots'],musicAt:[[0,job.key==='g5'?'night':'story']]});
   }

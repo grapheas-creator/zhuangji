@@ -10,8 +10,16 @@ async ({route=0,caseName='journey'})=>{
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const frame=()=>new Promise(r=>requestAnimationFrame(r));
   const jobs=WCRhythmBook.jobs();
-  async function read(){
-    for(let i=0;i<320;i++){
+  const scenes=[];
+  async function read(stop=''){
+    for(let i=0;i<690;i++){
+      const id=$('#plotEvent')?.dataset.story||$('#chatPop')?.dataset.scene||$('#postFilm')?.id;
+      if(id&&id!==scenes.at(-1))scenes.push(id);
+      if($('#rhHome[data-screen=reading]')){
+        ensure(!$('.rh-modes,.rh-order,.rh-track,[data-act=start]'),'未读完就能演奏 '+id);
+        ensure(!$('#mask.on,#smask.on,#diffPick,#storyPop,#hoOverlay,#startLoad,#pcDesk')&&biz()===old,'混入了经营场景 '+id);
+      }
+      if(stop&&id===stop)return;
       const box=$('#plotEvent');
       if(box?.classList.contains('in-film')){
         box.querySelector('.encore-leave')?.click();
@@ -19,6 +27,10 @@ async ({route=0,caseName='journey'})=>{
       }else if(box){
         if(box.style.opacity==='0')await wait(65);
         else{box.click();await wait(4);}
+      }else if($('#chatPop')){
+        ($('#wxWake')||$('#chatPop')).click();await wait(100);
+      }else if($('#postFilm')){
+        click('#postSkip');await wait(24);
       }else if($('#rhHome[data-screen=choice]'))click('[data-choice="'+route+'"]');
       else return;
     }
@@ -52,10 +64,10 @@ async ({route=0,caseName='journey'})=>{
       return WCBeat.ceiling(page);
     }finally{delete performance.now;}
   }
-  if(!WCAudio.muted)WCAudio.toggleMute();
+  if(caseName!=='clock'&&!WCAudio.muted)WCAudio.toggleMute();
   document.body.classList.add('no-motion');
   const old=biz();
-  if(caseName==='resume')click('#tRhythm');
+  if(['resume','recover','reload','returning','chatSave','complete','replay','old'].includes(caseName))click('#tRhythm');
   else{
     click('#tStart');
     ensure(!WCRhythm.active&&!$('#startLoad')&&biz()===old,'选择玩法前改动了游戏');
@@ -67,6 +79,77 @@ async ({route=0,caseName='journey'})=>{
     ensure(!document.querySelector('#startLoad,#diffPick,#storyPop,#hoOverlay,#chatPop.on,.mask.on,[data-piece]'),'意外打开引导');
     ensure(biz()===old,'经营存档被改写');
   };
+  if(caseName==='recover'){
+    ensure(save().r.reading.part==='cafe'&&save().r.reading.line===4,'子场次书签');
+    ensure(need('#galText').dataset.line.includes('枪炮'),'剧情没接上');
+    const start=state.cash;
+    await read();
+    ensure(scenes[0]==='cafe'&&!scenes.includes('robberyCase')&&!scenes.includes('policeCaseVisit'),'重读了零元购');
+    ensure(start===state.cash&&save().r.cursor===1&&state.journal.total===1&&save().r.heard.c1d2,'中途恢复重复结算');
+    return scenes;
+  }
+  if(caseName==='chatSave'){
+    ensure(!$('#wxWake')&&document.querySelectorAll('#chatPop .chatRow').length===3&&$('#chatPop .wxClip')&&!$('.rh-ticket'),'手机书签');
+    await read();
+    ensure(save().r.heard.c1d1&&!save().r.reading,'续读没有进入曲目');
+    const pay=await perform(jobs[0],0);
+    action('continue');await read('cafe');
+    need('#plotEvent[data-story=cafe]');
+    ensure(need('#galCg').src.includes('shop_robbed')||need('#plotEvent').dataset.closed==='true','失窃后的背景');
+    for(let i=0;i<14&&save().r.reading.line<4;i++){click('#plotEvent');await wait(11);}
+    ensure(save().r.reading.line===4,'奶茶剧情');
+    ensure(pay===state.cash&&save().r.pending.after,'零元购扣钱');
+    return scenes;
+  }
+  if(caseName==='old'){
+    const cash=state.cash, count=state.journal.total;
+    click('[data-tab=book]');
+    click('[data-side=reopen]');
+    await read();
+    ensure(save().r.read.reopen&&state.cash===cash&&count===state.journal.total,'旧存档补看');
+    ensure(!save().r.catchup&&scenes.includes('robberyCase')&&scenes.includes('chat_chenmo'),'补看漏场');
+    return scenes;
+  }
+  if(caseName==='reload'){
+    ensure(need('#plotEvent').dataset.story==='opening'&&save().r.reading.line>=1,'中途重进');
+    await read('chat_chenmo_d1');
+    const pop=need('#chatPop[data-scene=chat_chenmo_d1]');
+    await wait(240);
+    $('#wxWake')?.click();await wait(132);
+    pop.click();await wait(130);pop.click();
+    ensure(save().r.reading.line===3&&!$('.rh-ticket'),'聊天读档点');
+    return save().r.reading.line;
+  }
+  if(caseName==='returning'){
+    ensure(!$('.rh-ticket')&&$('#plotEvent[data-story=rhythm_c1d3_before]'),'旧存档未读的新关提前露出');
+    await read();
+    return save().r.heard.c1d3;
+  }
+  if(caseName==='complete'){
+    ensure(!!$('.rh-final')&&!$('#plotEvent'),'通关档被强制重放');
+    const cash=state.cash;
+    click('[data-tab=book]');click('[data-replay=c1d1]');await read();
+    ensure(scenes.includes('chat_chenmo_d1')&&!scenes.includes('robberyCase'),'第一话单独回看');
+    ensure(state.cash===cash&&!save().r.pending&&save().r.cursor===42,'回看产生了结算');
+    return scenes;
+  }
+  if(caseName==='replay'){
+    ensure(!$('#plotEvent,#chatPop')&&$('.rh-go'),'已读开场又被强制播放');
+    action('before');await read();
+    return scenes;
+  }
+  if(caseName!=='resume'){
+    need('#plotEvent[data-story=opening]');
+    ensure(!$('.rh-ticket,.rh-modes,.rh-go'),'开门前出现关卡');
+    if(caseName==='bookmarks'){
+      click('#plotEvent');await wait(25);
+      return save().r.reading.line;
+    }
+    await read();
+    ensure(scenes.join(',')==='opening,chat_chenmo_d1,rhythm_c1d1_before','陈默的微信 '+scenes);
+    ensure(!$('.rh-actions').innerText.includes('直接演奏')&&save().r.heard.c1d1,'没有正常解锁');
+    if(caseName==='clock')return true;
+  }
   isolated();
   if(caseName==='steps'){
     const all=new Set();
@@ -117,7 +200,7 @@ async ({route=0,caseName='journey'})=>{
   let total=state.cash;
   for(const job of jobs){
     const {key,index,ep,letter}=job;
-    if(!ep?.routes||!route){action('before');await read();}
+    ensure(save().r.heard[key]&&!save().r.reading,'漏了章前剧情 '+key);
     const level=index%4;
     click('[data-level="'+level+'"]');
     total+=await perform(job,level);
@@ -131,6 +214,11 @@ async ({route=0,caseName='journey'})=>{
     ensure(!$('#rhStage'),'残留舞台');
     isolated();
   }
+  const milestones=['opening','chat_chenmo_d1','rhythm_c1d1_after','robberyCase','policeCaseVisit','chat_chenmo','cafe','case','reopen','mojie2',
+      'chat_chenmo_gpu','rhythm_c1d2_before','chenmoPickup','videoIntro','postFilm','lockShop','rhythm_c1d3_before','legendOffer','day3end','chat_hanjingli',
+      'police1','mojie6','meet_chenmo','mojie9','chat_zhouqin','meet_zhouqin','mojie12','policeBulk','mojie15','mojie17','mojie21','rhythm_c3d6_after','mojie24','mojie30'];
+  ensure(milestones.join()===scenes.filter(id=>milestones.includes(id)).join(),'主线顺序 '+scenes);
+  ensure(WCRhythmBook.extras.every(([,id])=>save().r.read[id]),'手记遗漏');
   click('[data-tab=book]');
   ensure(document.querySelectorAll('[data-replay]').length===jobs.length,'回忆数');
   const list=need('.rh-scroll');

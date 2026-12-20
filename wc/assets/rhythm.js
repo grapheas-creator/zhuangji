@@ -133,8 +133,10 @@ window.WCRhythm=(()=>{
     root.addEventListener('input',e=>{
       if(e.target.dataset.volume)WCAudio.setVolume(e.target.dataset.volume,e.target.value/100);
     });
+    tab='orders';
     store();
-    home();
+    if(r.pending&&r.reading?.key===r.pending.key)handOver();
+    else home();
   }
   function leave(){
     store();cancelAnimationFrame(artFrame);
@@ -180,6 +182,8 @@ window.WCRhythm=(()=>{
     const done=r.cursor===jobs.length;
     if(which==='orders'&&done&&!extra)extra={...jobs.at(-1),extra:true};
     const job=extra||current();
+    // 新章只挂载剧情。连旧档中未读过开场的委托也要先走这里，已结算的直接续后日谈。
+    if(which==='orders'&&!job.extra&&!r.pending&&!r.heard[job.key])return preview(job);
     const shot=which!=='orders'?null:job.extra?ui.rowArt[job.song]:
       state.life.car==='tractor'?'tractor':['screw','wire','office','light'][r.cursor%4];
     let body;
@@ -196,9 +200,15 @@ window.WCRhythm=(()=>{
     if(screen==='menu'&&root&&!stage&&!Scene.busy())home(tab,true);
   }
   function back(){
-    if(document.getElementById('plotEvent'))return;
+    if(screen==='reading'||screen==='catchup'){
+      const art=document.querySelector('#plotEvent.view-art');
+      if(art)art.classList.remove('view-art');
+      else document.querySelector('[data-story-back]')?.click();
+      return;
+    }
+    if(document.getElementById('plotEvent')||document.getElementById('chatPop'))return;
     if(stage){stage.back();return;}
-    if(screen==='choice'){home();return;}
+    if(screen==='choice'){home(r.pending?'orders':'book');return;}
     if(screen==='result'){
       if(r.pending&&!extra)home();else goBack();
       return;
@@ -232,20 +242,106 @@ window.WCRhythm=(()=>{
     }
     next(ep?r.choices[ep.key]??(ep.person?WCPeople.route(state.journal,ep):0):0);
   }
+  // 只记录当前主线的页码。回忆、自由演奏和展柜里的故事不会覆盖它。
+  function reading(job,phase){
+    view('reading','');
+    if(r.reading?.key!==job.key||r.reading.phase!==phase){
+      r.reading={key:job.key,phase,line:0};
+      store();
+    }
+  }
+  function bookmark(){
+    if(!root)return null;
+    const slot=screen==='reading'?'reading':screen==='catchup'?'catchup':null;
+    const mark=slot&&r[slot];
+    if(!mark)return null;
+    return {
+      line:mark.line,part:mark.part,
+      bind(overlay,close){
+        const chat=overlay.querySelector('.wxBack');
+        const btn=chat||document.createElement('button');
+        btn.dataset.storyBack='';
+        btn.title=slot==='reading'?'保存进度并返回标题':'返回手记';
+        btn.setAttribute('aria-label',btn.title);
+        if(chat){
+          btn.removeAttribute('aria-hidden');
+          btn.setAttribute('role','button');btn.tabIndex=0;
+          btn.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();btn.click();}};
+        }else{
+          btn.type='button';
+          btn.innerHTML=ui.icon('back');
+          overlay.appendChild(btn);
+        }
+        btn.onclick=e=>{
+          e.stopPropagation();
+          if(!btn.isConnected||document.querySelector('#mask.on,#wxWake')||overlay.classList.contains('in-film'))return;
+          StoryReader.stop();
+          const exit=()=>close(()=>{
+            Scene.end();
+            if(slot==='reading')leave();else home('book',true);
+          });
+          if(slot==='catchup'){exit();return;}
+          modal('先读到这里？','已记下这一页。下次点「继续物语」就能接着看。',exit);
+          document.getElementById('mYes').textContent='返回标题';
+          document.getElementById('mNo').textContent='接着看';
+        };
+      },
+      section(part){
+        if(mark===r?.[slot]&&mark.part!==part){mark.part=part;mark.line=0;store();}
+      },
+      at(line){
+        if(mark===r?.[slot]&&mark.line!==line){mark.line=line;store();}
+      }
+    };
+  }
+  function interludes(job,phase,done){
+    const currentSide=book.extras.find(([key,id,,when='after'])=>
+      job.key===key&&when===phase&&!r.read?.[id]);
+    if(!currentSide){done();return;}
+    const id=currentSide[1];
+    reading(job,'side:'+id);
+    book.side(id,()=>{
+      (r.read||={})[id]=1;
+      store();interludes(job,phase,done);
+    });
+  }
+  function catchup(id){
+    const row=book.extras.find(([key,k])=>k===id&&jobs.slice(0,r.cursor).some(j=>j.key===key));
+    if(!row&&!(id==='opening'&&r.cursor===0))return;
+    // 手记补读有自己的书签，读完一段回手记，不连播整本、不结算。
+    if(r.catchup?.key!==id){r.catchup={key:id,line:0};store();}
+    screen='catchup';root.dataset.screen=screen;
+    Scene.begin();
+    book.side(id,()=>{
+      (r.read||={})[id]=1;
+      delete r.catchup;
+      store();Scene.end();home('book',true);
+    });
+  }
   function preview(job){
+    if(!job||job.extra||r.pending)return;
     const play=choice=>{
-      const before=()=>book.script(job,'before',choice,()=>{
-        r.heard[job.key]=true;
-        if(job.index===0)r.read={...r.read,opening:1};
-        store();home();
-      });
-      if(!job.index)book.side('opening',before);
-      else before();
+      Scene.begin();
+      const before=()=>{
+        reading(job,'before');
+        book.script(job,'before',choice,()=>{
+          r.heard[job.key]=true;
+          delete r.reading;
+          if(job.index===0)r.read={...r.read,opening:1,chat_chenmo_d1:1};
+          store();Scene.end();home();
+          if(r.notice){const notice=r.notice;delete r.notice;store();toast(notice);}
+        });
+      };
+      if(r.heard[job.key]&&!job.index&&r.reading?.phase!=='before'){
+        reading(job,'opening');
+        book.side('opening',before);
+      }else interludes(job,'before',before);
     };
     if(job.ep?.routes)select(job.ep,play);else play(job.ep?.person?WCPeople.route(state.journal,job.ep):0);
   }
   function perform(job){
     if(stage||!job||!job.extra&&r.pending)return;
+    if(!job.extra&&!r.heard[job.key])return preview(job);
     if(job.ep?.routes&&r.choices[job.key]==null){select(job.ep,()=>perform(job));return;}
     const page=WCBeat.sheet(job.song,r.level,job.from,job.bars);
     cancelAnimationFrame(artFrame);
@@ -280,36 +376,41 @@ window.WCRhythm=(()=>{
       const added=job.key==='g5'?'某菇的手办铺开张了':WCFigure.releaseNote(state,job.letter||job.key);
       const photos=[job.ep,WCPeople.find(job.letter)].filter(Boolean).flatMap(WCPeople.photoKeys);
       if(photos.length||added||['c1d1','c1d3','g5'].includes(job.key))r.freshShelf=true;
-      r.cursor++;delete r.pending;
+      r.cursor++;delete r.pending;delete r.reading;
       state.day=Math.max(state.day+1,current()?.ep?.day||1);
       state.date=new Date(Date.UTC(2027,0,3+state.day)).toISOString().slice(0,10);
-      __GRAMO.sync();store();home();
-      if(added)toast(added.replace('「生活」里','「收藏」里'));
-      else if(job.letter)toast('「回忆」已收录来信《'+WCPeople.find(job.letter).title+'》');
-      else if(r.cursor===1)toast('已解锁整曲与开店手记');
-      else if(WCRhythmShorts.stories.some(s=>s.after===job.key))toast('「回忆」里有新的街坊番外');
-    };
-    const letter=()=>{
-      if(!job.letter){finish();return;}
-      const ep=WCPeople.find(job.letter),choice=WCPeople.route(state.journal,ep);
-      book.part(ep,'after',choice,()=>{remember(ep.key,choice);finish();});
-    };
-    if(r.pending.letter){letter();return;}
-    select(job.ep,choice=>book.script(job,'after',choice,()=>{
-      if(job.ep)remember(job.key,choice);
-      if(job.main)state.story.done[job.key]=1;
-      if(!job.index){
-        state.story.flags.reopen=1;__GRAMO.receiveGift();
-      }
+      if(!job.index){state.story.flags.reopen=1;__GRAMO.receiveGift();}
       if(job.key==='c1d3')__GRAMO.G().phone=1;
       if(job.key==='g5')__GRAMO.G().shop7=1;
-      state.journal.total++;
-      if(job.letter){
-        r.pending.letter=true;
+      if(added)r.notice=added.replace('「生活」里','「收藏」里');
+      else if(job.letter)r.notice='「回忆」已收录来信《'+WCPeople.find(job.letter).title+'》';
+      else if(r.cursor===1)r.notice='已解锁整曲与开店手记';
+      else if(WCRhythmShorts.unlocked(r,jobs,state).some(s=>s.after===job.key))r.notice='「回忆」里有新的街坊番外';
+      __GRAMO.sync();store();Scene.end();home();
+      if(r.cursor===jobs.length&&r.notice){toast(r.notice);delete r.notice;store();}
+    };
+    const outro=()=>interludes(job,'after',finish);
+    const letter=()=>{
+      if(!job.letter||state.journal.completed[job.letter]){outro();return;}
+      const ep=WCPeople.find(job.letter),choice=WCPeople.route(state.journal,ep);
+      reading(job,'letter');
+      book.part(ep,'after',choice,()=>{remember(ep.key,choice);store();outro();});
+    };
+    // 旧更新版用 pending.letter 表示正要看附信。恢复时不要重算一次完成数。
+    if(r.pending.letter||r.pending.after){Scene.begin();letter();return;}
+    const after=choice=>{
+      Scene.begin();
+      reading(job,'after');
+      book.script(job,'after',choice,()=>{
+        if(job.ep)remember(job.key,choice);
+        if(job.main)state.story.done[job.key]=1;
+        state.journal.total++;
+        r.pending.after=true;
         store();
-      }
-      letter();
-    }));
+        letter();
+      });
+    };
+    select(job.ep,after);
   }
   function letter(key,film=false){
     const ep=key==='mini'?WCPeople.figureIntro:WCPeople.find(key),entry=state.journal.completed[key];
@@ -335,7 +436,7 @@ window.WCRhythm=(()=>{
       return;
     }
     if(tab==='book'&&d.short){
-      const item=WCRhythmShorts.unlocked(r,jobs).find(s=>s.key===d.short);
+      const item=WCRhythmShorts.unlocked(r,jobs,state).find(s=>s.key===d.short);
       if(item)WCRhythmShorts.read(item,()=>{
         if(!root)return;
         (r.read||={})['short_'+item.key]=1;
@@ -357,13 +458,7 @@ window.WCRhythm=(()=>{
       else r.offset=d.offset==='0'?0:Math.min(300,Math.max(-300,r.offset+Number(d.offset)));
       store();home(tab,true);
     }else if(d.choice)choiceHandler?.(Number(d.choice));
-    else if(d.side)book.side(d.side,()=>{
-      if(!root)return;
-      if(!r.read)r.read={};
-      r.read[d.side]=1;
-      btn.classList.remove('rh-unread');
-      store();
-    });
+    else if(d.side&&tab==='book')catchup(d.side);
     else if(d.song){
       const song=d.song;
       if(jobs.slice(0,r.cursor).some(x=>x.song===song)){
@@ -382,11 +477,11 @@ window.WCRhythm=(()=>{
       const item=old(d.repeat);
       if(item){fromList=locationInMenu();extra={...item,extra:true};home();}
     }else if(d.photo)PeopleBook.view(state,d.photo);
-    else if(d.disc)__GRAMO.buy(d.disc);
+    else if(d.disc)__GRAMO.askForRecord(d.disc);
     else switch(d.act){
       case 'title':leave();break;
       case 'back':back();break;
-      case 'later':home();break;
+      case 'later':back();break;
       case 'settings':
         if(tab==='settings')goBack();
         else{fromSettings=locationInMenu();home('settings');}
@@ -417,5 +512,5 @@ window.WCRhythm=(()=>{
   }
   shortcut?.addEventListener('click',()=>start());
   updateTitle();
-  return {get active(){return !!root;},store,back,refresh,chooseMode,closePicker,updateTitle};
+  return {get active(){return !!root;},store,back,refresh,bookmark,chooseMode,closePicker,updateTitle};
 })();
