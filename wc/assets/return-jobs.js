@@ -50,6 +50,33 @@ window.WCReturnJobs=(()=>{
       &&b.psu.part.w>=powerNeed(b);
   }
 
+  // 陈默的剪辑机和周芹的账目机已经在店里装过。让他们带回上次交付的机器。
+  function prepareRepair(j,s){
+    const old=s?.customers?.[j.client]?.machine;
+    if(!canReturn(old))return;
+    const fault=j.repair.fault;
+    const item=fault==='ram'?ramKits(old.rams)[0]?.first:old.psu;
+    if(!item)return;
+    // 高配旧机若需换整套内存，预算至少要够原样换一套。
+    const row=WCEconomy.stock()[fault].find(r=>r.part.n===item.part.n);
+    if(row)j.partBudget=Math.max(j.partBudget,spare(row.price,10));
+    j.returnRepair={ram:ramCapacity(old.rams)};
+    j.extra=[...j.extra,'上次交付的原机，只换坏件，其余配件原样保留'];
+  }
+  function forRepair(j,s){
+    if(!j.returnRepair)return null;
+    const old=s?.customers?.[j.client]?.machine;
+    if(!canReturn(old))return null;
+    const b=JSON.parse(JSON.stringify(old));
+    // 不复用历史库存编号，也不把上次的采购额再收一遍。套条在拆装时仍算一件。
+    for(const x of [b.case,b.cpu,b.mb,b.cooler,b.psu,...cards(b),...disks(b),...b.rams.filter(Boolean)]){
+      delete x.uid;
+      Object.assign(x,{owner:j.id,shop:'own',paid:0});
+    }
+    const damaged=j.repair.fault==='psu'?[b.psu]:ramKits(b.rams)[0].indices.map(i=>b.rams[i]);
+    for(const x of damaged){x.faulty=true;x.part.faulty=true;}
+    return b;
+  }
   function upgrade(b,kind,ramGoal){
     const stock=WCEconomy.stock(),mb=b.mb.part,box=b.case.part;
     let best=null;
@@ -150,10 +177,12 @@ window.WCReturnJobs=(()=>{
       if(kind==='video')kind='project';
     }
     const [name,sw,labor,ts=0,cs=0,ram=0]=uses[kind];
-    const j={visit:ep.key,visitMode:kind,ownerKey:key,carry:carry?key:null,
-      client:ep.who,clientRole:regular?'老顾客':'街坊',cat:['quiet','edit'].includes(kind)?'游戏机':'办公机',
+    const j={visit:ep.key,visitMode:kind,ownerKey:key,carry:carry?key:null,atCost:!regular,
+      client:ep.who,clientRole:regular?'老顾客':'街坊',cat:kind==='quiet'?'游戏机':
+        ['edit','model','footage','rain','mix'].includes(kind)?'工作机':'办公机',
       tier:0,name,sw,level:'m',minMhz:0,target:{ts,cs,ram},tight:carry,hideScore:false,extra:[],
-      partBudget:0,labor,status:'open',bornDay:s.day,dueDay:null};
+      partBudget:0,labor:regular?Math.round(labor*.82/10)*10:Math.round(labor*.4/10)*10,
+      status:'open',bornDay:s.day,dueDay:null};
     if(kind==='care'||kind==='coupon'||kind==='school'){
       j.repair={fault:'dust',clues:['开一会儿就自己关机。','出风口很烫，滤网上积了厚厚一层灰。']};
       if(kind==='school'){
@@ -185,7 +214,7 @@ window.WCReturnJobs=(()=>{
         j.vrHeadset=true;j.minMhz=vr.mhz;
         j.minVram=vr.vram;j.minPsu=vr.psu;j.solidMin=vr.ssd;j.dedicated=true;j.level='r';
         j.extra.unshift('墨桀常戴头显进多人房。CPU 选锐龙 5000 系或酷睿 12 代起（含 Core Ultra）',
-          '显卡选 RTX 30 系或 RX 6000 系起，主卡至少 '+vr.vram+'G 显存，单卡 TS 至少 '+ts,
+          '显卡选 RTX 30 系或 RX 6000 系起，主卡至少 '+vr.vram+'G 显存',
           '至少一块 1TB 固态，电源额定 '+vr.psu+'W 起');
       }
       if(kind==='counter'||kind==='windowSeat'){
@@ -224,7 +253,7 @@ window.WCReturnJobs=(()=>{
     }
     // 给 VR 机留出选另一个平台、双通道内存和机箱的差价。
     j.partBudget=j.repair?(kind==='coupon'?0:20):
-      j.vrHeadset?spare(ref.cost*1.2+20,100):spare(ref.cost*1.16+20,20);
+      j.vrHeadset?spare(ref.cost*1.2+20,100):spare(ref.cost*(regular?1.12:1.16)+20,20);
     return {job:j,ref};
   }
 
@@ -249,7 +278,7 @@ window.WCReturnJobs=(()=>{
     if(j.minVram&&b.gpu1){
       const gpu=b.gpu1.part;
       if(WCEconomy.vram(gpu)<j.minVram)list.push('主显卡显存要有 '+j.minVram+'G，双卡不能叠加显存');
-      if(gpu.ts<j.target.ts)list.push('VRChat 要求主显卡单卡 TS 至少 '+j.target.ts);
+      if(gpu.ts<j.target.ts)list.push('主显卡性能不足，头显多人房需要更快的单卡');
     }
     if(j.supplied){
       const parts=j.supplied.cat==='cpu'?[b.cpu]:cards(b);
@@ -293,5 +322,5 @@ window.WCReturnJobs=(()=>{
       default:return '新机已经调好，旧机器留给客人照常用。';
     }
   }
-  return {plan,issues,canReturn,recover,result};
+  return {plan,issues,canReturn,recover,result,prepareRepair,forRepair};
 })();

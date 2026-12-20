@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01450';
+const APP_BUILD='01451';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -323,7 +323,8 @@ function igScore(c){
   if(c.s==='LGA1151V2')return 560;
   if(c.s==='LGA1200')return n.includes('11')?720:600;
   if(c.s==='LGA1700')return n.includes('i3')?800:950;
-  if(c.s==='AM4')return n.includes('5600G')?1500:(n.includes('Athlon')?500:0);
+  // AM4 的 G 系列、速龙都能输出画面，未单独定档的核显按现有入门档估算。
+  if(c.s==='AM4')return n.includes('5600G')?1500:500;
   if(c.s==='AM5')return 900;
   return 0;
 }
@@ -461,7 +462,7 @@ const RAM_BASEU={'DDR3':{4:22,8:42},'DDR4':{8:240,16:460,32:900},'DDR5':{16:1300
 const RAM_BASEP={'DDR4':{8:360,16:700,32:1400},'DDR5':{16:1700,32:3300,64:6400}};
 const RAM_REF={'DDR3':1600,'DDR4':3200,'DDR5':6000};
 /* 时序：同一代里 CL 越低越贵，用价格把「旗舰 / 中端 / 低端」拉开
-   （档位仍由 assignTiers 按同代同容量的价格比出来，不另外写死） */
+   定价与商店里的产品线标签分别处理。 */
 const RAM_CL={'DDR3':{1333:11,1600:11},'DDR4':{2666:19,3000:18,3200:16,3600:16},
               'DDR5':{4800:40,5600:36,6000:30,6400:32}};
 const RAM_CL_REF={'DDR3':11,'DDR4':16,'DDR5':32};
@@ -559,36 +560,31 @@ COOL_BRANDS.forEach((br)=>COOL_TYPE.forEach(([tn,cap,h,rad,base],ti)=>{
 /* ===== 真实型号覆盖：清掉程序生成的机箱/散热，换成市面真实型号 ===== */
 /* ===== 精简商品表：机箱 / 散热只保留有代表性的型号（用户要求）===== */
 setTimeout(function(){
-  /* 精简前先按全量分一次档位 */
-  try{if(typeof assignTiers==='function')assignTiers();
-try{(G||[]).forEach(function(x){if(x&&(x.ts||0)>=30445&&x.tier==='budget')x.tier='mid';});
-(C||[]).forEach(function(x){if(x&&(x.cs||0)>=19539&&x.tier==='budget')x.tier='mid';});}catch(e){}}catch(e){}
+  /* 价格补丁中还会加入新的实拍 SKU，最后统一标注系列。 */
+  assignTiers();
   /* 机箱/散热同样只在手机端精简；电脑端保留全量 */
   const _mob=(typeof isMobile==='function')?isMobile():(window.innerWidth<=1159);
   /* 电脑端：不裁任何东西，直接收工 */
-  if(!_mob){try{if(typeof assignTiers==='function')assignTiers();}catch(e){}return;}
+  if(!_mob)return;
   try{const keep=new Set(["九尾狐 U1", "九尾狐 T13 海景房", "积至 家悦X1", "积至 坦克 侧透", "先马 趣造2", "先马 平头哥M2", "鑫谷 拉克斯", "酷冷至尊 MB400L", "先马 鲁班1", "爱国者 星璨 岚", "迅钛 玄武 MINI 海景房", "航嘉 S980 海景房", "乔思伯 D300 海景房", "爱国者 YOGO T21 ATX", "联力 L216 中塔", "酷冷至尊 TD500 Mesh", "NZXT H5 Flow", "巧美 mini ITX 17×17", "乔思伯 C6", "乔思伯 A4", "大水牛 商悦 ATX", "硕一 鲲鹏 CH9L", "利民 A70", "动力火车 御浪 EATX", "NAS 8 盘位机箱", "联力 O11 Dynamic", "分形工艺 North", "乔思伯 D31", "酷冷至尊 Q300L", "爱国者 YOGO M2", "金河田 预见 FM01", "鱼巢 S5MAX", "微星 碉堡 海景房"]);for(let i=K.length-1;i>=0;i--){if(!keep.has(K[i].n))K.splice(i,1);}}catch(e){}
   /* 电源 / 内存 / 硬盘：只留有代表性的 6~7 个品牌，砍掉同质化长尾。
      规则按品牌名前缀匹配（型号名以品牌开头）。 */
   try{
-    /* 手机端目录收敛：先收敛品牌，再在每个品牌里只留一条产品线、砍掉冗余档位。
-       电脑端不裁，保留全量。 */
+    /* 手机端精简品牌，保留入选厂商的不同产品线和规格。 */
     const cut=(arr,keep)=>{if(!keep)return;for(let i=arr.length-1;i>=0;i--){const x=arr[i];if(!x||!x.n)continue;if(!keep(x))arr.splice(i,1);}};
 
-    /* ---------- 电源：7 个品牌 + 每品牌一条线 + 只留常见瓦数 ---------- */
-    /* 品牌收敛，但每个品牌的「旗舰/中端/低端」几条线都要保留 ——
-       否则同一品牌内部就没有档位差异了。只砍瓦数档。 */
+    /* 电源保留同一厂商的不同系列。 */
     const PSU_BRAND=/^(海韵|振华|长城|鑫谷|先马|航嘉|九州风神|大水牛)/;
     /* 只收敛品牌，瓦数一档都不砍：200W 到 1600W 每个档位都要有货。 */
     cut(P,function(x){return PSU_BRAND.test(x.n);});
 
-    /* ---------- 内存：11 个品牌（含套条/旗舰条），每品牌只留 6 个主力规格 ---------- */
+    /* 内存保留单条和套条。 */
     const RAM_BRAND=/^(金士顿|威刚|海盗船|光威|金百达|英睿达|铭瑄|科赋|十铨|阿斯加特|玖合)/;
     /* 同上：只收敛品牌。DDR3 1333 4G 到 DDR5 6000 64G 每一档都留着，
-       频率/时序不同的条目继续保留，档位差异交给 assignTiers 比价。 */
+       保留频率、时序和产品线不同的版本。 */
     cut(M,function(x){return RAM_BRAND.test(x.n);});
 
-    /* ---------- 硬盘：6 个品牌，每品牌留 6 个主容量 ---------- */
+    /* 硬盘保留各档容量。 */
     const DISK_BRAND=/^(三星|西部数据|希捷|铠侠|致态|金士顿)/;
     /* 只收敛品牌，容量一档都不砍：
        SATA 固态 60G–8T、M.2 128G–8T、机械 320G–20T 每档都要有货。 */
@@ -730,7 +726,7 @@ function repSideBusiness(){
   const s=repStars();
   if(s<4)return {orders:0,income:0};
   const n=(s>=5?2:1)+Math.floor(Math.random()*2);
-  const per=70+Math.floor(Math.random()*50);
+  const per=60+Math.floor(Math.random()*40);
   return {orders:n,income:n*per};
 }
 
@@ -1137,66 +1133,14 @@ const PRUNE_UNPRICED=[];  /* 这些型号的价格已经补上，不再剔除 */
 (function pruneUnpriced(){const dead=new Set(PRUNE_UNPRICED);
   [K,H].forEach(arr=>{for(let i=arr.length-1;i>=0;i--){if(dead.has(arr[i].n))arr.splice(i,1);}});
 })();
-/* ===== 商品档位（旗舰/中端/低端）=====
-   按分类内「新品价」分位：前 20% 旗舰、20~60% 中端、其余低端。 */
+// 档位按产品线划分，不因某款停产或手机端精简目录而改变。
 function assignTiers(){
-  /* 档位 = 「同一性能/规格档里，贵还是便宜」。
-     —— 这样 5090 也有便宜款（中端）和溢价非公（旗舰），中端单不会无解。 */
-  const keyOf=function(k,x){
-    if(k==='cpu')return 'c'+Math.round(Math.log2(Math.max(x.cs||1,1))*2);
-    if(k==='gpu')return 'g'+Math.round(Math.log2(Math.max(x.ts||1,1))*2);
-    if(k==='ram')return 'r'+String(x.m||'')+String(x.cap||x.size||0);
-    if(k==='disk')return 'd'+String(x.kind||'')+String(x.cap||x.size||0);
-    if(k==='psu')return 'p'+Math.round((x.w||0)/100);
-    if(k==='case')return 'k'+((x.ff||[]).slice().sort().join('')||'');
-    if(k==='cooler')return 'h'+Math.round((x.cap||0)/50);
-    if(k==='mb')return 'm'+String(x.s||'')+String(x.m||'');
-    return 'x';
-  };
-  const cats={cpu:C,mb:B,ram:M,gpu:G,psu:P,case:K,cooler:H,disk:ST};
-  const pr=function(x){return (x&&typeof x.p==='number'&&x.p>0)?x.p:((x&&typeof x.u==='number'&&x.u>0)?x.u:0);};
-  const scoreOf={cpu:function(x){return x.cs||0;},gpu:function(x){return x.ts||0;}};
-  Object.keys(cats).forEach(function(k){
-    /* CPU/显卡：跟「性能相近的邻居」比价，比邻居中位价贵 15% 以上算旗舰、便宜 15% 以下算低端。
-       原来是按 log2 分桶，桶里只剩两张时会把最贵的判成低端（9070XT 就是被这么误判的）。 */
-    if(scoreOf[k]){
-      const arr=(cats[k]||[]).filter(function(x){return x&&pr(x)>0;});
-      arr.forEach(function(x){
-        const s0=scoreOf[k](x);
-        if(!s0){x.tier='mid';return;}
-        const near=arr.filter(function(y){
-          const s1=scoreOf[k](y);
-          return s1&&Math.abs(s1-s0)<=s0*0.15;
-        });
-        if(near.length<3){x.tier='mid';return;}
-        const prices=near.map(pr).sort(function(a,b){return a-b;});
-        const med=prices[Math.floor(prices.length/2)];
-        const p0=pr(x);
-        x.tier=(p0>med*1.15?'flag':(p0<med*0.85?'budget':'mid'));
-      });
-      (cats[k]||[]).forEach(function(x){if(x&&!x.tier)x.tier='mid';});
-      return;
-    }
-    const groups={};
-    (cats[k]||[]).forEach(function(x){
-      if(!x||pr(x)<=0)return;
-      const g=keyOf(k,x);
-      (groups[g]=groups[g]||[]).push(x);
-    });
-    Object.keys(groups).forEach(function(g){
-      const arr=groups[g];
-      if(arr.length<3){arr.forEach(function(x){x.tier='mid';});return;}
-      arr.sort(function(a,b){return pr(a)-pr(b);});
-      arr.forEach(function(x,i){
-        const q=arr.length>1?i/(arr.length-1):1;
-        x.tier=(q>=0.75?'flag':(q>=0.35?'mid':'budget'));
-      });
-    });
-    (cats[k]||[]).forEach(function(x){if(x&&!x.tier)x.tier='mid';});
-  });
+  for(const [cat,list] of Object.entries(MAP)){
+    for(const p of list)p.tier=WCSeries.tier(cat,p);
+  }
 }
-assignTiers();
 const MAP={cpu:C,mb:B,ram:M,gpu:G,cooler:H,psu:P,case:K,disk:ST};
+assignTiers();
 const catOf=new Map();
 Object.entries(MAP).forEach(([cat,arr])=>arr.forEach(x=>catOf.set(x,cat)));
 const cheapest=x=>Math.min(x.p??1e9,x.u??1e9);
@@ -2166,51 +2110,58 @@ C.forEach(c=>{if(CPU_CS_FIX[c.n]!=null)c.cs=CPU_CS_FIX[c.n];});
 
 /* ================= 软件库 ================= */
 const SOFTWARE=[
- {n:'Microsoft Office 全套',g:'办公',m:{ts:0,cs:2000,ram:4},r:{ts:0,cs:5000,ram:8}},
- {n:'钉钉 / 腾讯会议',g:'办公',m:{ts:300,cs:2500,ram:4},r:{ts:800,cs:6000,ram:8}},
- {n:'财务 ERP（用友 / 金蝶）',g:'办公',m:{ts:0,cs:4000,ram:8},r:{ts:500,cs:8000,ram:16}},
- {n:'Chrome 同时 30 标签',g:'办公',m:{ts:0,cs:3000,ram:8},r:{ts:300,cs:8000,ram:16}},
- {n:'Photoshop 2026',g:'办公',m:{ts:1500,cs:6000,ram:8},r:{ts:3000,cs:10000,ram:16},k:{ts:8000,cs:18000,ram:32}},
- {n:'剪映 / Premiere 1080p',g:'办公',m:{ts:2000,cs:8000,ram:16},r:{ts:4000,cs:12000,ram:16}},
- {n:'AutoCAD 二维制图',g:'办公',m:{ts:1000,cs:5000,ram:8},r:{ts:2500,cs:9000,ram:16}},
- {n:'《英雄联盟》《CS2》',g:'游戏',m:{ts:1200,cs:3500,ram:8},r:{ts:2500,cs:5000,ram:8},k:{ts:12000,cs:12000,ram:16}},
- {n:'《绝地求生》',g:'游戏',m:{ts:3000,cs:6000,ram:16},r:{ts:6000,cs:8000,ram:16},k:{ts:18000,cs:14000,ram:32}},
- {n:'《赛博朋克2077》',g:'游戏',m:{ts:4500,cs:7000,ram:16},r:{ts:9000,cs:9000,ram:16},k:{ts:25000,cs:14000,ram:32}},
- {n:'《黑神话：悟空》',g:'游戏',m:{ts:5000,cs:7000,ram:16},r:{ts:10000,cs:9000,ram:16},k:{ts:26000,cs:14000,ram:32}},
- {n:'《极限竞速：地平线5》',g:'游戏',m:{ts:4000,cs:7000,ram:16},r:{ts:8000,cs:9000,ram:16},k:{ts:22000,cs:14000,ram:32}},
- {n:'《城市：天际线2》',g:'游戏',m:{ts:4000,cs:12000,ram:16},r:{ts:8000,cs:16000,ram:32},k:{ts:15000,cs:25000,ram:64}},
- {n:'OBS 1080p60 直播推流',g:'游戏',m:{ts:3000,cs:10000,ram:16},r:{ts:6000,cs:14000,ram:16}},
- {n:'达芬奇 4K 剪辑',g:'工作站',m:{ts:6000,cs:15000,ram:32},r:{ts:12000,cs:20000,ram:64},k:{ts:25000,cs:28000,ram:128}},
- {n:'Blender Cycles 渲染',g:'工作站',m:{ts:5000,cs:15000,ram:32},r:{ts:9000,cs:22000,ram:64},k:{ts:26000,cs:40000,ram:128}},
- {n:'3ds Max + Corona',g:'工作站',m:{ts:6000,cs:18000,ram:32},r:{ts:12000,cs:25000,ram:64},k:{ts:22000,cs:38000,ram:128}},
- {n:'AutoCAD 三维建模',g:'工作站',m:{ts:3000,cs:8000,ram:16},r:{ts:6000,cs:12000,ram:32}},
- {n:'ANSYS 有限元仿真',g:'工作站',m:{ts:2000,cs:20000,ram:64},r:{ts:3000,cs:30000,ram:128}},
- {n:'虚拟机 8 开',g:'工作站',m:{ts:800,cs:12000,ram:32},r:{ts:1000,cs:20000,ram:64}},
- {n:'剪映 1080p 简单剪辑（核显可用）',g:'办公',m:{ts:400,cs:3000,ram:8},r:{ts:1500,cs:5500,ram:16}},
- {n:'《无畏契约》电竞',g:'游戏',m:{ts:1200,cs:3500,ram:8},r:{ts:2500,cs:5000,ram:8},k:{ts:12000,cs:12000,ram:16}},
- {n:'《DOTA2》',g:'游戏',m:{ts:1500,cs:4000,ram:8},r:{ts:3000,cs:5500,ram:8},k:{ts:14000,cs:13000,ram:16}},
- {n:'《穿越火线 HD》',g:'游戏',m:{ts:1000,cs:3500,ram:8},r:{ts:2200,cs:5000,ram:8}},
- {n:'《原神》',g:'游戏',m:{ts:2000,cs:5000,ram:16},r:{ts:5000,cs:8000,ram:16},k:{ts:14000,cs:13000,ram:16}},
- {n:'《永劫无间》',g:'游戏',m:{ts:3000,cs:6000,ram:16},r:{ts:7000,cs:9000,ram:16},k:{ts:20000,cs:14000,ram:32}},
- {n:'《艾尔登法环》',g:'游戏',m:{ts:2500,cs:6000,ram:16},r:{ts:6000,cs:8000,ram:16}},
- {n:'《三角洲行动》',g:'游戏',m:{ts:3000,cs:6000,ram:16},r:{ts:8000,cs:10000,ram:16}},
- {n:'《幻兽帕鲁》',g:'游戏',m:{ts:2500,cs:5000,ram:16},r:{ts:5000,cs:8000,ram:16}},
- {n:'千牛 / 电商客服 8 开',g:'办公',m:{ts:0,cs:5000,ram:8},r:{ts:0,cs:8000,ram:16},k:{ts:0,cs:12000,ram:32}},
- {n:'网课录屏 + 直播',g:'办公',m:{ts:300,cs:4000,ram:8},r:{ts:1000,cs:7000,ram:16}},
- {n:'VS Code + Docker 编程',g:'办公',m:{ts:0,cs:5000,ram:16},r:{ts:0,cs:9000,ram:32}},
- {n:'达芬奇 4K 调色',g:'工作站',m:{ts:1500,cs:10000,ram:32},r:{ts:3000,cs:16000,ram:64}},
- {n:'本地 AI 推理（7B~14B）',g:'工作站',m:{ts:3000,cs:9000,ram:32},r:{ts:6000,cs:14000,ram:64}},
- {n:'Blender 多机渲染农场',g:'工作站',m:{ts:2000,cs:12000,ram:32},r:{ts:3000,cs:20000,ram:64}},
- {n:'4K 家庭影院播放',g:'办公',m:{ts:0,cs:4000,ram:8},r:{ts:500,cs:6000,ram:16}},
- {n:'剪映多轨道 4K',g:'办公',m:{ts:2000,cs:9000,ram:16},r:{ts:4000,cs:14000,ram:32}},
- WCEconomy.vr];
-const POOL={'0-0':[0,1,2,3,29,35],'0-1':[4,5,6,1,30,31,36],'0-2':[4,5,6,32,36],
+ {use:'docs',n:'Microsoft Office 全套',g:'办公',m:{ts:0,cs:2000,ram:4},r:{ts:0,cs:5000,ram:8}},
+ {use:'meeting',n:'钉钉 / 腾讯会议',g:'办公',m:{ts:300,cs:2500,ram:8},r:{ts:800,cs:6000,ram:8}},
+ {use:'books',n:'财务 ERP（用友 / 金蝶）',g:'办公',m:{ts:0,cs:4000,ram:8},r:{ts:0,cs:8000,ram:16}},
+ {use:'web',n:'Chrome 同时 30 标签',g:'办公',m:{ts:0,cs:3000,ram:8},r:{ts:0,cs:5000,ram:16}},
+ {use:'photo',n:'Photoshop 2026',diskMin:240,g:'办公',m:{minVram:2,ts:1500,cs:6000,ram:8},r:{minVram:4,ts:3000,cs:10000,ram:16},k:{minVram:8,ts:8000,cs:18000,ram:32}},
+ {use:'video',n:'剪映 / Premiere 1080p',diskMin:240,g:'办公',m:{minVram:2,ts:2000,cs:8000,ram:16},r:{minVram:4,ts:4000,cs:12000,ram:16}},
+ {use:'drawing',n:'AutoCAD 二维制图',diskMin:120,g:'办公',m:{ts:1000,cs:5000,ram:8},r:{ts:2500,cs:9000,ram:16}},
+ {use:'esports',n:'《英雄联盟》《CS2》',diskMin:160,g:'游戏',m:{ts:1200,cs:3500,ram:8},r:{ts:2500,cs:5000,ram:8},k:{minVram:6,ts:12000,cs:12000,ram:16}},
+ {use:'esports',n:'《绝地求生》',diskMin:120,g:'游戏',m:{minVram:2,ts:3000,cs:6000,ram:16},r:{minVram:4,ts:6000,cs:8000,ram:16},k:{minVram:8,ts:18000,cs:14000,ram:32}},
+ {use:'game',n:'《赛博朋克2077》',solidMin:240,g:'游戏',m:{minVram:6,ts:4500,cs:7000,ram:16},r:{minVram:8,ts:9000,cs:9000,ram:16},k:{minVram:12,ts:25000,cs:14000,ram:32}},
+ {use:'game',n:'《黑神话：悟空》',solidMin:240,g:'游戏',m:{minVram:6,ts:5000,cs:7000,ram:16},r:{minVram:8,ts:10000,cs:9000,ram:16},k:{minVram:12,ts:26000,cs:14000,ram:32}},
+ {use:'game',n:'《极限竞速：地平线5》',diskMin:240,g:'游戏',m:{minVram:4,ts:4000,cs:7000,ram:16},r:{minVram:6,ts:8000,cs:9000,ram:16},k:{minVram:8,ts:22000,cs:14000,ram:32}},
+ {use:'game',n:'《城市：天际线2》',diskMin:120,g:'游戏',m:{minVram:4,ts:4000,cs:12000,ram:16},r:{minVram:8,ts:8000,cs:16000,ram:32},k:{minVram:12,ts:15000,cs:25000,ram:64}},
+ {use:'stream',n:'OBS 1080p60 直播推流',diskMin:120,g:'游戏',m:{ts:3000,cs:10000,ram:16},r:{ts:6000,cs:14000,ram:16}},
+ {use:'post',n:'达芬奇 4K 剪辑',diskMin:500,g:'工作站',m:{minVram:6,ts:6000,cs:15000,ram:32},r:{minVram:8,ts:12000,cs:20000,ram:64},k:{minVram:12,ts:25000,cs:28000,ram:128}},
+ {use:'render',n:'Blender Cycles 渲染',diskMin:240,g:'工作站',m:{minVram:4,ts:5000,cs:15000,ram:32},r:{minVram:8,ts:9000,cs:22000,ram:64},k:{minVram:12,ts:26000,cs:40000,ram:128}},
+ {use:'corona',n:'3ds Max + Corona',diskMin:240,g:'工作站',m:{minVram:4,ts:6000,cs:18000,ram:32},r:{minVram:6,ts:12000,cs:25000,ram:64},k:{minVram:8,ts:22000,cs:38000,ram:128}},
+ {use:'model',n:'AutoCAD 三维建模',diskMin:120,g:'工作站',m:{minVram:2,ts:3000,cs:8000,ram:16},r:{minVram:4,ts:6000,cs:12000,ram:32}},
+ {use:'compute',n:'ANSYS 有限元仿真',diskMin:500,g:'工作站',m:{ts:2000,cs:20000,ram:64},r:{ts:3000,cs:30000,ram:128}},
+ {use:'vm',n:'虚拟机 8 开',solidMin:480,g:'工作站',m:{ts:800,cs:12000,ram:32},r:{ts:1000,cs:20000,ram:64}},
+ {use:'video',n:'剪映 1080p 简单剪辑（核显可用）',g:'办公',m:{ts:400,cs:3000,ram:8},r:{ts:1500,cs:5500,ram:16}},
+ {use:'esports',n:'《无畏契约》电竞',diskMin:120,g:'游戏',m:{ts:1200,cs:3500,ram:8},r:{ts:2500,cs:5000,ram:8},k:{minVram:6,ts:12000,cs:12000,ram:16}},
+ {use:'esports',n:'《DOTA2》',diskMin:120,g:'游戏',m:{ts:1500,cs:4000,ram:8},r:{ts:3000,cs:5500,ram:8},k:{minVram:6,ts:14000,cs:13000,ram:16}},
+ {use:'esports',n:'《穿越火线 HD》',diskMin:120,g:'游戏',m:{ts:1000,cs:3500,ram:8},r:{ts:2200,cs:5000,ram:8}},
+ {use:'game',n:'《原神》',diskMin:240,g:'游戏',m:{minVram:4,ts:2000,cs:5000,ram:16},r:{minVram:6,ts:5000,cs:8000,ram:16},k:{minVram:8,ts:14000,cs:13000,ram:16}},
+ {use:'esports',n:'《永劫无间》',solidMin:240,g:'游戏',m:{minVram:4,ts:3000,cs:6000,ram:16},r:{minVram:6,ts:7000,cs:9000,ram:16},k:{minVram:8,ts:20000,cs:14000,ram:32}},
+ {use:'game',n:'《艾尔登法环》',diskMin:120,g:'游戏',m:{minVram:3,ts:2500,cs:6000,ram:16},r:{minVram:6,ts:6000,cs:8000,ram:16}},
+ {use:'esports',n:'《三角洲行动》',solidMin:240,g:'游戏',m:{minVram:4,ts:3000,cs:6000,ram:16},r:{minVram:6,ts:8000,cs:10000,ram:16}},
+ {use:'game',n:'《幻兽帕鲁》',solidMin:120,g:'游戏',m:{minVram:4,ts:2500,cs:5000,ram:16},r:{minVram:6,ts:5000,cs:8000,ram:16}},
+ {use:'seller',n:'千牛 / 电商客服 8 开',g:'办公',m:{ts:0,cs:5000,ram:8},r:{ts:0,cs:8000,ram:16},k:{ts:0,cs:12000,ram:32}},
+ {use:'lesson',n:'网课录屏 + 直播',g:'办公',m:{ts:300,cs:4000,ram:8},r:{ts:1000,cs:7000,ram:16}},
+ {use:'code',n:'VS Code + Docker 编程',solidMin:240,g:'办公',m:{ts:0,cs:5000,ram:16},r:{ts:0,cs:9000,ram:32}},
+ {use:'post',n:'达芬奇 4K 调色',diskMin:500,g:'工作站',m:{minVram:6,ts:1500,cs:10000,ram:32},r:{minVram:8,ts:3000,cs:16000,ram:64}},
+ {use:'ai',n:'本地 AI 推理（量化模型）',solidMin:240,g:'工作站',m:{minVram:8,ts:3000,cs:9000,ram:32},r:{minVram:12,ts:6000,cs:14000,ram:64}},
+ {use:'render',n:'Blender 多机渲染农场',diskMin:240,g:'工作站',m:{minVram:4,ts:2000,cs:12000,ram:32},r:{minVram:8,ts:3000,cs:20000,ram:64}},
+ {use:'cinema',n:'4K 家庭影院播放（HEVC）',decode4k:true,g:'办公',m:{ts:0,cs:4000,ram:8},r:{ts:500,cs:6000,ram:16}},
+ {use:'video',n:'剪映多轨道 4K',solidMin:480,g:'办公',m:{minVram:4,ts:2000,cs:9000,ram:16},r:{minVram:8,ts:4000,cs:14000,ram:32}},
+ WCEconomy.vr,
+ {use:'print',n:'WPS 表格 / 开票打印',g:'办公',m:{ts:0,cs:2000,ram:8},r:{ts:0,cs:4000,ram:8}},
+ {use:'esports',n:'《英雄联盟》低画质',g:'游戏',m:{ts:1200,cs:2000,ram:8}},
+ {use:'render',n:'Blender Cycles 双卡渲染',dualGpu:true,diskMin:240,g:'工作站',m:{minVram:6,ts:24000,cs:12000,ram:32}},
+ {use:'post',n:'Premiere 多轨 4K 剪辑',diskMin:500,g:'工作站',m:{minVram:4,ts:4000,cs:8000,ram:16}},
+ {use:'esports',n:'《绝地求生》《CS2》网吧试玩',solidMin:240,g:'游戏',m:{minVram:4,ts:7000,cs:6000,ram:16}}];
+// 剧情和软件库查同一条需求，商店改价不改变软件本身的需要。
+function useSoftware(name,level='m'){
+  const app=SOFTWARE.find(s=>s.n===name);
+  return {sw:name,use:app.use,level,...WCOrders.requirements([app],level)};
+}
+
+const POOL={'0-0':[0,1,2,3,29,35,38],'0-1':[4,5,6,1,30,31,36],'0-2':[4,5,6,36],
  '1-0':[7,8,13,21,22,23,24],'1-1':[9,10,11,12,25,26,27,28],'1-2':[9,10,11,12,25,27],
- '2-0':[14,15,16,17,19,32,33,34],'2-1':[18,15,16,33],'2-2':[19,17,34]};
-function refGpuName(ts){if(ts<=0)return '核显即可';
-  const g=G.filter(x=>x.u!=null).slice().sort((a,b)=>a.ts-b.ts).find(x=>x.ts>=ts);return g?g.n:'（无）';}
-function refCpuName(cs){if(cs<=0)return '任意';
-  const c=C.slice().sort((a,b)=>a.cs-b.cs).find(x=>x.cs>=cs);return c?c.n:'（无）';}
+ '2-0':[14,15,16,17,19,32,33,34],'2-1':[18,15,16,33],'2-2':[14,15,16,17,18,19,32,33,34]};
 
 /* ================= 第一章剧情 ================= */
 const STORY=[];
@@ -2221,10 +2172,9 @@ STORY[1]={day:1,id:'c1d1',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff
   ],
   tip:'挑一颗带核显的 CPU，这台就不用另买显卡。',
   job:{cat:'办公机',tier:0,name:'新手单 · 老同学的第一台剪辑机',
-    sw:'剪映 1080p 简单剪辑（核显可用）',level:'m',
-    target:{ts:0,cs:3000,ram:8,igp:1,igpText:'核显够用'},newOnly:false,tight:true,
-    partBudget:620,labor:150,
-    extra:['预算极紧：二手件、杂牌内存都接受','这台机器不用装独立显卡']},
+    ...useSoftware('剪映 1080p 简单剪辑（核显可用）'),newOnly:false,tight:true,
+    partBudget:620,labor:100,
+    extra:['可以用二手件，内存允许混搭','核显够用，不用另买显卡']},
   saveTo:'陈默',
   after:'三十六，三十七……哎，过去了！',
   reward:{money:200,note:'陈默把成片发到了同学群。'}};
@@ -2236,10 +2186,10 @@ STORY[2]={day:2,id:'c1d2',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff
     '能加张显卡吗？别的先不换。'
   ],
   tip:'粉框是自带件。先看机箱限长和电源余量。',
-  job:{cat:'办公机',tier:0,name:'回头客 · 给他这台机器加一张显卡',
+  job:{cat:'游戏机',tier:0,use:'esports',name:'回头客 · 给他这台机器加一张显卡',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2400,cs:2000,ram:8},newOnly:false,tight:false,
-    partBudget:550,labor:350,
+    partBudget:550,labor:50,
     extra:['旧机上的件已经付过钱，不用再买','注意电源余量和显卡长度']},
   after:'这回看清了，是我自己走进塔里的。',
   reward:{money:300}};
@@ -2247,14 +2197,13 @@ STORY[2]={day:2,id:'c1d2',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff
 STORY[3]={day:3,id:'c1d3',who:'周芹',role:'打印店老板',av:'周',col:'#63a9e8',
   lines:[
     '小旺，上午有人来打两张纸，我这电脑倒蓝了三回。',
-    '我得拿它记账、开票。给我换台新的，票也帮我开好。'
+    '平时就打打表格、开开票。旧配件也行，月底对账可别再卡了。'
   ],
-  tip:'整机都要用全新配件。',
-  job:{cat:'办公机',tier:0,name:'稳当单 · 打印店的账目机',
-    sw:'财务 ERP（用友 / 金蝶）',level:'m',
-    target:{ts:0,cs:4000,ram:8},newOnly:true,tight:false,
-    partBudget:1200,labor:300,
-    extra:['只要全新件，不接受二手']},
+  tip:'表格、开票软件能一起开，能接打印机就行。',
+  job:{cat:'办公机',tier:0,name:'打印店的账目机',
+    ...useSoftware('WPS 表格 / 开票打印'),newOnly:false,tight:true,
+    partBudget:600,labor:80,
+    extra:['可以用二手配件，核显就够了']},
   after:'你听，外头又有人喊打印了。这回不用让人家等啦。',
   reward:{money:400,note:'周芹在发票背面写下了打印店的电话。'}};
 
@@ -2265,10 +2214,9 @@ STORY[4]={day:4,id:'c1d4',who:'隔壁老王介绍的客户',role:'同行转来�
   ],
   tip:'配件预算很紧，接单前先算成本。',
   job:{cat:'游戏机',tier:0,name:'压价单 · 三百五的配件预算',
-    sw:'《英雄联盟》《CS2》',level:'m',
-    target:{ts:2500,cs:2000,ram:8},newOnly:false,tight:true,
+    ...useSoftware('《英雄联盟》低画质'),newOnly:false,tight:true,
     partBudget:350,labor:100,
-    extra:['预算极紧：二手件、杂牌内存都接受','这单基本赚不到钱']},
+    extra:['可以用二手件，内存允许混搭']},
   after:'行啊，这价钱你都给我凑齐了。老王还等着听信儿呢。',
   reward:{money:600,note:'老王来打听了两回配置。'}};
 
@@ -2280,12 +2228,11 @@ STORY[5]={day:5,id:'c1d5',who:'老周',role:'城东配件批发',av:'周',col:'#
   ],
   tip:'上网课用，电源选全新的。',
   job:{cat:'办公机',tier:0,name:'人脉单 · 老周外甥的上网课机器',
-    sw:'钉钉 / 腾讯会议',level:'m',
-    target:{ts:300,cs:2500,ram:8},newOnly:false,tight:false,
-    partBudget:400,labor:200,newFor:['psu'],
+    ...useSoftware('钉钉 / 腾讯会议'),newOnly:false,tight:false,
+    partBudget:400,labor:80,newFor:['psu'],
     extra:['电源要用全新的']},
   after:'我姐刚打了个视频来。作业看得清清楚楚，这小子可没法躲了。',
-  reward:{flag:'supplier',note:'老周给你留货，随机工单部件费 +5%。'}};
+  reward:{flag:'supplier',note:'老周给你留货，普通单配件差价加成 5%。'}};
 
 STORY[6]={day:6,id:'c1d6',who:'李响',role:'大学生',av:'李',col:'#ff9ac7',
   lines:[
@@ -2294,9 +2241,8 @@ STORY[6]={day:6,id:'c1d6',who:'李响',role:'大学生',av:'李',col:'#ff9ac7',
   ],
   tip:'显卡选 AMD，内存至少 16 GB。',
   job:{cat:'游戏机',tier:1,name:'指定单 · 学生的 A 卡游戏机',
-    sw:'《绝地求生》',level:'m',
-    target:{ts:5000,cs:4500,ram:16},newOnly:false,tight:false,
-    partBudget:1400,labor:400,gpuPref:'amd',
+    ...useSoftware('《绝地求生》'),newOnly:false,tight:false,
+    partBudget:1400,labor:100,gpuPref:'amd',
     extra:['显卡只要 AMD']},
   after:'我落地捡完枪了，他们还在天上飘呢。',
   reward:{money:400,note:'李响把店铺定位发进了宿舍群。'}};
@@ -2308,12 +2254,11 @@ STORY[7]={day:7,id:'c1d7',who:'沈工',role:'三维工作室',av:'沈',col:'#ffc
   ],
   tip:'选有两条 x16 插槽的主板，两张显卡用同一型号。别忘了算总功耗。',
   job:{cat:'工作机',tier:1,name:'毕业单 · 工作室的双卡渲染机',
-    sw:'Blender Cycles 渲染',level:'m',
-    target:{ts:24000,cs:12000,ram:32},newOnly:false,tight:false,
-    partBudget:4200,labor:1500,
+    ...useSoftware('Blender Cycles 双卡渲染'),newOnly:false,tight:false,
+    partBudget:4200,labor:200,
     extra:['显卡 ×2（同型号）']},
   after:'两张卡都跑满了。今晚我能把折叠床收起来了。',
-  reward:{flag:'workPro',note:'沈工推荐了你的店，工作机部件费 +8%。'}};
+  reward:{flag:'workPro',note:'沈工推荐了你的店，工作机配件差价加成 8%。'}};
 
 /* ===== 第二章 · 修修补补（第 8–12 天）=====
    这一章的活不是装机，是「看病」：客户把坏掉的机器抱来，症状写在对白里，
@@ -2327,7 +2272,7 @@ STORY[8]={day:8,id:'c2d1',who:'陈默',role:'高中同学',av:'陈',col:'#5b8cff
   job:{cat:'办公机',tier:0,name:'抢修单 · 黑屏的剪辑机',
     sw:'剪映 1080p 简单剪辑（核显可用）',level:'m',
     target:{ts:400,cs:3000,ram:8},newOnly:false,tight:true,
-    partBudget:450,labor:250,
+    partBudget:450,labor:60,
     extra:['整机已经抱到店里','只收维修费，配件另算'],
     repair:{fault:'psu',clues:[
       '按开机键一点反应都没有：电源灯不亮，机箱风扇一下也不转',
@@ -2343,9 +2288,8 @@ STORY[9]={day:9,id:'c2d2',who:'周芹',role:'打印店老板',av:'周',col:'#63a
   ],
   tip:'反复蓝屏，先根据错误码检查内存。',
   job:{cat:'办公机',tier:0,name:'维修单 · 蓝屏的账目机',
-    sw:'财务 ERP（用友 / 金蝶）',level:'m',
-    target:{ts:0,cs:4000,ram:8},newOnly:false,tight:false,
-    partBudget:350,labor:200,
+    ...useSoftware('WPS 表格 / 开票打印'),newOnly:false,tight:false,
+    partBudget:350,labor:50,
     extra:['整机已经抱到店里'],
     repair:{fault:'ram',clues:[
       '用一会儿就蓝屏，错误码 MEMORY_MANAGEMENT',
@@ -2363,7 +2307,7 @@ STORY[10]={day:10,id:'c2d3',who:'同行老王',role:'同行转来的中间人',a
   job:{cat:'游戏机',tier:0,name:'转手单 · 花屏的游戏机',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2500,cs:2000,ram:8},newOnly:false,tight:false,
-    partBudget:450,labor:300,
+    partBudget:450,labor:80,
     extra:['整机已经抱到店里'],
     repair:{fault:'gpu1',clues:[
       '开机自检画面就有竖条纹，进系统后花屏',
@@ -2381,7 +2325,7 @@ STORY[11]={day:11,id:'c2d4',who:'网吧老板',role:'镇上的网吧',av:'网',c
   job:{cat:'游戏机',tier:0,name:'维修单 · 一开游戏就关机',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2500,cs:2000,ram:8},newOnly:false,tight:false,
-    partBudget:250,labor:200,
+    partBudget:250,labor:50,
     extra:['整机已经抱到店里'],
     repair:{fault:'dust',clues:[
       '进游戏三分钟就自动关机，待机却没事',
@@ -2399,7 +2343,7 @@ STORY[12]={day:12,id:'c2d5',who:'沈工',role:'三维工作室',av:'沈',col:'#f
   job:{cat:'工作机',tier:0,name:'收尾单 · 卡死的预览机',
     sw:'Blender Cycles 渲染',level:'m',
     target:{ts:5000,cs:15000,ram:32},newOnly:false,tight:false,
-    partBudget:500,labor:900,
+    partBudget:500,labor:120,
     extra:['整机已经抱到店里'],
     repair:{fault:'disk',clues:[
       '渲染一会儿整机卡死，硬盘灯长亮不灭',
@@ -2418,10 +2362,10 @@ STORY[13]={day:13,id:'c3d1',who:'陈默',role:'高中同学',av:'陈',col:'#5b8c
     '给我加张显卡，晚上跟室友打两把。'
   ],
   tip:'旧机已带来。亲手装好独立显卡，交机后收店，明天开始自由接单。',
-  job:{cat:'办公机',tier:0,name:'升级单 · 给老同学的机器加一张卡',
+  job:{cat:'游戏机',tier:0,use:'esports',name:'升级单 · 给老同学的机器加一张卡',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2400,cs:2000,ram:8},newOnly:false,tight:false,
-    partBudget:550,labor:350,
+    partBudget:550,labor:50,
     extra:['旧机上的件已经付过钱，不用再买','注意电源余量和显卡长度']},
   after:'等你开了分店，我能拿这张老贴纸去打个折吧？',
   reward:{money:300,note:'我把新保修贴贴在旧的旁边。'}};
@@ -2433,11 +2377,10 @@ STORY[14]={day:14,id:'c3d2',who:'苏姐',role:'自媒体工作室',av:'苏',col:
     '全要新件，发票抬头我发你手机上。'
   ],
   tip:'做一台全新样机，剪多轨 4K。另备 4 块机械硬盘存素材。',
-  job:{cat:'工作机',tier:2,name:'批量单 · 工作室的三台同配剪辑机',
-    sw:'Premiere 多轨 4K 剪辑',level:'m',
-    target:{ts:4000,cs:8000,ram:16},newOnly:true,tight:false,
-    partBudget:5200,labor:900,
-    extra:['全新配件，机械硬盘至少 4 块','另外两台按样机配置采购']},
+  job:{cat:'工作机',tier:2,name:'工作室的剪辑样机',sampleQty:3,hddCount:4,
+    ...useSoftware('Premiere 多轨 4K 剪辑'),newOnly:true,tight:false,
+    partBudget:5200,labor:180,
+    extra:['配件全新，至少 4 块机械硬盘存素材','按一台样机结算，另外两台由工作室采购']},
   after:'四条轨一起放也跟得上。配置单给我留一份，另外两台照着来。',
   reward:{money:700,note:'苏姐订下了另外两台。'}};
 
@@ -2450,7 +2393,7 @@ STORY[15]={day:15,id:'c3d3',who:'小吴',role:'刚毕业',av:'吴',col:'#7de0a8'
   job:{cat:'游戏机',tier:0,name:'维修单 · 网上淘来的花屏卡',
     sw:'《英雄联盟》《CS2》',level:'m',
     target:{ts:2500,cs:2000,ram:8},newOnly:false,tight:false,
-    partBudget:600,labor:300,
+    partBudget:600,labor:60,
     extra:['整机已经抱到店里'],
     repair:{fault:'gpu1',clues:[
       '开机就花屏、竖条纹，进系统后驱动反复掉',
@@ -2462,14 +2405,13 @@ STORY[15]={day:15,id:'c3d3',who:'小吴',role:'刚毕业',av:'吴',col:'#7de0a8'
 STORY[16]={day:16,id:'c3d4',who:'网吧老板',role:'镇上的网吧',av:'网',col:'#7de0a8',
   lines:[
     '里头那排十台，客人进门一看就绕着走。',
-    '我先拉一台来试。吃鸡和 CS2 都能跑顺了，剩下九台照着改。'
+    '你先给我配一台试试。吃鸡和 CS2 都能跑顺了，剩下九台照着改。'
   ],
   tip:'按一台算预算，优先保证游戏帧数。',
-  job:{cat:'游戏机',tier:1,name:'翻新单 · 网吧的十台机器',
-    sw:'《绝地求生》《CS2》',level:'m',
-    target:{ts:7000,cs:6000,ram:16},newOnly:false,tight:false,
-    partBudget:2400,labor:900,
-    extra:['预算按一台算，别堆料','机箱能沿用就沿用']},
+  job:{cat:'游戏机',tier:1,name:'网吧的试玩样机',sampleQty:10,
+    ...useSoftware('《绝地求生》《CS2》网吧试玩'),newOnly:false,tight:false,
+    partBudget:2400,labor:120,
+    extra:['先装一台给客人试玩，只结算这一台']},
   after:'先把这台摆门口。明天我再送两台来，店里得留几台做生意。',
   reward:{money:900,note:'网吧定下了余下九台的翻新方案。'}};
 
@@ -2480,11 +2422,10 @@ STORY[17]={day:17,id:'c3d5',who:'教务处主任',role:'镇中学',av:'教',col:
     '配件得是新的，发票和保修单也得齐。'
   ],
   tip:'先装一台全新办公机，预算按单台算。',
-  job:{cat:'办公机',tier:2,name:'政采单 · 机房的三十台电脑',
-    sw:'Microsoft Office 全套',level:'m',
-    target:{ts:500,cs:5000,ram:8},newOnly:true,tight:false,
-    partBudget:1500,labor:400,
-    extra:['只要全新件，不接受二手','电源必须用新的','要能稳定撑五年']},
+  job:{cat:'办公机',tier:2,name:'学校机房的办公样机',sampleQty:30,
+    ...useSoftware('Microsoft Office 全套','r'),newOnly:true,tight:false,
+    partBudget:1500,labor:100,
+    extra:['配件全新，开票保修','先交一台给老师试用，按一台结算']},
   after:'老师上机试了试，说这回能多讲两道题。合同带来了吗？',
   reward:{money:400,note:'学校确认了样机配置。'}};
 
@@ -2495,12 +2436,11 @@ STORY[18]={day:18,id:'c3d6',who:'房东',role:'铺面房东',av:'房',col:'#fa8f
   ],
   tip:'收银机要同时开 30 个网页，内存至少 16 GB。',
   job:{cat:'办公机',tier:1,name:'开张单 · 新铺面的第一台机器',
-    sw:'Chrome 同时 30 标签',level:'m',
-    target:{ts:500,cs:5000,ram:16},newOnly:false,tight:false,
-    partBudget:1100,labor:300,
+    ...useSoftware('Chrome 同时 30 标签','r'),newOnly:false,tight:false,
+    partBudget:1100,labor:80,
     extra:['给新店的收银机用','预算别超，房租还没交']},
   after:'嚯，开这么多页也没卡。隔壁的钥匙放这儿了，你有空去量量。',
-  reward:{money:1200,note:'攒下了新铺面的定金。'}};
+  reward:{money:1200,note:'新铺面的收银台总算能用了。'}};
 
 /* 立绘只在角色登场时开始解码，避免启动时同时创建多个视频解码器。 */
 window.PORTRAIT_VIDS=window.PORTRAIT_VIDS||{};
@@ -2651,6 +2591,7 @@ const SPRITES={
     awkward:__IMG17,
     listen:WCAssets.url('assets/wangcai-listen.webp'),
     tease:WCAssets.url('assets/wangcai-tease.webp'),
+    shaken:WCAssets.url('assets/wangcai-shaken.webp'),
     call:WCAssets.url('assets/wangcai-call.webp'),
     footage:WCAssets.url('assets/wangcai-footage.webp'),
     work:__IMG18
@@ -2977,6 +2918,12 @@ function playPlotEvent(evId,onDone,ending=[]){
   if(ev.musicAt)ov.dataset.music=valueAt(ev.musicAt,0);
   if(ev.listen)ov.dataset.listen=ev.listen;
   ov.dataset.closed=String(!!state?.story?.flags?.robbery&&!state.story.flags.reopen);
+  const blossom=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="currentColor">
+      ${[0,72,144,216,288].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 12Q5.2 5.6 10.7 1L12 3.3 13.3 1Q18.8 5.6 12 12"/>').join('')}
+    </g>
+    <circle cx="12" cy="12" r="1.9" fill="#ffe3a4"/>
+  </svg>`;
   ov.innerHTML=`<div class="scene-stage">
     <img class="scene-art" id="galCg" alt="">
     <div class="scene-light"></div>
@@ -2988,17 +2935,16 @@ function playPlotEvent(evId,onDone,ending=[]){
       <div class="scene-name" id="galName">
         <span id="galAv" aria-hidden="true"></span>
         <span id="galWho"></span>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <g fill="currentColor">
-            ${[0,72,144,216,288].map(a=>'<path transform="rotate('+a+' 12 12)" d="M12 12Q5.2 5.6 10.7 1L12 3.3 13.3 1Q18.8 5.6 12 12"/>').join('')}
-          </g>
-          <circle cx="12" cy="12" r="1.9" fill="#ffe3a4"/>
-        </svg>
+        ${blossom}
       </div>
-      <div id="galText"></div>
+      <div id="galText"><span></span></div>
       <div class="scene-foot">
-        <button id="galPrev" type="button">上一句</button>
-        <span id="galHint"></span>
+        <button id="galPrev" type="button" aria-label="上一句">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.4 3.8 3 8.2l4.4 4.4M3 8.2h8.1c3.7 0 5.9 2.7 5.9 6.9"/>
+          </svg>回看</button>
+        <span class="scene-floret" aria-hidden="true">${blossom}</span>
+        <button id="galHint" type="button"></button>
       </div>
     </div></div>`;
   const scene=ov.querySelector('.scene-stage'),box=ov.querySelector('.scene-dialog');
@@ -3016,6 +2962,7 @@ function playPlotEvent(evId,onDone,ending=[]){
   }
   const avEl=ov.querySelector('#galAv'),whoEl=ov.querySelector('#galWho'),
         textEl=ov.querySelector('#galText'),hint=ov.querySelector('#galHint');
+  const words=textEl.firstElementChild;
   const close=()=>{if(closed)return;closed=true;clearTimeout(timer);
     reader.close();
     stopLineSound();
@@ -3046,8 +2993,9 @@ function playPlotEvent(evId,onDone,ending=[]){
       actor='mojie';key='mojie_'+pose;src=SPRITES.mojie[pose];
     }else if(who==='我'||who==='旺财'){
       const f=state?.story?.flags;
-      pose=poseOverride||PLOT_SPRITE_WC[evId]||(f?.robbery&&!f.reopen?'serious':'default');
-      if(evId==='mojie2')pose=f?.gpuWon?'tease':'serious';
+      // 退款到账时她还在后怕。没退成的分支里，她在记序列号。
+      const refundPose=evId==='mojie2'?(f?.gpuWon?'shaken':'serious'):'';
+      pose=poseOverride||refundPose||PLOT_SPRITE_WC[evId]||(f?.robbery&&!f.reopen?'serious':'default');
       actor='wangcai';key='wangcai_'+pose;src=SPRITES.wangcai[pose];
     }else if(who==='不是阿妈'){
       actor='ama';pose=poseOverride||'default';src=SPRITES[who][pose];
@@ -3119,7 +3067,9 @@ function playPlotEvent(evId,onDone,ending=[]){
   }
   const moreBelow=()=>textEl.scrollHeight-textEl.scrollTop-textEl.clientHeight>3;
   function updateHint(){
-    hint.textContent=StoryReader.enabled?'轻触暂停':typing?'轻触显示全文':moreBelow()?'轻触翻页':idx>=lines.length?'轻触结束':'轻触继续';
+    const action=StoryReader.enabled?'暂停':typing?'全文':moreBelow()?'翻页':idx>=lines.length?'结束':'继续';
+    hint.textContent=action;
+    hint.setAttribute('aria-label',action==='全文'?'轻触显示全文':'轻触'+action);
   }
   const reader=StoryReader.attach(ov,ov,advance,updateHint);
   const view=document.createElement('button');
@@ -3177,7 +3127,8 @@ function playPlotEvent(evId,onDone,ending=[]){
     reader.speak('plot:'+(ev.voiceScene||evId),line.voice,line.txt);
     prev.disabled=number===0;
     full=wrapDialogue(line.txt);
-    textEl.textContent='';
+    textEl.dataset.line=full;
+    words.textContent='';
     textEl.scrollTop=0;
     typing=!instant&&!reducedMotion();
     // 按经过的时间推进打字，遇到解码或绘制占用一帧时一次补齐多个字。
@@ -3189,7 +3140,7 @@ function playPlotEvent(evId,onDone,ending=[]){
         const ch=full.charAt(shown++);
         next+='，、；：'.includes(ch)?135:'。！？…'.includes(ch)?260:ch==='—'?190:ch==='\n'?0:52;
       }
-      textEl.textContent=full.slice(0,shown);
+      words.textContent=full.slice(0,shown);
       if(shown>=full.length){
         const wasTyped=typing;
         typing=false;
@@ -3221,7 +3172,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     if(closed)return;
     if(typing){
       clearTimeout(timer);
-      typing=false;textEl.textContent=full;
+      typing=false;words.textContent=full;
       lineReady(false);
     }else if(moreBelow()){
       const h=parseFloat(getComputedStyle(textEl).lineHeight);
@@ -3340,7 +3291,7 @@ const SEVEN_STORY={
   tip:'接单当天修好。保留原来的硬盘，先检查处理器和供电。',
   job:{cat:'办公机',tier:0,name:'维修单 · 某菇的旧电脑',
     sw:'恢复开机，保留原盘',level:'m',target:{ts:0,cs:2000,ram:8},
-    partBudget:350,labor:300,extra:['接单当天交付','保留客户的原硬盘'],
+    partBudget:350,labor:80,extra:['接单当天交付','保留客户的原硬盘'],
     repair:{fault:'cpu',clues:[
       '风扇转、屏幕不亮，主板连续短鸣',
       '机箱里积了灰，处理器的触点有烧灼痕迹',
@@ -3409,11 +3360,12 @@ function unseenStoryJob(){
   return state.jobs.find(j=>j.story&&j.status==='open'&&!seen[j.storyId]&&storyDef(j.storyId));
 }
 function buildStoryJob(s){
-  const j=Object.assign({id:'S'+s.day,story:true,storyId:s.id,client:s.who,status:'open',
+  const j=Object.assign({id:'S'+s.day,story:true,atCost:true,storyId:s.id,client:s.who,status:'open',
     ultra:false,gpuPref:null,tight:false,newOnly:false,extra:[]},s.job);
-  j.carry=s.carry||null;j.minMhz=(j.repair||j.cat==="办公机"?0:(j.cat==="游戏机"?([3200,3600,6000][j.tier]||3200):3200));
+  j.carry=s.carry||null;j.minMhz=j.minMhz||0;
   /* 剧情单给 3 天交期，别让新手一上来就超时 */
   j.deadline=3;j.dueDay=s.day+2;j.bornDay=s.day;
+  if(j.storyId==='c2d1'||j.storyId==='c2d2')WCReturnJobs.prepareRepair(j,state);
   WCEconomy.storyTerms(j);
   return j;
 }
@@ -3440,39 +3392,7 @@ const SPEC={
  {cpu:c=>c.s==='SP3',mb:b=>b.s==='SP3',ram:r=>r.m==='DDR4'&&r.cap>=32,psu:p=>p.w>=1000,case:k=>k.bay>=8,disk:d=>d.kind==='m2'&&d.cap>=1000},
  {cpu:c=>c.s==='SP5',mb:b=>b.s==='SP5',ram:r=>r.m==='DDR5'&&r.cap>=32,psu:p=>p.w>=1500,case:k=>k.bay>=6,disk:d=>d.kind==='m2'&&d.cap>=2000,gpu:g=>g.ts>=30000,gpu2:true},
  {cpu:c=>c.s==='AM4'&&c.cs>=11000,mb:b=>b.s==='AM4'&&b.m==='DDR4',ram:r=>r.m==='DDR4'&&r.cap>=16,psu:p=>p.w>=650,case:k=>k.bay>=8,disk:d=>d.kind==='hdd'&&d.cap>=8000}]};
-/* 随机单的抬头：按品类随机抽一个，玩家每次看到的名字都不一样 */
-const JOB_NAMES={
- '办公机':['账目机','前台机','收银机','报税机','网店发货机','学校办公机','诊所登记机','律所文书机',
-   '网课机','家用上网机','排产机','物业前台机','打印店主机','村委办公机'],
- '游戏机':['宿舍游戏机','毕业首台机','主播推流机','开黑主机','客厅影音机','网吧过渡机',
-   '合买游戏机','二手翻新机','客厅游戏机','搬家小机箱'],
- '工作机':['渲染节点机','工作室预览机','建模工作站','剪辑台','实验室主机','小公司服务器',
-   '出图工作站','动画算力机']
-};
-const ULTRA_NAMES=['跑分怪兽','4K 全家桶','顶配演示机','发烧友梦想机'];
-/* 工单名字跟「客户拿它干什么」对齐：不再随机抽，避免「客厅影音机」却在打 CS2 */
-const JOB_NAME_SW=[
-  {re:/直播|OBS/i, names:['主播推流机','直播专机','推流工作台']},
-  {re:/剪映|Premiere|达芬奇|剪辑/i, names:['剪辑台','短视频剪辑机','工作室预览机']},
-  {re:/Photoshop|AutoCAD|3ds Max|建模|出图/i, names:['出图工作站','建模工作站','设计工作站','工作室预览机']},
-  {re:/Blender|渲染|ANSYS|仿真|算力/i, names:['渲染节点机','动画算力机','仿真工作站']},
-  {re:/虚拟机|多开/i, names:['多开挂机机','小公司服务器','实验室主机']},
-  {re:/^《/, names:['开黑主机','宿舍游戏机','网吧过渡机','合买游戏机','客厅游戏机','搬家小机箱','毕业首台机']},
-  {re:/Office|钉钉|ERP|Chrome|WPS/i, names:['账目机','前台机','收银机','报税机','网店发货机','学校办公机','家用上网机','打印店主机']}
-];
-function jobNameFor(cat,sws,rand,ultra){
-  if(ultra)return ULTRA_NAMES[Math.floor(rand()*ULTRA_NAMES.length)];
-  const nm=(sws&&sws[0]&&sws[0].n)||'';
-  for(const g of JOB_NAME_SW){
-    if(g.re.test(nm))return g.names[Math.floor(rand()*g.names.length)];
-  }
-  const pool=JOB_NAMES[cat]||['整机'];
-  return pool[Math.floor(rand()*pool.length)];
-}
-
-/* 客户就给个名字：现实里你先知道的是「谁找你装机」，不是他的标签 */
-const CLIENT_ROLES=['大学生','刚毕业','游戏主播','剪辑师','摄影师','会计','网店店主','网吧老板','打印店老板',
- '程序员','设计师','中学老师','医生','中介','房东','小老板','宝妈','退休大爷','婚庆摄像','带货主播'];
+/* 职业与工单用途一起确定，姓名单独抽取。 */
 const CLIENT_NAMES=['王建国','李秀兰','张伟','刘敏','陈静','杨帆','赵磊','黄晓燕','周涛','吴倩',
 '徐鹏','孙丽娟','胡军','朱文博','高翔','林晓东','何雨桐','郭强','马晓峰','罗静怡',
 '梁文杰','宋佳','郑海涛','谢楠','韩雪','唐志强','冯磊','于洋','董秀英','萧然',
@@ -3552,19 +3472,16 @@ function makeJobs(dateStr,day){
     if(d>=15&&_fanNow>=3000&&_bulkP>0&&rand()<_bulkP){
       const qty=6+Math.floor(rand()*5);          /* 6~10 台 */
       const unitCost=Math.max(1200,Math.round(900+rand()*900));
-      const unitBudget=Math.round(unitCost*1.18/50)*50;   /* 单台给 18% 的件费余量 */
       jobs.push({id:'B'+day+'-'+qty,dailyOffer:true,cat:'办公机',tier:0,baseCost:unitCost,
         name:'批量单 · '+(qty)+' 台办公机',
         client:['城东的物流公司','街口的会计事务所','一所职高','社区活动中心'][Math.floor(rand()*4)],
         clientRole:'单位采购',sw:'Office',swList:'Office',level:'m',
         target:{ts:0,cs:0,ram:8},newOnly:false,tight:false,ultra:false,gpuPref:null,
-        partBudget:unitBudget*qty,             /* 单位按台数给件费，价差是你的 */
-        labor:qty*220,
         extra:['一次性 '+qty+' 台，件你负责采买','按台数结算件费，价差归你',
                '不设交期'],
         status:'open',deadline:null,dueDay:null,bornDay:day,   /* 批量单不设交期 */
         hideScore:true,minMhz:0,assembly:true,grade:'low',
-        bulkQty:qty,bulkDone:0,bulkUnitBudget:unitBudget,bulkUnitCost:unitCost});
+        ...WCEconomy.bulkTerms(unitCost,qty)});
     }
   }catch(e){}
 
@@ -3586,7 +3503,7 @@ function newBuild(){
           rams:[null,null,null,null],m2:[null,null,null,null],sata:[null,null,null,null,null,null]};
 }
 let state=null,build=newBuild(),curCat='cpu';
-function defaultFilt(){return {price:[],extra:[],cond:[],ig:'all',mem:[],cap:[],mhz:[],sort:'usedAsc',minPerf:0,q:''};}
+function defaultFilt(){return {price:[],extra:[],cond:[],series:[],ig:'all',mem:[],cap:[],mhz:[],sort:'usedAsc',minPerf:0,q:''};}
 let filt=defaultFilt();
 let swOpen={};
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -3630,6 +3547,7 @@ function applyState(st,bd){
   state.done=state.done||[];
   WCJournal.restore(state);
   (state.jobs||[]).forEach(j=>{
+    WCOrders.restore(j);
     if(j.story&&['c1d3','c1d4','c1d6','c3d5'].includes(j.storyId))WCEconomy.storyTerms(j);
     if(!j.story&&j.hideScore===undefined)j.hideScore=(hash(String(j.id))%100)<90;
   });
@@ -3640,6 +3558,7 @@ function applyState(st,bd){
   state.todayIn=yuan(state.todayIn||0);state.todayOut=yuan(state.todayOut||0);state.todayStory=state.todayStory||0;
   if(!state.dayTotal)state.dayTotal=state.jobs.length;
   if(state.afterChenmo?.jobs)for(const j of state.afterChenmo.jobs){
+    WCOrders.restore(j);
     if(j.story&&['c1d3','c1d4','c1d6','c3d5'].includes(j.storyId))WCEconomy.storyTerms(j);
   }
   if(!state.panel||state.panel==='taobao'||state.panel==='xianyu')state.panel='jobs';
@@ -4310,7 +4229,9 @@ function powerNeed(machine=build){return powerParts(machine).reduce((s,p)=>s+p[1
 function cpuBonusTS(cpu){return Math.round((cpu?.cs||0)*0.03);}
 function totalScore(){let ts=0;const g1=part('gpu1'),g2=part('gpu2'),cpu=part('cpu');
   if(g1)ts+=g1.ts+cpuBonusTS(cpu);else ts+=igScore(cpu);
-  if(g2)ts+=Math.round(g2.ts*0.85);return {ts,cs:cpu?cpu.cs:0,ram:ramTotal()};}
+  // 第二张卡照常耗电。只有明确分给两块 GPU 的渲染任务能合算吞吐量。
+  if(g2&&g1&&job()?.dualGpu&&g1.n===g2.n)ts+=Math.round(g2.ts*0.85);
+  return {ts,cs:cpu?cpu.cs:0,ram:ramTotal()};}
 function job(){return state.jobs.find(j=>j.id===state.activeId);}
 function saveBench(){if(!state.activeId)return;state.benches=state.benches||{};state.benches[state.activeId]=build;}
 function takenJobs(){return state.jobs.filter(j=>j.status==='taken'&&!j.bulkQty);}
@@ -4330,6 +4251,13 @@ function laborMul(){return 1;}
 function jobLabor(j){
   const m=(j&&j.repair)?(repState(j.id).mistakes||0):0;
   return Math.round(j.labor*Math.pow(0.75,m)*laborMul());
+}
+function partsLabel(j){return j.atCost?'配件预算':'部件费';}
+function workLabel(j){return j.atCost?'手工费':'人工费';}
+function settlementTip(j,bill){
+  if(j.visitMode==='coupon')return '免费清灰，店里承担耗材费。';
+  if(bill.over)return '超出预算，自付 '+money(bill.over)+'。';
+  return j.atCost?'配件按成本收，只赚手工费。':'';
 }
 function closedCount(){const total=state.dayTotal||state.jobs.length;
   const pending=state.jobs.filter(j=>j.status==='open'||j.status==='taken').length;
@@ -4594,6 +4522,7 @@ function tbRender(){
   if(o.closed){
     mask.classList.remove('on');mini.classList.add('on');
     document.getElementById('tbMiniTxt').textContent='淘宝来信 · '+money(o.price);
+    mini.setAttribute('aria-label','淘宝清仓来信，打包价 '+money(o.price));
     return;
   }
   mini.classList.remove('on');
@@ -4811,7 +4740,8 @@ function inPrice(v,keys){
 }
 const SOCKETS=['LGA1155','LGA1150','LGA1151','LGA1151V2','LGA1200','LGA1700','LGA1851','LGA2011-3','AM3+','AM4','AM5','TRX40','SP3','SP5'];
 const EXTRA_FILTERS={
- cpu:[...SOCKETS.map(s=>[s,s,x=>x.s===s,'sock'])],
+ cpu:[...SOCKETS.map(s=>[s,s,x=>x.s===s,'sock']),
+      ['hevc','核显 4K 硬解',x=>WCOrders.decode4k(x),'decode']],
  mb:[...SOCKETS.map(s=>[s,s,x=>x.s===s,'sock']),
      ['d4','4内存槽',x=>x.dimm>=4,'feat'],['m2','有M.2',x=>x.m2>=1,'feat'],['pcie','双x16',x=>x.pcie>=2,'feat'],
      ['DDR3','DDR3',x=>x.m==='DDR3','mem'],['DDR4','DDR4',x=>x.m==='DDR4','mem'],['DDR5','DDR5',x=>x.m==='DDR5','mem']],
@@ -4820,7 +4750,8 @@ const EXTRA_FILTERS={
       ['s10','10系',x=>x.series==='10系','series'],['s16','16系',x=>x.series==='16系','series'],
       ['s20','20系',x=>x.series==='20系','series'],['s30','30系',x=>x.series==='30系','series'],
       ['s40','40系',x=>x.series==='40系','series'],['s50','50系',x=>x.series==='50系','series'],
-      ['v12','显存 ≥ 12G',x=>WCEconomy.vram(x)>=12,'vram']],
+      ...[2,4,6,8,12].map(gb=>['v'+gb,'显存 ≥ '+gb+'G',x=>WCEconomy.vram(x)>=gb,'vram']),
+      ['hevc','4K 硬解',x=>WCOrders.decode4k(x),'decode']],
  cooler:[['w','水冷',x=>x.rad>0,'type'],['a','风冷',x=>x.rad===0,'type'],['c','≤70元',x=>x.p!=null&&x.p<=70,'price']],
  psu:[['a','200–400W',x=>x.w<=400,'watt'],['b','450–650W',x=>x.w>=450&&x.w<=650,'watt'],
       ['c','750–850W',x=>x.w>=750&&x.w<=850,'watt'],['d','≥1000W',x=>x.w>=1000,'watt']],
@@ -5225,44 +5156,36 @@ function modal(t,b,ok){
 }
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('on'),1800);}
 let _benchPrev=null,_benchNew={};
-/* 工单门槛文案：只需要 CPU 分的办公单就别硬写 3DMark（0 = 这一项没要求） */
-/* 一张单子的「全部」硬性要求（顶部悬挂条、工单卡、检查区共用） */
-/* 判定档位的叫法：最低 / 推荐 / 4K，和软件库里的三档一一对应 */
-function lvlName(j){return j&&j.level==='k'?'4K 配置':(j&&j.level==='r'?'推荐配置':'最低配置');}
+/* 客户写用途和明确的约定。店内的性能换算放在检查页、软件库里。 */
 function targetBits(j){
   const t=(j&&j.target)||{},out=[];
   if(!j)return out;
-  /* 任务档位：一眼看出这单是旗舰单还是性价比单 */
-  if(!j.repair&&!j.assembly){
-    if(j.grade==='high')out.push('旗舰单');
-    else if(j.grade==='mid')out.push('性价比单');
-    else if(j.grade==='low')out.push('低价单');
-  }
   if(j.repair){
-    out.push(j.visitMode==='coupon'?'免费保养':'维修');
-  }else if(j.assembly){
-    out.push('装机就行');
-  }else if(j.hideScore){
-    out.push(lvlName(j));
-  }else{
-    if(t.igpText)out.push(t.igpText);
-    else if(t.ts>0)out.push('3DMark '+t.ts.toLocaleString());
-    if(t.cs>0)out.push('CB '+t.cs.toLocaleString());
+    out.push(j.visitMode==='coupon'?'免费保养':'排除故障');
+    if(j.storyId==='g5')out.push('保留原硬盘');
+    if(j.carry)out.push('保留原机配件');
+    return out;
   }
-  if(t.ram&&!j.assembly)out.push('内存 '+t.ram+'G');
+  if(j.bulkQty)return [j.bulkQty+' 台','分批交付'];
+  if(j.sampleQty)out.push('先做一台样机');
+  if(j.grade==='high')out.push('旗舰单');
+  if(j.linePlan==='value')out.push('性价比单');
+  if(!j.story&&!j.visit)out.push(WCOrders.levelName(j));
+  if(t.igpText&&!j.igOnly)out.push(t.igpText);
+  if(t.ram)out.push('内存 '+t.ram+'G');
   if(j.minMhz)out.push('频率 '+j.minMhz+'MHz');
   if(j.newOnly)out.push('只要全新件');
-  else if(j.newFor?.length)out.push(j.newFor.map(key=>({case:'机箱',psu:'电源',cooler:'散热'})[key]).join('、')+'全新');
+  else if(j.newFor?.length)out.push(j.newFor.map(key=>CNAME[key]).join('、')+'全新');
+  else if(j.tight&&!j.carry)out.push('可用二手');
   if(j.igOnly)out.push('只用核显');
   if(j.gpuPref)out.push(j.gpuPref==='amd'?'A 卡':'N 卡');
   if(j.ultra)out.push('5090 级');
-  if(!j.repair){
-    if(j.cat==='工作机'&&j.tier===0&&t.ram<128)out.push('内存 128G');
-    if(j.cat==='工作机'&&j.tier===1)out.push('双卡');
-    if(j.cat==='工作机'&&j.tier===2)out.push('HDD 4 块');
-    if(j.cat==='游戏机'&&j.tier===2)out.push('水冷');
-  }
+  if(j.dualGpu)out.push('同型号双卡');
+  if(j.hddCount)out.push('机械硬盘 ×'+j.hddCount);
+  if(WCOrders.water(j))out.push('水冷');
   if(j.smallCase)out.push('小机箱');
+  if(j.diskMin)out.push('硬盘 ≥ '+j.diskMin+'G');
+  if(j.decode4k)out.push('4K 硬解');
   if(j.solidMin)out.push((j.carry?'加装 ':'')+'SSD ≥ '+j.solidMin+'G'+(j.diskCount?' ×'+j.diskCount:''));
   if(j.cpuLimit)out.push('CPU ≤ '+j.cpuLimit+'W');
   if(j.ssdOnly)out.push('全固态');
@@ -5333,8 +5256,8 @@ function renderBenchDOM(){
   const ownOf=k=>build[k]&&build[k].shop==='own';
   const cpu=part('cpu'),order=job();
   const integrated=cpu?.ig&&!build.gpu1&&order&&!isChenmoUpgrade(order)&&!order.dedicated
-    &&!(order.cat==='工作机'&&order.tier===1)&&order.grade!=='high'&&!order.ultra&&!order.gpuPref
-    &&igScore(cpu)>=(order.target?.ts||0);
+    &&!order.dualGpu&&order.grade!=='high'&&!order.ultra&&!order.gpuPref
+    &&(!order.decode4k||WCOrders.decode4k(cpu))&&igScore(cpu)>=(order.target?.ts||0);
   document.getElementById('rowTop').innerHTML=
     slotHTML('case','机箱',part('case'),{icon:icon('case'),own:ownOf('case')})+
     slotHTML('psu','电源',part('psu'),{icon:icon('psu'),own:ownOf('psu')});
@@ -5579,12 +5502,11 @@ function renderMobileBar(){
   if(!isMobile()){if(bar.innerHTML)bar.innerHTML='';return;}
   const j=state.activeId?job():null;
   if(!j){bar.innerHTML='';return;}
-  const cost=totalCost(),budget=j.partBudget,t=j.target;
+  const cost=totalCost(),budget=j.partBudget;
   const fails=inspection(j).filter(c=>!c.ok&&!c.soft);
-  const lv=j.level==='m'?'最低':j.level==='k'?'4K':'推荐';
   const pct=Math.min(100,Math.round(cost/Math.max(budget,1)*100));
   bar.innerHTML=`<div class="mbTop">
-      <div class="mbName">${tutOn()?j.name:(j.story?'剧情 · ':'')+j.cat+' · '+j.name}</div>
+      <div class="mbName">${tutOn()?j.name:j.client+' · '+j.name}</div>
       <div class="mbCost${cost>budget?' over':''}">${money(cost)} / ${money(budget)}</div>
     </div>
     <div class="mbBar"><i class="${cost>budget?'over':''}" style="width:${pct}%"></i></div>
@@ -5593,7 +5515,7 @@ function renderMobileBar(){
       return `<div class="mbNav"><button type="button" data-sw="-1" aria-label="上一单">‹</button>
         <span>${idx} / ${list.length}</span>
         <button type="button" data-sw="1" aria-label="下一单">›</button></div>`;})()}
-    ${j.repair?'':`<div class="mbSw">能跑 ${j.sw}</div>`}
+    ${j.repair?'':`<div class="mbSw">用途 · ${WCOrders.purpose(j)}</div>`}
     ${j.bulkQty?`<div class="mbSw" style="color:#9c2358">批量进度 ${j.bulkDone||0}/${j.bulkQty} 台（每天 3~5 台）</div>`:''}
     <div class="mbTgt">${(()=>{
       const bits=targetBits(j);
@@ -5622,25 +5544,24 @@ function renderModes(){
                ['shop','商店',0],['inv','仓库',state.inv.length],['soft','软件库',0]];
   document.getElementById('modes').innerHTML=items.map(([k,n,c])=>
     `<button data-panel="${k}" class="${state.panel===k?'on':''}">${n}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('');
-  document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{
-    /* 不再「同页签直接 return」：状态和画面可能已经不同步，点一下至少要重画一次 */
-    const _k=b.dataset.panel;
-    if(state.panel===_k){try{renderAll();}catch(err){showFatal(String(err&&err.stack||err));}return;}
-    const _box=document.getElementById('leftBody')||document.querySelector('main');
-    const _swap=()=>{
-      state.panel=_k;filt=defaultFilt();save();
-      /* 切到仓库/商店时，直接停在这一步要你买/装的那个分类上 */
-      try{if(state.tut&&!state.tut.guideOff&&state.day===1){const _s=coachStep();if(_s)_coachSyncPage(_s);}}catch(e){}
-      try{renderAll();}catch(err){showFatal(String(err&&err.stack||err));}
-      try{if(_box){_box.classList.remove('panelOut');}}catch(e){}
-      scrollLeftTop();
-    };
-    /* 先让当前内容淡出，再换，避免硬切 */
-    if(_box&&!document.documentElement.dataset.reduceMotion){
-      _box.classList.add('panelOut');
-      setTimeout(_swap,190);
-    }else{_swap();}
-  });
+  document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>selectLeftPanel(b.dataset.panel));
+}
+// 底栏商店和工单页里的商店使用同一份分类、筛选和工单。没接单也可以备货。
+function selectLeftPanel(panel){
+  const changed=state.panel!==panel;
+  if(changed){
+    state.panel=panel;
+    filt=defaultFilt();
+    shopLimit=40;
+    if(tutOn()){
+      const step=coachStep();
+      if(step)_coachSyncPage(step);
+    }
+    save();
+  }
+  forceDocsView();
+  renderAll();
+  if(isMobile()||changed)window.scrollTo(0,0);
 }
 /* ===== 新手清单：跟着操作自动打勾，做完自动收起 ===== */
 const TUT_STEPS=[
@@ -5648,7 +5569,7 @@ const TUT_STEPS=[
   {k:'buy',    n:'进一个件', d:'在商店点「新」或「二手」，货会放进仓库'},
   {k:'install',n:'装上工作台', d:'点工作台上的空槽位，跳到仓库后点「装上」'},
   {k:'checks', n:'检查变绿', d:'右侧兼容性检查的红叉要全部消掉，机器才开得了机'},
-  {k:'deliver',n:'交付第一单', d:'全绿后点「交付」，收客户的钱、赚差价'},
+  {k:'deliver',n:'交付第一单', d:'检查通过后点「交付」，按配件成本和手工费结账'},
   {k:'close',  n:'打烊',     d:'当天单子处理完，点右上「打烊」进下一天'}
 ];
 function tutDone(){
@@ -6864,16 +6785,11 @@ function jobsHTML(){
     if(j.repair){
       (j.repair.clues||[]).slice(0,2).forEach(c=>lines.push('现象：'+c));
       lines.push('维修单 · 按现象排查，排除故障后再交付');
-    }else if(j.hideScore){
-      lines.push('按 '+lvlName(j)+' 验：能跑 '+j.sw);
-      if(t.ram)lines.push(`内存别低于 ${t.ram}G`);
-    }else{
-      if(t.ts>0)lines.push(`3DMark ≥ ${t.ts.toLocaleString()}`);
-      if(t.cs>0)lines.push(`Cinebench ≥ ${t.cs.toLocaleString()}`);
-      if(t.ram)lines.push(`内存 ≥ ${t.ram}G`);
-    }
+    }else if(t.ram&&!j.bulkQty&&j.visitMode!=='memory')lines.push('内存至少 '+t.ram+'G');
     if(j.bulkQty)lines.push('批量进度 '+(j.bulkDone||0)+'/'+j.bulkQty+' 台，接单后每天自动装 3～5 台，全部完成后结款');
-    if(j.minMhz)lines.push("内存频率 ≥ "+j.minMhz+"MHz"); (j.extra||[]).forEach(e=>lines.push(e));
+    if(!j.visit&&!j.repair)lines.push(...WCOrders.equipment(j));
+    if(j.minMhz)lines.push("内存频率 ≥ "+j.minMhz+"MHz");
+    (j.extra||[]).forEach(e=>lines.push(e));
     if(j===openingOrder()){
       lines.push(state.day===1?'今晚交机后打烊':'今天只接陈默这单，明早开放自由接单');
     }else if(j.dueDay!=null){
@@ -6885,8 +6801,8 @@ function jobsHTML(){
     const labor=jobLabor(j);
     const cls=(j.cat==='办公机'?'':j.cat==='游戏机'?' game':' work')+(j.story?' story':'');
     const tag=j.story?'t3':(j.cat==='办公机'?'t0':j.cat==='游戏机'?'t1':'t2');
-    const tagText=j.visit?'街坊回访':j===openingOrder()?'主线 · '+(state.day===1?'首台装机':'显卡升级'):j.story?'剧情 · '+j.cat:j.cat;
-    const lv=j.level==='m'?'最低配置':j.level==='k'?'4K 推荐配置':'推荐配置';
+    const tagText=j.visit?'街坊回访':j===openingOrder()?'主线 · '+(state.day===1?'首台装机':'显卡升级'):
+      j.bulkQty?'批量采购':j.repair?'维修':j.sampleQty?'样机':j.carry?'升级':j.story?'剧情 · '+j.cat:j.cat;
     const resume=WCEconomy.accepted(state,j);
     const acts=j.status==='open'
       ?`<button class="good" data-accept="${j.id}">${resume?'继续施工':'接受'}</button>${j.story||resume?'':`<button class="bad" data-reject="${j.id}">拒绝</button>`}`
@@ -6895,11 +6811,11 @@ function jobsHTML(){
         :`<span style="font-size:12px;color:${j.status==='done'?'#7ee0a1':'#794764'}">${j.status==='done'?'已完成':'已拒绝'}</span>`);
     return `<div class="job${cls} ${j.status==='open'?'':(j.status==='taken'?' taken':' done')}">
       <div class="top"><div><span class="tag ${tag}">${tagText}</span><span class="nm">${j.name}</span></div>
-      <div class="money">${money(j.partBudget)}<small>部件费</small></div></div>
+      <div class="money">${money(j.partBudget)}<small>${partsLabel(j)}</small></div></div>
       <div class="who">客户：${j.client}${j.clientRole?'（'+j.clientRole+'）':''}</div>
-      <div class="softline">能运行 <b>${j.sw}</b>（${lv}）</div>
+      ${j.repair?'':`<div class="softline">用途 · <b>${WCOrders.purpose(j)}</b>${j.story||j.visit||j.bulkQty?'':' · '+WCOrders.levelName(j)}</div>`}
       <ul>${lines.map(r=>`<li>${r}</li>`).join('')}</ul>
-      <div class="pay">人工费 ${money(labor)}${j.carry?'　·　旧机自动装到工作台':''}</div>
+      <div class="pay">${j.atCost&&j.visitMode!=='coupon'?'配件按实收 · ':''}${workLabel(j)} ${money(labor)}${j.carry?'　·　旧机自动装到工作台':''}</div>
       <div class="acts">${acts}</div></div>`;
   }).join('');
   return html;
@@ -7013,25 +6929,37 @@ function acceptJob(jid){
   save();renderAll();
   if(jj.repair)toast('客户机器已在工作台，先做检测找出坏件');
 }
+// 只估算玩家展开的用途。CPU 和显卡取自同一套装得上的机器，避免软件库单独挑出不适用的旧卡。
+function softwareRows(s){
+  const cat={办公:'办公机',游戏:'游戏机',工作站:'工作机'}[s.g];
+  return ['m','r','k'].map((lv,index)=>{
+    const q=s[lv];if(!q)return '';
+    const spec=WCOrders.requirements([s],lv),vr=s===WCEconomy.vr;
+    const ref=vr?null:WCEconomy.quote(spec);
+    const cpu=ref?.items.find(x=>x.cat==='cpu')?.part;
+    const gpu=ref?.items.find(x=>x.cat==='gpu')?.part;
+    const label=vr?'多人房':WCOrders.levelName({cat,use:s.use,level:lv,sw:s.n});
+    const hints=vr?['单卡显存 '+s.vram+'G','内存 '+s.mhz+'MHz 起','1TB 固态','额定 '+s.psu+'W 电源']:WCOrders.equipment(spec);
+    const example=vr?s.cpu+' · '+s.gpu:ref?cpu.n+' · '+(gpu?gpu.n+(spec.dualGpu?' ×2':''):'使用核显'):'';
+    return `<div class="reqrow"><div class="lv ${['min','rec','k4'][index]}">${label}</div><div class="val">
+      内存 <b>${q.ram}G</b>${hints.length?' · '+hints.join(' · '):''}
+      ${example?'<div class="ref">参考搭配 · '+example+'</div>':''}
+      <div class="ref">店内参考 · ${fmtTarget({...q,ram:0})}</div></div></div>`;
+  }).join('');
+}
 function softHTML(){
   const groups=['办公','游戏','工作站'];
   const gc={'办公':'var(--office)','游戏':'var(--game)','工作站':'var(--work)'};
-  let html=`<h3>软件配置查询</h3><div style="font-size:11px;color:#7d8491;line-height:1.7;margin-bottom:8px">
-    口径：3DMark Time Spy 图形分 / Cinebench R23 多核 / 内存。点标题展开。</div>`;
+  let html=`<h3>软件配置查询</h3><div class="job-terms">点开软件查看参考搭配。店内用 Time Spy 图形分和 Cinebench R23 多核分估算性能。</div>`;
   groups.forEach(g=>{
     const list=SOFTWARE.map((s,i)=>({s,i})).filter(o=>o.s.g===g);
     html+=`<div style="font-size:10.5px;color:${gc[g]};letter-spacing:1px;margin:10px 0 5px">${g}（${list.length}）</div>`;
     list.forEach(({s,i})=>{
       const open=!!swOpen[i];
-      const row=(lv,cls,label)=>{const q=s[lv];if(!q)return '';
-        return `<div class="reqrow"><div class="lv ${cls}">${label}</div><div class="val">
-          3DMark <b>${q.ts.toLocaleString()}</b>　Cinebench <b>${q.cs.toLocaleString()}</b>　内存 <b>${q.ram}G</b>
-          <div class="ref">参考显卡 ${s.gpu||refGpuName(q.ts)}　·　参考 CPU ${s.cpu||refCpuName(q.cs)}</div>
-          ${s===WCEconomy.vr?'<div class="ref">多人房装机建议 · 单卡显存 '+s.vram+'G，内存 '+s.mhz+'MHz 起，1TB 固态，额定 '+s.psu+'W 电源</div>':''}</div></div>`;};
-      html+=`<div class="sw ${open?'open':''}" data-sw="${i}">
+      html+=`<div class="sw ${open?'open':''}" data-app="${i}">
         <div class="hd"><div><span class="cat" style="background:rgba(255,255,255,.06);color:${gc[g]}">${s.g}</span>
         <span class="nm">${s.n}</span></div><span class="arr">▾</span></div>
-        <div class="rows">${row('m','min','最低')}${row('r','rec','推荐')}${row('k','k4','4K')}</div></div>`;
+        <div class="rows">${open?softwareRows(s):''}</div></div>`;
     });
   });
   return html;
@@ -7054,7 +6982,7 @@ function maybeTutTip(){
 function openHelp(){
   modal('玩法说明',`<div class="help">
     <div class="hsec"><b>怎么赚钱</b>
-      客户给一笔「部件费」当预算，花得越少剩下的越是利润；另外每单还有人工费。</div>
+      普通单赚配件差价和人工费。标有「配件按实收」的单只赚手工费，超预算要自己补。</div>
     <div class="hsec"><b>装机的顺序</b>
       先选机箱或先装主板都行。装好 CPU 后涂硅脂，再扣散热器。拆主板前先卸掉连着的部件。</div>
     <div class="hsec"><b>兼容性检查</b>
@@ -7119,8 +7047,19 @@ function bindTut(){
     else scrollLeftTop();
   });
 }
-function bindSoft(){document.querySelectorAll('[data-sw]').forEach(el=>el.onclick=()=>{
-  const i=+el.dataset.sw;swOpen[i]=!swOpen[i];el.classList.toggle('open');});}
+function bindSoft(){
+  document.querySelectorAll('#leftBody .sw[data-app]').forEach(el=>el.onclick=()=>{
+    const i=Number(el.dataset.app);
+    swOpen[i]=el.classList.toggle('open');
+    if(swOpen[i])el.querySelector('.rows').innerHTML=softwareRows(SOFTWARE[i]);
+  });
+}
+function seriesTag(p){
+  const band=WCSeries.effective(state.activeId?job():null,curCat,p);
+  if(!band||p.broken)return '';
+  const cls={flag:'tFlag',high:'tHigh',mid:'tMid',budget:'tBudget'}[band];
+  return `<span class="tierTag ${cls}">${WCSeries.labels[band]}</span>`;
+}
 function shopHTML(){
   const isInv=state.panel==='inv',pm=PERF_META[curCat];
   let html=(isInv?machinesHTML():'')+`<div class="tabs">${CATS.map(([k,n])=>{
@@ -7128,8 +7067,15 @@ function shopHTML(){
     return `<button data-cat="${k}" class="${k===curCat?'on':''}">${icon(k)}<span>${n}${c?' '+c:''}</span></button>`;}).join('')}</div>`;
   /* 筛选区可折叠：桌面上一展开就吃掉大半屏，货架只剩一行半 —— 桌面默认收起，手机默认展开 */
   const fAct=filterSummary(),fOpen=shopFilterState();
+  const rule=WCSeries.rule(state.activeId?job():null,curCat);
+  if(rule&&curCat!=='disk'){
+    const on=seriesFilterOn();
+    const condition=job().newOnly?'全新 · ':'';
+    html+=`<div class="line-filter"><span>本单${CNAME[curCat]} · ${condition}${WCSeries.terms[rule]}</span>
+      <button type="button" id="bySeries" aria-pressed="${on}">${on?'取消筛选':'按单筛选'}</button></div>`;
+  }
   html+=`<div class="fphead ${fOpen?'open':''} ${fAct?'on':''}" id="fpHead">
-    <span class="t">筛选</span><span class="s">${fAct||'价格 / 规格 / 性能 / 排序'}</span><span class="arr">▾</span></div>
+    <span class="t">筛选</span><span class="s">${fAct||'价格 / 系列 / 规格 / 性能 / 排序'}</span><span class="arr">▾</span></div>
     <div class="fpanel" id="fpBody"${fOpen?'':' style="display:none"'}>`;
   html+=`<div class="frow"><div class="lab">搜索（品牌 / 型号 / 接口）</div>
     <input type="text" id="qInput" placeholder="如 3060、AM4、DDR5、海韵…" value="${(filt.q||'').replace(/"/g,'&quot;')}"></div>`;
@@ -7141,6 +7087,13 @@ function shopHTML(){
     `<span class="chip ${!_selC.length?'on':''}" data-condall="1">全部</span>`+
     `<span class="chip ${_selC.includes('new')?'on':''}" data-cond="new">全新</span>`+
     `<span class="chip ${_selC.includes('used')?'on':''}" data-cond="used">二手</span></div></div>`;
+  if(curCat!=='disk'){
+    const chosen=filt.series||[];
+    const bands=new Set(MAP[curCat].map(x=>x.tier));
+    const chips=Object.entries({all:'全部',...WCSeries.labels}).filter(([k])=>k==='all'||bands.has(k));
+    html+=`<div class="frow"><div class="lab">产品线 <span class="slval">${curCat==='cpu'||curCat==='gpu'?'按各代型号区分':'按厂商系列区分'}</span></div><div class="fchips">${
+      chips.map(([k,n])=>`<button type="button" class="chip ${(k==='all'?!chosen.length:chosen.includes(k))?'on':''}" data-series="${k}">${n}</button>`).join('')}</div></div>`;
+  }
   /* 规格 / 内存类型两行都可多选：同维度取「或」，跨维度取「与」 */
   const _ef=EXTRA_FILTERS[curCat]||[];
   const _selE=Array.isArray(filt.extra)?filt.extra:[];
@@ -7205,6 +7158,8 @@ function shopFilterState(){
 function filterSummary(){
   const bits=[];
   if(filt.q)bits.push('搜「'+filt.q+'」');
+  if(seriesFilterOn())bits.push('按单筛选');
+  if(filt.series?.length)bits.push('系列 '+filt.series.map(k=>WCSeries.labels[k]).join('/'));
   const psel=Array.isArray(filt.price)?filt.price:[];
   if(psel.length)bits.push('价 '+psel.map(k=>{const o=PRICE_OPTS.find(x=>x[0]===k);return o?o[1]:k;}).join('/'));
   const esel=Array.isArray(filt.extra)?filt.extra:[];
@@ -7275,8 +7230,27 @@ function bindShop(){
   const toggle=(arr,k)=>{const a=Array.isArray(arr)?arr.slice():[];
     if(k==='all')return [];
     const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);return a;};
+  document.querySelectorAll('[data-series]').forEach(el=>el.onclick=()=>{
+    filt.byOrder=null;
+    filt.series=toggle(filt.series,el.dataset.series);shopLimit=40;renderLeft();
+  });
+  const byOrder=document.getElementById('bySeries');
+  if(byOrder)byOrder.onclick=()=>{
+    filt.byOrder=seriesFilterOn()?null:[state.activeId,curCat];
+    if(filt.byOrder){
+      filt.series=[];
+      if(job().newOnly){
+        filt.cond=[];
+        if(filt.sort==='usedAsc'||filt.sort==='usedDesc')filt.sort=filt.sort.replace('used','new');
+      }
+    }
+    shopLimit=40;renderLeft();
+  };
   document.querySelectorAll('[data-price]').forEach(el=>el.onclick=()=>{filt.price=toggle(filt.price,el.dataset.price);renderLeft();});
-  document.querySelectorAll('[data-cond]').forEach(el=>el.onclick=()=>{filt.cond=toggle(filt.cond,el.dataset.cond);renderLeft();});
+  document.querySelectorAll('[data-cond]').forEach(el=>el.onclick=()=>{
+    if(el.dataset.cond==='used'&&seriesFilterOn()&&job().newOnly)filt.byOrder=null;
+    filt.cond=toggle(filt.cond,el.dataset.cond);renderLeft();
+  });
   document.querySelectorAll('[data-condall]').forEach(el=>el.onclick=()=>{filt.cond=[];renderLeft();});
   document.querySelectorAll('[data-extra]').forEach(el=>el.onclick=()=>{filt.extra=toggle(filt.extra,el.dataset.extra);renderLeft();});
   document.querySelectorAll('[data-xall]').forEach(el=>el.onclick=()=>{
@@ -7327,6 +7301,17 @@ function extraPred(){
   return x=>groups.every(g=>g.some(f=>f(x)));
 }
 const refPrice=x=>x.p??x.u;
+function seriesFilterOn(){
+  return !!(state.activeId&&filt.byOrder?.[0]===state.activeId&&filt.byOrder[1]===curCat&&WCSeries.rule(job(),curCat));
+}
+function matchesOrderSeries(j,cat,p){
+  if(WCSeries.issue(j,cat,p))return false;
+  if(cat==='gpu'&&j.grade==='high'&&(p.ts<(j.ultra?48000:30445)||!brandOK(p,j.gpuPref)||WCEconomy.vram(p)<(j.minVram||0)))return false;
+  if(cat==='cooler'&&WCOrders.water(j)&&!p.rad)return false;
+  if(cat==='psu'&&p.w<Math.max(j.minPsu||0,powerNeed()))return false;
+  if(cat==='ram'&&p.mhz<(j.minMhz||0))return false;
+  return !partConflict(cat,p);
+}
 function currentList(){
   const isInv=state.panel==='inv',pred=extraPred(),ip=igPred(),qp=qPred();
   const inSet=(arr,v)=>!arr||!arr.length||(Array.isArray(arr)?arr:[arr]).some(a=>String(a)===String(v));
@@ -7338,6 +7323,15 @@ function currentList(){
   if(isInv)arr=invList(curCat).filter(x=>x.broken||(inPrice(x.paid,filt.price)&&pred(x.part)&&ip(x.part)&&qp(x.part)&&mpred(x.part)&&memPred(x.part)&&capPred(x.part)&&PERFVAL[curCat](x.part)>=filt.minPerf));
   else arr=MAP[curCat].filter(x=>(x.p!=null||x.u!=null))
     .filter(x=>inPrice(refPrice(x),filt.price)&&condPred()(x)&&pred(x)&&ip(x)&&qp(x)&&mpred(x)&&memPred(x)&&capPred(x)&&PERFVAL[curCat](x)>=filt.minPerf);
+  if(filt.series?.length&&curCat!=='disk'){
+    const active=state.activeId?job():null;
+    arr=arr.filter(x=>filt.series.includes(WCSeries.effective(active,curCat,isInv?x.part:x)));
+  }
+  if(seriesFilterOn()){
+    const active=job();
+    arr=arr.filter(x=>(!active.newOnly||(isInv?x.shop!=='xianyu':x.p>0))&&
+      matchesOrderSeries(active,curCat,isInv?x.part:x));
+  }
   const perfOf=x=>PERFVAL[curCat](isInv?x.part:x);
   /* 排序口径跟着下拉框走：全新价只看 p，二手价只看 u，没有该渠道的排到最后 */
   const priceOf=x=>{
@@ -7373,10 +7367,10 @@ function currentList(){
 }
 function specOf(k,x){
   if(!x)return '';
-  if(k==='cpu'){let s=`${x.s} · ${x.m} · ${x.t}W · 多核${x.cs}`;s+=x.ig?` · 核显TS ${igScore(x)}`:' · 无核显';return s;}
+  if(k==='cpu'){let s=`${x.s} · ${x.m} · ${x.t}W · 多核${x.cs}`;s+=x.ig?` · 核显TS ${igScore(x)}`:' · 无核显';return s+(job()?.decode4k&&WCOrders.decode4k(x)?' · 4K 硬解':'');}
   if(k==='mb')return `${x.s} · ${x.m}×${x.dimm} · ${x.ff} · M.2 ${x.m2}（${x.m2spec}） · SATA ${x.sata}`;
   if(k==='ram')return `${x.m}${x.mhz?'-'+x.mhz:''}${x.cl?' · CL'+x.cl:''} · ${x.mult>1?('套条 '+x.cap+'G×2（共'+(x.cap*x.mult)+'G）'):('单条 '+x.cap+'G')}`;
-  if(k==='gpu')return `${x.series}${vramText(x)} · ${x.len}mm · ${x.tbp}W · TS ${x.ts}`;
+  if(k==='gpu')return `${x.series}${vramText(x)} · ${x.len}mm · ${x.tbp}W · TS ${x.ts}`+(job()?.decode4k&&WCOrders.decode4k(x)?' · 4K 硬解':'');
   if(k==='cooler')return `${x.cap}W · ${x.rad?'冷排'+x.rad:'高'+x.h}mm`;
   if(k==='psu')return `额定 ${x.w}W`;
   if(k==='case')return `${x.ff.join('/')} · 卡≤${x.mg} · 散热≤${x.mc} · 盘位${x.bay}`;
@@ -7436,7 +7430,7 @@ function renderUpgradeGuide(j){
   }else if(build.gpu1||build.gpu2){
     const old=[build.gpu1,build.gpu2].some(slot=>slot?.owner===j.id);
     const card=part('gpu2')||part('gpu1');
-    const hint=old?'先拆下陈默的原卡':`TS ${totalScore().ts} / ${j.target.ts} · 整机 ${powerNeed()} W`;
+    const hint=old?'先拆下陈默的原卡':`${totalScore().ts>=j.target.ts?'游戏性能足够':'游戏性能不足'} · 整机 ${powerNeed()} W`;
     box.innerHTML=`<div class="gpu-actions">${partIcon('gpu',null,card,true)}
       <div class="gpu-detail"><b></b><div>${hint}</div></div><button id="swapCard">拆下</button></div>`;
     box.querySelector('b').textContent=card.n;
@@ -7450,7 +7444,7 @@ function renderShopList(){
   sanitizeFilt();
   let all=currentList(),isInv=state.panel==='inv',box=document.getElementById('shopList');
   /* 新手引导期间：如果筛选把货全藏了，自动清空一次，别把教程卡死 */
-  if(!all.length&&state.tut&&!state.tut.guideOff&&(filt.cap.length||filt.mem.length||filt.mhz.length||filt.price.length||filt.extra.length||filt.q)){
+  if(!all.length&&state.tut&&!state.tut.guideOff&&(filt.series?.length||filt.cap.length||filt.mem.length||filt.mhz.length||filt.price.length||filt.extra.length||filt.q)){
     filt=defaultFilt();all=currentList();
   }
   {const key=(state.panel||'')+'|'+(curCat||'')+'|'+String(state.day||0);
@@ -7468,7 +7462,7 @@ function renderShopList(){
   try{box.classList.remove('listFade');void box.offsetWidth;box.classList.add('listFade');}catch(e){}
   if(!arr.length){
     /* 仓库里这件是空的：别只丢一句「没有符合条件的货」，直接给个去商店的出口 */
-    box.innerHTML=isInv
+    box.innerHTML=isInv&&!invList(curCat).length
       ? `<div class="empty">仓库里还没有${CNAME[curCat]||'这件'}<br><span style="font-size:11px">想要就先买一件，货会直接进仓库</span>
          <div class="acts"><button class="primary" data-toshop="1">去商店买${CNAME[curCat]||''}</button><button data-reset="1">清空筛选</button></div></div>`
       : `<div class="empty">没有符合条件的货<br><span style="font-size:11px">换个关键词，或降低性能要求、放宽价格</span>
@@ -7500,7 +7494,7 @@ function renderShopList(){
         own&&x.owner!==state.activeId?'只能装在原客户那一单':planPart(x.cat,p).error;
       const spare=onBench.has(p.n);
       return `<div class="item inv${picked?' gpu-picked':''}"><div class="ic">${partIcon(curCat,p.kind,p,true)}</div>
-        <div class="mid"><div class="n">${p.n}${spare?'<span class="tbbadge">同款备用</span>':''}${own?'<span class="tbbadge own">客户</span>':''}${brk?'<span class="tbbadge brk">故障</span>':''}${bad&&x.claim!=='ok'?'<span class="tbbadge brk">坏件</span>':''}</div>
+        <div class="mid"><div class="n">${p.n}${seriesTag(p)}${spare?'<span class="tbbadge">同款备用</span>':''}${own?'<span class="tbbadge own">客户</span>':''}${brk?'<span class="tbbadge brk">故障</span>':''}${bad&&x.claim!=='ok'?'<span class="tbbadge brk">坏件</span>':''}</div>
         <div class="s">${brk?'故障件 · 装不上，只能当废品卖':(bad&&x.claim!=='ok'?badNote:specOf(curCat,p))}</div>
         ${reason?`<div class="fit-why">${reason}</div>`:''}
         <div class="irow">
@@ -7513,17 +7507,13 @@ function renderShopList(){
         </div></div></div>`;
     }
     const nb=x.p!=null?`<button class="buy n" data-buy="${x.n}" data-kind="new">新 ${money(x.p)}</button>`:'';
-    const off=(x.p!=null&&x.u!=null&&x.p>x.u)?Math.round((1-x.u/x.p)*100):0;
-    const ub=x.u!=null?`<button class="buy u" data-buy="${x.n}" data-kind="used">二手 ${money(x.u)}</button>`:'';
+    const off=(x.p!=null&&x.u!=null&&x.p>x.u&&!(seriesFilterOn()&&job().newOnly))?Math.round((1-x.u/x.p)*100):0;
+    const ub=x.u!=null&&!(seriesFilterOn()&&job().newOnly)?`<button class="buy u" data-buy="${x.n}" data-kind="used">二手 ${money(x.u)}</button>`:'';
     const status=x.p==null?'<span class="statonly only-used">停产 · 只有二手</span>':(x.u==null?'<span class="statonly only-new">仅全新</span>':'');
     const hit=tutMarkItem(curCat,x);
-    const conflict=state.activeId?partConflict(curCat,x):'';
+    const conflict=state.activeId?partConflict(curCat,x)||WCSeries.issue(job(),curCat,x):'';
     return `<div class="item${hit}"><div class="ic">${partIcon(curCat,null,x,true)}</div>
-      <div class="mid"><div class="n">${x.n}${hit?'<span class="tutbadge">按这个买</span>':''}${(function(){
-        try{const t=x&&x.tier;if(!t)return '';
-          const cls=t==='flag'?'tFlag':(t==='mid'?'tMid':'tBudget');
-          return '<span class="tierTag '+cls+'">'+(t==='flag'?'旗舰':(t==='mid'?'中端':'低端'))+'</span>';
-        }catch(e){return '';}}())}</div>${conflict?`<div class="fit-why">${conflict}</div>`:''}<div class="s">${specOf(curCat,x)}${status}${off>=8?`<span class="statonly off">省 ${off}%</span>`:''}</div></div>
+      <div class="mid"><div class="n">${x.n}${hit?'<span class="tutbadge">按这个买</span>':''}${seriesTag(x)}</div>${conflict?`<div class="fit-why">${conflict}</div>`:''}<div class="s">${specOf(curCat,x)}${status}${off>=8?`<span class="statonly off">省 ${off}%</span>`:''}</div></div>
       <div class="acts">${nb}${ub}</div></div>`;
    }).join('')+(all.length>arr.length?`<div class="acts" style="justify-content:center;margin:10px 0 4px">
       <button class="mini" data-more="1">加载更多（还有 ${all.length-arr.length} 件）</button></div>`:'');
@@ -7720,6 +7710,8 @@ const SEVEN_MACHINE={
   case:k=>k.ff.includes('MATX'),disk:d=>d.kind==='sata'
 };
 function repairMachine(job){
+  const previous=WCReturnJobs.forRepair(job,state);
+  if(previous)return previous;
   // 维修单自带完整整机。机箱、散热器与硬盘都要配得上这块主板。
   const sp=job.storyId==='g5'?SEVEN_MACHINE:SPEC[job.cat][job.tier];
   const cpu=pickCheap(C,sp.cpu,true);
@@ -7752,23 +7744,44 @@ function repState(jid){
   return state.diag[jid]||(state.diag[jid]={dust:false,os:false,mistakes:0});
 }
 // 兼容性全部通过不代表机器修好了。检测前只提示现象，不提前公布故障件。
-function repairOutstanding(j){
+function repairIssue(j,mode='inspect'){
   const f=j.repair.fault,d=repState(j.id);
-  if(f==='dust'||f==='os')return !d[f];
-  return [build.case,build.psu,build.mb,build.cpu,build.cooler,build.gpu1,build.gpu2,
-    ...build.rams,...build.m2,...build.sata].some(slot=>slot?.faulty||slot?.part.faulty);
+  const explain=mode==='deliver';
+  const unresolved=mode==='note'?'先对照现象排查，确认是配件坏了再动手换。':'故障未排除，去「检查」页处理';
+  if(f==='dust'&&!d.dust)return explain?'温度还是太高，请清灰并换硅脂':unresolved;
+  if(f==='os'&&!d.os)return explain?'系统没重装，蓝屏原封不动':unresolved;
+  const disks=[...build.m2,...build.sata];
+  if(j.storyId==='g5'&&!disks.some(s=>s?.owner===j.id))return '某菇的照片在原硬盘里，请把原盘装回去';
+  if([build.case,build.psu,build.mb,build.cpu,build.cooler,build.gpu1,build.gpu2,
+    ...build.rams,...disks].some(s=>s?.faulty||s?.part?.faulty))
+    return explain?'真正的故障件还在机器里':unresolved;
+  if(f==='gpu1'&&!build.gpu1)return '花屏的显卡已拆下，还要换上一张能用的独显';
+  if(f==='ram'&&!build.rams.some(Boolean))return '坏内存已拆下，还要换上内存';
+  if(f==='ram'&&ramTotal()<(j.target?.ram||0))return '账目机还需要至少 '+j.target.ram+'G 内存';
+  if(f==='gpu1'&&totalScore().ts<(j.target?.ts||0))return '换上的显卡还带不动原来的游戏';
+  if(f==='disk'&&!disks.some(Boolean))return '坏盘已拆下，还要换上硬盘';
+  if(f==='psu'&&!build.psu)return '旧电源已拆下，还要换上电源';
+  if(j.returnRepair){
+    if(state.inv.some(x=>x.owner===j.id&&!x.faulty&&!x.part?.faulty))
+      return '客户原来能用的配件还在仓库，请装回原机';
+    if(f==='ram'&&ramTotal()<j.returnRepair.ram)
+      return '请把内存恢复到原来的 '+j.returnRepair.ram+'G';
+  }
+  return '';
 }
 function inspection(j){
   const rows=checks();
-  if(j?.repair&&repairOutstanding(j))rows.unshift({ok:false,m:'故障未排除，去「检查」页处理'});
+  const issue=j?.repair&&repairIssue(j);
+  if(issue)rows.unshift({ok:false,m:issue});
   return rows;
 }
 function repairHTML(j){
   const d=repState(j.id);
+  const issue=repairIssue(j,'note');
   const clues=(j.repair.clues&&j.repair.clues.length?j.repair.clues:(repairKB(j.repair.fault)||{s:[]}).s);
   const manual=REPAIR_KB.map(x=>`<div class="kbr"><b>${x.n}</b><span>${x.v}</span>
       <div class="kbs">${x.s.map(s=>'· '+s).join('<br>')}</div></div>`).join('');
-  const labor=Math.round(j.labor*Math.pow(0.75,d.mistakes||0));
+  const labor=jobLabor(j);
   return `<div class="diagbox">
     <div class="dh">故障现象</div>
     <div class="clues">${clues.map(c=>'<div class="cl">· '+c+'</div>').join('')}</div>
@@ -7780,7 +7793,7 @@ function repairHTML(j){
       ${state.hasDiagCard?`<button class="minibtn" data-diag="1">插检测卡</button>`:''}
     </div>
     <div class="kb" id="kbBox" style="display:none">${manual}</div>
-    <div class="dnote">${repairOutstanding(j)?'先对照现象排查，确认是配件坏了再动手换。':'故障已排除，再核对一下整机配置。'}</div>
+    <div class="dnote">${issue||'故障已排除，再核对一下整机配置。'}</div>
   </div>`;
 }
 function doRepairFix(jid,kind){
@@ -8038,12 +8051,12 @@ function idleTipsHTML(){
   const tips=[
     '不能开机就没法交付：先看「兼容性检查」，红色的必须全部消掉。',
     '客户只要全新件时，二手件会被当场挑出来，别赌。',
-    '部件费是客户给的预算，花得越少利润越高，但别省到跑不动软件。',
-    '每张工单都写了要跑什么软件，照着那个分数去配最稳。',
+    '标了「配件按实收」的工单只赚手工费，超出预算要自己补。普通单可以赚差价。',
+    '先看客人要跑什么软件，再去软件库查适合的搭配。',
     '机箱限长、电源功率、散热高度——这三样最容易在最后翻车。',
     '普通询价每天换一批。接下来的订单才要赶交期，逾期会赔钱。'
   ];
-  const pick=tips[(state.day*3)%tips.length];
+  const pick=tips[state.day%tips.length];
   return `<div class="tipcard"><div class="t">今日提示</div>${pick}</div>
     <div class="tipcard"><div class="t">进度</div>第 ${state.day} 天 · 已交付 ${closedCount()} / ${state.dayTotal||state.jobs.length} 单</div>`;
 }
@@ -8095,7 +8108,7 @@ function renderBench(){
   document.getElementById('benchTitle').textContent=isReopeningDay()&&isChenmoUpgrade(j)
     ?'陈默的旧电脑 · 加装显卡':`工作台 · ${j.story?'剧情 · ':''}${j.cat} · ${j.name}`;
   renderUpgradeGuide(j);
-  const t=j.target,lv=j.level==='m'?'最低配置':j.level==='k'?'4K 推荐配置':'推荐配置';
+  const t=j.target;
   /* 多单同时施工时，电脑端在「当前工单」标题右边给一组上一单/下一单（手机上顶部工单条已有）。
      以前只有手机条和工单卡上的「切换」，桌面端等于没有入口。 */
   const tk=takenJobs(),tkIdx=tk.findIndex(x=>x.id===j.id)+1;
@@ -8107,11 +8120,12 @@ function renderBench(){
   document.getElementById('jobInfo').innerHTML=`<div class="jobinfo-h"><h3>当前工单</h3>${swHTML}</div>
     <div class="verify-brief">
       <div class="verify-name"><b>${j.name}</b></div>
-      <div>${j.client} · ${j.sw}</div>
-      <div>${j.repair?'排除故障后交机':j.hideScore?`${lvlName(j)}${t.ram?'　内存 ≥ '+t.ram+'G':''}`:lv+' · '+(fmtTarget(t)||'能开机就行')}</div>
-      ${j.visit?'<div class="verify-request">'+j.extra.join('<br>')+'</div>':''}
-      <div class="verify-pay"><span>部件费 <b>${money(j.partBudget)}</b></span>
-      <span>人工费 <b>${money(jobLabor(j))}</b></span></div>
+      <div>${j.client} · ${WCOrders.task(j)}</div>
+      ${j.repair?'':'<div>'+WCOrders.purpose(j)+'</div>'}
+      ${j.extra?.length?'<div class="verify-request">'+j.extra.join('<br>')+'</div>':''}
+      ${!j.repair&&!j.hideScore&&(t.cs||t.ts)?'<details class="lab-ref"><summary>店内性能参考</summary>'+fmtTarget(t)+'</details>':''}
+      <div class="verify-pay"><span>${partsLabel(j)} <b>${money(j.partBudget)}</b></span>
+      <span>${workLabel(j)} <b>${money(jobLabor(j))}</b></span></div>
     </div>`
     +(j.repair?repairHTML(j):'');
   document.querySelectorAll('#jobInfo [data-sw]').forEach(b=>b.onclick=e=>{
@@ -8167,8 +8181,8 @@ function partIcon(cat,kind,part,exact){const ph=part?(exact?pictExact(part):pict
 // 单据、工作台和交机共用同一套约定。指定件和明确写在单上的用途不能靠抽查跳过。
 function orderIssues(j){
   if(!j||j.repair)return [];
-  const issues=[],gpus=[build.gpu1,build.gpu2].filter(Boolean);
-  if(j.newOnly&&j.grade!=='high'){
+  const issues=j.visit?[]:WCOrders.performanceIssues(j,build),gpus=[build.gpu1,build.gpu2].filter(Boolean);
+  if(j.newOnly||j.grade==='high'){
     const used=[build.case,build.psu,build.mb,build.cpu,build.cooler,...gpus,
       ...build.rams,...build.m2,...build.sata].filter(s=>s?.shop==='xianyu');
     if(used.length)issues.push('客户只要全新件，已用 '+used.length+' 个二手件');
@@ -8182,11 +8196,24 @@ function orderIssues(j){
   if(j.gpuPref&&(!gpus.length||gpus.some(s=>!brandOK(s.part,j.gpuPref))))
     issues.push('客户指定 '+prefName(j.gpuPref)+' 显卡');
   if(j.ultra&&!(part('gpu1')?.ts>=48000))issues.push('指定 RTX 5090 级别显卡');
-  if(j.cat==='工作机'&&j.tier===0&&j.target.ram<128&&ramTotal()<128)issues.push('内存不足 128G');
-  if(j.cat==='工作机'&&j.tier===1&&gpus.length!==2)issues.push('需要两张同型号显卡');
-  if(j.cat==='工作机'&&j.tier===2&&build.sata.filter(s=>s?.part.kind==='hdd').length<4)
-    issues.push('机械硬盘不足 4 块');
-  if(j.cat==='游戏机'&&j.tier===2&&!part('cooler')?.rad)issues.push('客户要求水冷散热器');
+  if(j.grade==='high'||j.linePlan==='value'){
+    const groups={mb:[build.mb],cooler:[build.cooler],psu:[build.psu],case:[build.case],
+      gpu:gpus,ram:build.rams,disk:build.sata.concat(build.m2)};
+    for(const [cat,items] of Object.entries(groups)){
+      for(const it of items){
+        const reason=it&&WCSeries.issue(j,cat,it.part);
+        if(reason){issues.push(reason);break;}
+      }
+    }
+    if(j.grade==='high'){
+      if(part('cpu')&&part('cpu').cs<19539)issues.push('旗舰单需 9700X 同级或更快的 CPU');
+      if(!part('gpu1')||part('gpu1').ts<30445)issues.push('旗舰单需 9070 XT 同级或更快的显卡');
+    }
+  }
+  if(j.dualGpu&&gpus.length!==2)issues.push('需要两张同型号显卡');
+  if(j.hddCount&&build.sata.filter(s=>s?.part.kind==='hdd').length<j.hddCount)
+    issues.push('机械硬盘不足 '+j.hddCount+' 块');
+  if(WCOrders.water(j)&&!part('cooler')?.rad)issues.push('客户要求水冷散热器');
   return issues;
 }
 function checks(){
@@ -8202,18 +8229,18 @@ function checks(){
   const unmet=(m,soft=false)=>out.push({ok:false,m,soft,target:true});
   if(order?.target&&!order.repair&&b.cpu){
     const want=order.target,score=totalScore();
-    if(score.cs<want.cs)unmet(order.hideScore?'CPU 多核性能不足':'CPU 多核 '+score.cs+' / 目标 '+want.cs,incomplete);
+    if(score.cs<want.cs)unmet('CPU 多核性能不足',incomplete);
     if(!isChenmoUpgrade(order)&&(b.gpu1||b.cpu.ig)&&score.ts<want.ts){
       const source=b.gpu1?'显卡':'核显';
-      unmet(order.hideScore?source+'性能不足':source+'跑分 '+score.ts+' / 目标 '+want.ts,incomplete);
+      unmet(source+'性能不足',incomplete);
     }
   }
   if(isChenmoUpgrade(order)){
-    const changed=[build.gpu1,build.gpu2].some(g=>g&&g.owner!==order.id);
+    const changed=build.gpu1&&build.gpu1.owner!==order.id;
     if(!changed)add(false,b.gpu1?'请换下陈默带来的原显卡':'还没给陈默装独立显卡');
     else{
       const score=totalScore().ts;
-      add(score>=order.target.ts,'显卡跑分 '+score+' / 目标 '+order.target.ts);
+      add(score>=order.target.ts,score>=order.target.ts?'独显能跑陈默的游戏':'这张显卡带不动陈默的游戏');
     }
   }
   if(b.cpu&&b.mb)physical(b.cpu.s===b.mb.s,b.cpu.s===b.mb.s?'CPU 插槽匹配':'CPU '+b.cpu.s+' 与主板 '+b.mb.s+' 不匹配');
@@ -8247,48 +8274,6 @@ function checks(){
   }
   if(b.cpu&&!b.cpu.ig&&!b.gpu1&&!order?.igOnly)physical(false,'该 CPU 无核显，必须装独立显卡');
   if(b.psu&&(!repUnlocked()||state.diff!=='486'))add(b.psu.w>=powerNeed(),'需要 '+powerNeed()+'W / 电源 '+b.psu.w+'W');
-  /* 档位检查（旗舰单）：
-       主板/电源/散热 必须是旗舰件；
-       机箱/显卡/内存/硬盘 至少中端；
-       CPU ≥ 9700X(19539)、显卡 ≥ 9070XT(30445)。
-     中端单反过来：核心件别上旗舰件。 */
-  try{
-    const _gj=state.activeId?job():null;
-    if(_gj&&_gj.grade&&!_gj.repair){
-      const _FLAG_MIN={mb:'主板',psu:'电源',cooler:'散热'};
-      const _MID_MIN={case:'机箱',gpu1:'显卡',ram:'内存',disk:'硬盘'};
-      if(_gj.grade==='high'){
-        const f=build;
-        const missFlag=[];
-        Object.keys(_FLAG_MIN).forEach(function(k){
-          const it=f[k];
-          if(k==='psu'&&!it)return;
-          if(!it||!it.part){missFlag.push(_FLAG_MIN[k]+'(未装)');return;}
-          if(it.part.tier!=='flag')missFlag.push(_FLAG_MIN[k]);
-        });
-        add(!missFlag.length,missFlag.length?('旗舰单：'+missFlag.join('、')+' 不是旗舰件'):'旗舰单：主板/电源/散热都是旗舰');
-        const lowMid=[];
-        if(f.case&&f.case.part&&f.case.part.tier==='budget')lowMid.push('机箱');
-        if(f.gpu1&&f.gpu1.part&&f.gpu1.part.tier==='budget')lowMid.push('显卡');
-        build.rams.forEach(function(r){if(r&&r.part&&r.part.tier==='budget')lowMid.push('内存');});
-        build.m2.concat(build.sata).forEach(function(d){if(d&&d.part&&d.part.tier==='budget')lowMid.push('硬盘');});
-        add(!lowMid.length,lowMid.length?('旗舰单：'+lowMid.join('、')+' 只是低端件'):'旗舰单：机箱/显卡/内存/硬盘都在中端以上');
-        /* 旗舰单：整套必须全新 */
-        const _used=[];
-        ['case','mb','cpu','cooler','psu','gpu1','gpu2'].forEach(function(k){
-          if(f[k]&&f[k].shop==='xianyu')_used.push(({case:'机箱',mb:'主板',cpu:'CPU',cooler:'散热',psu:'电源',gpu1:'显卡',gpu2:'显卡2'})[k]);
-        });
-        build.rams.forEach(function(r){if(r&&r.shop==='xianyu')_used.push('内存');});
-        build.m2.concat(build.sata).forEach(function(d){if(d&&d.shop==='xianyu')_used.push('硬盘');});
-        add(!_used.length,_used.length?('旗舰单：'+_used.join('、')+' 用了二手，必须全新'):'旗舰单：全套全新');
-        if(f.cpu&&f.cpu.part)add((f.cpu.part.cs||0)>=19539,'旗舰单：CPU 跑分 '+(f.cpu.part.cs||0)+' / 要求 ≥19539（9700X 级）');
-        if(f.gpu1&&f.gpu1.part)add((f.gpu1.part.ts||0)>=30445,'旗舰单：显卡跑分 '+(f.gpu1.part.ts||0)+' / 要求 ≥30445（9070XT 级）');
-      }else if(_gj.grade==='mid'){
-        /* 中端单不做硬检查：玩家以赚钱为主，自然不会给中端单塞旗舰件。
-           这里只留一句提示，不产生红叉。 */
-      }
-    }
-  }catch(e){}
   for(const m of orderIssues(order))out.push({ok:false,m,contract:true});
   if(order?.visit)for(const m of WCReturnJobs.issues(order,build,state))out.push({ok:false,m,contract:true});
   const rams=build.rams.filter(Boolean);
@@ -8299,7 +8284,7 @@ function checks(){
   }
   if(rams.length>1){
     const names=new Set(rams.map(r=>r.part.n)),j=job();
-    if(names.size>1&&!(j&&j.tight))add(false,'内存混搭：客户不接受不同型号混插（只有极低预算客户才容忍）');
+    if(names.size>1&&!j?.tight)add(false,'内存型号不同，建议做稳定性测试',true);
     const frs=new Set(rams.map(r=>r.part.mhz).filter(Boolean));
     if(frs.size>1)add(false,'内存频率不一致（'+[...frs].join('/')+'MHz），会降到最低频率跑',true);
   }
@@ -8354,7 +8339,6 @@ function renderChecks(){
   const power=repUnlocked()&&state.diff==='486'?'':meter('功耗 / 电源',need,pw,'W')+(bd?`<div class="pwrbd">${bd}</div>`:'');
   const meters=j?`<div class="check-usage">${meter('成本 / 预算',cost,budget,'')}${power}</div>`:'';
   document.getElementById('checks').innerHTML=meters
-
     +inspection(j).map(c=>`<div class="chk ${c.soft?'warn':(c.ok?'ok':'no')}"><span class="i">${c.soft?'!':(c.ok?'✓':'✕')}</span><span>${c.m}</span></div>`).join('');
   {
     /* 全部变绿的那一刻给整列一个脉冲，比逐行变色更容易注意到 */
@@ -8368,11 +8352,11 @@ function renderChecks(){
     _wasAllGreen=allGreen;
   }
   if(j){
-    const labor=jobLabor(j),spare=budget-cost;
+    const bill=WCEconomy.settlement(j,cost,jobLabor(j)),tip=settlementTip(j,bill);
     document.getElementById('deliverBox').innerHTML=`<h3>交付</h3>
-      <div style="font-size:12.5px;line-height:1.9">成本 <b>${money(cost)}</b>　部件费 <b>${money(budget)}</b><br>
-      人工费 <b>${money(labor)}</b><br>
-      预计利润 <b class="profit${spare+labor<0?' loss':''}">${money(spare+labor)}</b></div>
+      <div style="font-size:12.5px;line-height:1.9">成本 <b>${money(cost)}</b>　配件实收 <b>${money(bill.parts)}</b><br>
+      ${workLabel(j)} <b>${money(bill.labor)}</b>　预计利润 <b class="profit${bill.income<0?' loss':''}">${money(bill.income)}</b>
+      ${tip?'<div class="bill-note">'+tip+'</div>':''}</div>
       <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
       <button class="primary" id="btnDeliver">开机测试并交付</button>
       <button class="btn-soft" id="btnClearBench"${benchIsEmpty()?' disabled':''}>清空工作台</button>
@@ -8381,9 +8365,8 @@ function renderChecks(){
     try{if(_readyUntil&&Date.now()<_readyUntil)document.getElementById('btnDeliver').classList.add('readyPulse');}catch(e){}
     try{
       const box=document.getElementById('deliverBox');
-      const el=[...box.querySelectorAll('b')].find(x=>x.textContent==='¥'+money(spare+labor).replace('¥',''))
-             ||box.querySelector('b:last-of-type');
-      const key=(spare+labor)|0;
+      const el=box.querySelector('.profit');
+      const key=bill.income;
       if(_lastProfit!==null&&_lastProfit!==key&&el)animPulse(el,'numPop',520);
       _lastProfit=key;
     }catch(e){}
@@ -8468,12 +8451,7 @@ function renderAll(){try{updateDebtUI();}catch(e){}
 }
 /* 手机上切页签 / 从槽位跳到仓库后，把视口带回顶部，不然像没反应 */
 function forceDocsView(){
-  try{
-    mView='docs';
-    document.body.dataset.view='docs';
-    const nav=document.getElementById('mNav');
-    if(nav)nav.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view==='docs'));
-  }catch(e){}
+  mViewSet('docs',true);
 }
 function scrollLeftTop(){
   try{
@@ -8532,8 +8510,8 @@ function playHandover(box,finalHTML,sc,onDone){
   };
   card.innerHTML=`<div class="ho-title"><span class="dot"></span>开机自检</div>
     <div class="ho-lines" id="hoLines"></div>`;
-  const names=['BIOS 自检','CPU 识别','内存 训练','显卡 识别','风扇 转速'];
-  const vals=['OK','OK',Math.round(sc.ram)+'G · OK','OK','安静'];
+  const names=['BIOS 自检','CPU 识别','内存训练',sc.igpu?'核显输出':'独显输出','风扇转速'];
+  const vals=['正常','正常',Math.round(sc.ram)+'G','正常','正常'];
   let i=0;
   timer=setInterval(()=>{
     const el=ov.querySelector('#hoLines');
@@ -8544,21 +8522,15 @@ function playHandover(box,finalHTML,sc,onDone){
   },200);
   function stageBench(){
     if(!card.isConnected){complete();return;}
-    card.innerHTML=`<div class="ho-title"><span class="dot"></span>跑分测试</div>
+    card.innerHTML=`<div class="ho-title"><span class="dot"></span>${sc.repair?'维修复测':'试机'}<span id="hoState">进行中</span></div>
+      <div class="ho-task">${sc.trial||'检查整机运行情况'}</div>
       <div class="ho-bar"><i id="hoBar"></i></div>
-      <div class="ho-score">
-        <div>Time Spy<b id="hoTs">0</b></div>
-        <div>Cinebench R23<b id="hoCb">0</b></div>
-        <div>内存<b id="hoRam">0G</b></div>
-      </div>`;
-    const bar=document.getElementById('hoBar'),t0=performance.now(),dur=1200;
+      <div class="ho-hardware">${sc.igpu?'核显输出':'独显输出'} · 内存 ${sc.ram}G</div>`;
+    const bar=card.querySelector('#hoBar'),status=card.querySelector('#hoState'),t0=performance.now(),dur=1200;
     const tick=tt=>{
       const k=Math.min(1,(tt-t0)/dur),e=1-Math.pow(1-k,2.2);
-      if(bar)bar.style.width=(k*100).toFixed(1)+'%';
-      const ts=document.getElementById('hoTs'),cb=document.getElementById('hoCb'),rm=document.getElementById('hoRam');
-      if(ts)ts.textContent=Math.round(sc.ts*e).toLocaleString();
-      if(cb)cb.textContent=Math.round(sc.cs*e).toLocaleString();
-      if(rm)rm.textContent=Math.round(sc.ram*e)+'G';
+      bar.style.width=(e*100).toFixed(1)+'%';
+      if(k>=1)status.textContent=sc.missed?'未全部达标':'通过';
       if(k<1)frame=requestAnimationFrame(tick);
       else delay=setTimeout(complete,280);
     };
@@ -8631,22 +8603,19 @@ function openLife(){
 /* 已完成工单：交过的机器都能翻出来看配置、要求和利润 */
 function openHistory(tab){
   const list=(state.done||[]).slice().reverse();
-  const fmtT=t=>{
-    const b=[];
-    if(t&&t.ts>0)b.push('3DMark ≥ '+t.ts.toLocaleString());
-    if(t&&t.cs>0)b.push('Cinebench ≥ '+t.cs.toLocaleString());
-    if(t&&t.ram)b.push('内存 ≥ '+t.ram+'G');
-    return b.join('　')||'无硬性要求';
-  };
   const body=list.length?`<div style="max-height:58vh;overflow:auto;padding-right:2px">
     ${list.map(d=>`<div class="slotrow" style="margin-bottom:7px">
       <div class="h"><div class="nm">第 ${d.day} 天 · ${d.client}</div>
         <div style="font-size:11.5px;color:${d.income>=0?'#196b54':'#a22255'}">利润 ${money(d.income)}</div></div>
       ${d.rewardMoney?`<div class="meta">剧情奖励 +${money(d.rewardMoney)}</div>`:''}
-      <div class="meta">${d.cat} · ${d.name||''}<br>软件 ${d.sw}</div>
-      <div class="meta">要求 ${fmtT(d.target)}</div>
+      <div class="meta">${d.cat} · ${d.name||''}<br>${d.work||d.sw}</div>
+      ${d.brief?'<div class="meta">'+d.brief+'</div>':''}
       ${d.bulkQty?`<div class="meta">已交付 ${d.bulkQty} 台</div>`:`
-      <div class="meta">实测 3DMark ${(d.ts||0).toLocaleString()}　Cinebench ${(d.cs||0).toLocaleString()}　内存 ${d.ram}G${d.caught?'　<span style="color:#fa8fb6">被客户发现</span>':''}</div>
+      ${d.caught?'<div class="meta">客户验出问题，已扣返工费</div>':''}
+      <details class="meta"><summary>店内测试记录</summary>
+        ${!d.repair&&d.target?'参考 '+fmtTarget(d.target)+'<br>':''}
+        实测 3DMark ${(d.ts||0).toLocaleString()}　Cinebench ${(d.cs||0).toLocaleString()}　内存 ${d.ram}G
+      </details>
       <div class="meta" style="font-size:10.5px;line-height:1.7">配置：${(d.parts||[]).join(' · ')||'—'}</div>`}
       <div class="meta" style="font-size:10.5px">部件费 ${money(d.budget)}　成本 ${money(d.cost)}　人工 ${money(d.labor)}　当日口碑 ${d.rep} 星</div>
     </div>`).join('')}</div>`
@@ -8683,12 +8652,14 @@ function confirmDeliver(){
   if(!j){deliver();return;}
   const warned=repUnlocked()&&!j.story&&!j.repair&&!j.visit&&checks().some(c=>!c.ok&&!c.soft&&!c.hard&&!c.contract);
   const cost=totalCost();
-  const labor=jobLabor(j);
+  const bill=WCEconomy.settlement(j,cost,jobLabor(j)),tip=settlementTip(j,bill);
   modal('确认交付？',
-    `<b>${j.client}</b> · ${j.sw}<br>
-     <span style="font-size:12px;color:#794764">本单成本 ${money(cost)}　人工费 ${money(labor)}</span><br>
+    `<b>${j.client}</b> · ${j.repair?j.name:j.sw}<br>
+     <span style="font-size:12px;color:#794764">本单成本 ${money(cost)}　${workLabel(j)} ${money(bill.labor)}</span><br>
+     配件实收 ${money(bill.parts)}　预计利润 ${money(bill.income)}<br>
+     ${tip?'<div class="bill-note">'+tip+'</div>':''}
      ${warned?'<div class="warn-deliver">检查还有未达标项。勉强交机可能导致赔付和差评。</div>':''}
-     ${j.gpuAdvance?`已预付 ${money(j.gpuAdvance)}，本次收取 ${money(j.partBudget+labor-j.gpuAdvance)}<br>`:''}
+     ${j.gpuAdvance?`已预付 ${money(j.gpuAdvance)}，${bill.billed<0?'本次退回':'本次收取'} ${money(Math.abs(bill.billed))}<br>`:''}
      <span style="font-size:11.5px;color:#794764">交付后装机件随单交出、工单关闭，不能反悔。</span>`,
     ()=>{if(job()===j)deliver();});
   const no=document.getElementById('mNo'),yes=document.getElementById('mYes');
@@ -8701,6 +8672,11 @@ function deliver(){
   const box=document.getElementById('result');
   if(!j){box.className='';box.innerHTML='';toast('当前没有在施工单');return;}
   const cost=totalCost(),sc=totalScore();
+  // 用别的库存卡交机时，未用完的预付款须归还，禁止依靠负余额结清。
+  if(j.gpuAdvance&&yuan(state.cash+WCEconomy.settlement(j,cost,jobLabor(j)).billed)<0){
+    failResult(box,'<b>预付款还没结清</b><br>请装上陈默预付的显卡，或留足退回差额的现金。','显卡预付款还没结清');
+    return;
+  }
   const bad=checks().filter(c=>!c.ok&&!c.soft);
   /* 真·开不了机（缺件、插槽不对、装不进、尺寸不够）还是一律打回；
      客户要求类（内存频率、混插）算「能开机但会被挑毛病」，第三周起可以硬交 */
@@ -8712,14 +8688,11 @@ function deliver(){
   }
   const t=j.target,fails=[];
   if(j.repair){
-    const f=j.repair.fault;
-    if(j.storyId==='g5'&&![...build.m2,...build.sata].some(slot=>slot?.owner===j.id))
-      fails.push('某菇的照片在原硬盘里，请把原盘装回去');
-    if(repairOutstanding(j))fails.push(f==='dust'?'温度还是太高，请清灰并换硅脂':
-      f==='os'?'系统没重装，蓝屏原封不动':'换下来的不是坏件——真正的故障件还在机器里');
+    const issue=repairIssue(j,'deliver');
+    if(issue)fails.push(issue);
   }else{
-    if(sc.ts<t.ts)fails.push(`3DMark 差 ${(t.ts-sc.ts).toLocaleString()}`);
-    if(sc.cs<t.cs)fails.push(`Cinebench 差 ${(t.cs-sc.cs).toLocaleString()}`);
+    if(!isChenmoUpgrade(j)&&sc.ts<t.ts)fails.push((build.gpu1?'显卡':'核显')+'性能不足');
+    if(sc.cs<t.cs)fails.push('CPU 多核性能不足');
     if(t.ram&&sc.ram<t.ram)fails.push(`内存 ${sc.ram}G 不足 ${t.ram}G`);
   }
   /* 第三周起：不再拦着你交付，改成「客户自己验机」 */
@@ -8739,7 +8712,8 @@ function deliver(){
   if(_missed&&(!repUnlocked()||j.story||j.visit||j.repair||j.grade==='high'||substantial||bad.some(x=>x.contract))){
     if(j.repair){const d=repState(j.id);d.mistakes=(d.mistakes||0)+1;save();}
     failResult(box,'<b>还有要求没满足</b><br>'+_missList.map(f=>'· '+f).join('<br>')+
-      `<br><br>实测 Time Spy ${sc.ts.toLocaleString()}　Cinebench ${sc.cs.toLocaleString()}　内存 ${sc.ram}G`,
+      (j.repair?'':`<details><summary>店内测试记录</summary>
+        Cinebench ${sc.cs.toLocaleString()}${t.ts?'　3DMark '+sc.ts.toLocaleString():''}　内存 ${sc.ram}G</details>`),
       '没达标：'+_missList[0]);return;}
   /* 验机：不达标就有概率被发现；10 单内问题越多越容易被抓 */
   let _caught=false,_repNote='',_tier='',compensation=0;
@@ -8749,7 +8723,7 @@ function deliver(){
       const lv=j.repair.level;
       const all=[build.case,build.psu,build.mb,build.cpu,build.cooler,build.gpu1,build.gpu2,
         ...build.rams,...build.m2,...build.sata].filter(Boolean);
-      const rank={budget:0,mid:1,flag:2,high:3,ultra:4};
+      const rank={budget:0,mid:1,high:2,flag:3,ultra:4};
       const downgrade=all.some(function(c){
         const t0=rank[c.part&&c.part.tier];
         const t1=rank[lv];
@@ -8806,15 +8780,14 @@ function deliver(){
   }
   /* 通过 */
   const labor=jobLabor(j);
-  /* 差价全部归玩家（不做分成）。超预算时玩家自己承担。 */
-  const income=yuan(j.partBudget+labor-cost-compensation);
-  const billed=yuan(j.partBudget+labor-(j.gpuAdvance||0));
+  const {parts,income,billed,over}=WCEconomy.settlement(j,cost,labor,compensation);
   const snap=JSON.parse(JSON.stringify(build));
   const visitResult=j.visit?WCReturnJobs.result(j,snap,state):'';
   WCJournal.restore(state);
   WCEconomy.post(state,billed);if(j.story)state.todayStory=(state.todayStory||0)+1;
   const notes=[];
-  if(j.gpuAdvance)notes.push('已抵扣显卡预付款 '+money(j.gpuAdvance)+'，交机收款 '+money(billed));
+  if(j.gpuAdvance)notes.push('已抵扣显卡预付款 '+money(j.gpuAdvance)+(billed<0?'，交机退款 ':'，交机收款 ')+money(Math.abs(billed)));
+  if(over&&j.visitMode!=='coupon')notes.push('超出预算，自付 '+money(over));
   state.inv=state.inv.filter(x=>x.owner!==j.id);
   state.jobs=state.jobs.filter(x=>x.id!==j.id);
   /* 剧情结算 */
@@ -8828,7 +8801,7 @@ function deliver(){
         state.customers[s.saveTo].machine=snap;
       }
       const rw=s.reward||{};
-      if(rw.money){rewardMoney=rw.money;WCEconomy.post(state,rw.money);}
+      if(!j.atCost&&rw.money){rewardMoney=rw.money;WCEconomy.post(state,rw.money);}
 
       if(rw.flag){state.story.flags[rw.flag]=true;}
       if(rw.gift){
@@ -8854,9 +8827,10 @@ function deliver(){
     state.done.push({
       day:state.day,date:state.date,id:j.id,client:j.client||'客户',cat:j.cat,name:j.name,sw:j.sw,
       level:j.level,target:{ts:j.target.ts,cs:j.target.cs,ram:j.target.ram},
+      work:WCOrders.summary(j),brief:targetBits(j).join(' · '),
       ts:sc.ts,cs:sc.cs,ram:sc.ram,parts:_parts,igpu:!snap.gpu1&&!!snap.cpu?.part.ig,
       repair:!!j.repair,carry:!!j.carry,visit:j.visit,
-      cost:cost,budget:j.partBudget,labor:labor,income:income,rewardMoney,compensation,
+      cost,budget:parts,partLimit:j.partBudget,atCost:!!j.atCost,labor,income,rewardMoney,compensation,
       missed:_missList.slice(0,3),caught:!!_caught,rep:+repScore().toFixed(1)
     });
     if(state.done.length>60)state.done=state.done.slice(-60);
@@ -8881,8 +8855,8 @@ function deliver(){
   if(isMobile())mViewSet('docs',true);
   box.className='result pass';
   const _finalHTML=`<b>交付成功，工单已关闭</b><br>
-    ${j.client} 的 ${j.sw}<br>实测 TS ${sc.ts.toLocaleString()}　CB ${sc.cs.toLocaleString()}　内存 ${sc.ram}G<br>
-    成本 ${money(cost)}　部件费 ${money(j.partBudget)}　人工费 ${money(labor)}<br>
+    ${j.client} · ${WCOrders.summary(j)}<br>
+    成本 ${money(cost)}　配件实收 ${money(parts)}　${workLabel(j)} ${money(labor)}<br>
     <b style="color:#196b54">利润 ${money(income)}</b>${rewardMoney?`　剧情奖励 +${money(rewardMoney)}`:'' }
     ${notes.length?'<br><span style="color:#9c2358">'+notes.join('<br>')+'</span>':''}
     ${storyAfter?`<div style="margin-top:9px;padding:8px 10px;border-radius:9px;background:rgba(238,124,169,.10);border-left:2px solid var(--gold);font-size:12px;color:#6a264e">「${storyAfter}」</div>`:''}
@@ -8905,19 +8879,20 @@ function deliver(){
   const spare=Math.max(0,j.partBudget-cost);   /* 计算利润余地：v0.6.0 漏了这个变量，一交付就 ReferenceError */
   const _margin=spare/Math.max(j.partBudget,1);
   const _fb=j.visit?visitResult:_caught?'顾客验出了问题，扣了返工费。':_margin>0.5?'客户很满意，说下次还找你。':(_margin>0.3?'客户挺满意，钱当场就结了。':'客户没多说什么，钱给了。');
-  playHandover(box,_finalHTML,sc,()=>{
+  const test={ram:sc.ram,trial:WCOrders.trial(j),missed:_missed,repair:!!j.repair,igpu:!snap.gpu1};
+  playHandover(box,_finalHTML,test,()=>{
     modal('交付完成',
       `<div class="receipt">
         <div><strong>${j.client}</strong>${pickup?'的电脑已通过验机':' 已取走电脑'}</div>
-        <div class="receipt-task">${j.sw}</div>
-        <div class="receipt-scores">TS ${sc.ts.toLocaleString()}　CB ${sc.cs.toLocaleString()}　内存 ${sc.ram}G</div>
+        <div class="receipt-task">${WCOrders.summary(j)}</div>
+        <div class="receipt-scores">${test.missed?'有项目未达标':j.repair?'故障复测通过':'试机通过'} · ${test.igpu?'核显':'独显'} · 内存 ${sc.ram}G</div>
         <div class="receipt-account">
           <div class="receipt-profit${income<0?' negative':''}">
             <span>本单利润</span><output>${money(income)}</output>
           </div>
           <div class="receipt-items">
-            <span>部件费<b>${money(j.partBudget)}</b></span>
-            <span>人工费<b>${money(labor)}</b></span>
+            <span>配件实收<b>${money(parts)}</b></span>
+            <span>${workLabel(j)}<b>${money(labor)}</b></span>
             <span>${j.repair?'维修成本':'配件成本'}<b>${money(cost)}</b></span>
           </div>
           ${rewardMoney?`<div class="receipt-bonus">剧情奖励<output>+${money(rewardMoney)}</output></div>`:''}
@@ -8960,7 +8935,7 @@ function playStory(sd,j,onDone){
     <div class="sp-message"><div class="sp-lines">${lines.map((x,i)=>`<div class="sp-line" style="animation-delay:${(0.04+i*0.09).toFixed(2)}s">${x}</div>`).join('')}</div>
     ${sd.tip?`<div class="sp-tip">${sd.tip}</div>`:''}
     </div>
-    <div class="sp-job"><span>${j.sw}</span><b>部件费 ${money(j.partBudget)}</b><b>人工费 ${money(jobLabor(j))}</b></div>
+    <div class="sp-job"><span>${j.repair?j.name:j.sw}</span><b>${partsLabel(j)} ${money(j.partBudget)}</b><b>${workLabel(j)} ${money(jobLabor(j))}</b></div>
     <div class="sp-acts">
       <button class="mini" id="spLater">${j===openingOrder()?'查看工单':'稍后再说'}</button>
       <button class="primary" id="spTake">接这单</button>
@@ -9657,7 +9632,7 @@ function syncHd(){
 }
 /* ==================== v6 布局控制：桌面 / 手机两套壳的切换逻辑 ====================
    断点只有一个：1160px。桌面是三栏（左单据 / 中工作台 / 右检查），页面不滚、各栏自滚；
-   手机是一次一屏，靠底部页签在「单据 / 工作台 / 检查」之间切。
+   手机一次一屏，单据和商店共用左栏，工作台和检查各一栏。
    所有和布局有关的判断都走 isMobile()，不再散落 innerWidth<=1040。 */
 const MQ_MOBILE=(typeof window!=='undefined'&&window.matchMedia)?window.matchMedia('(max-width: 1159px)'):null;
 function isMobile(){return MQ_MOBILE?MQ_MOBILE.matches:(typeof window!=='undefined'&&window.innerWidth<1160);}
@@ -9668,20 +9643,30 @@ let _viewTok=0,_viewPending=false,_lastViewSwitchAt=0;
 function viewPanelEl(v){
   return document.getElementById(v==='bench'?'panelMid':(v==='checks'?'panelRight':'panelLeft'));
 }
+function markMNav(){
+  const key=mView==='docs'&&state.panel==='shop'?'shop':mView;
+  document.querySelectorAll('#mNav [data-view]').forEach(button=>{
+    const selected=button.dataset.view===key;
+    button.classList.toggle('on',selected);
+    if(selected)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+}
+function clearViewFade(){
+  document.querySelectorAll('main .viewOut').forEach(el=>el.classList.remove('viewOut'));
+}
 function mViewSet(v,silent){
   if(!isMobile())return false;
   if(MVIEWS.indexOf(v)<0)v='docs';
   const changed=(v!==mView);
-  if(!changed)return false;
-  const nav=document.getElementById('mNav');
-  const lightNav=()=>{if(nav)nav.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));};
-
-  /* 程序内部切页（引导、交付流程）：不做动画，直接切，避免流程被拖慢 */
+  /* 点商店或引导跳页时，撤销上一次切页的回调，防止它随后把画面切走。 */
   if(silent){
-    mView=v;document.body.dataset.view=v;lightNav();
-    _lastViewSwitchAt=performance.now();
-    return true;
+    if(_viewPending){_viewTok++;_viewPending=false;clearViewFade();}
+    mView=v;document.body.dataset.view=v;markMNav();
+    if(changed)_lastViewSwitchAt=performance.now();
+    return changed;
   }
+  if(!changed)return false;
 
   /* 玩家点页签：先让旧页淡出（110ms），再换页、新页淡入（280ms）。
      只用透明度、不加位移，所以整列不会被“推”一下。 */
@@ -9689,17 +9674,13 @@ function mViewSet(v,silent){
   const tok=++_viewTok;
   const oldEl=viewPanelEl(mView);
   const newEl=viewPanelEl(v);
-  mView=v;_viewPending=true;lightNav();
+  mView=v;_viewPending=true;markMNav();
   /* 连点页签时先把上一次的淡出状态清干净，别把某栏永久留在透明 */
-  ['panelLeft','panelMid','panelRight'].forEach(id=>{
-    const el=document.getElementById(id);if(el)el.classList.remove('viewOut');
-  });
+  clearViewFade();
   if(oldEl)oldEl.classList.add('viewOut');
   setTimeout(()=>{
-    if(tok!==_viewTok){_viewPending=false;return;}
-    ['panelLeft','panelMid','panelRight'].forEach(id=>{
-      const el=document.getElementById(id);if(el)el.classList.remove('viewOut');
-    });
+    if(tok!==_viewTok)return;
+    clearViewFade();
     _viewPending=false;
     document.body.dataset.view=v;
     try{window.scrollTo(0,0);}catch(e){}
@@ -9719,7 +9700,7 @@ function renderMNav(){
      否则中途的一次 renderAll 会提前把页面换掉，看起来像「多切了一页」 */
   if(_viewPending)return;
   document.body.dataset.view=mView;
-  nav.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===mView));
+  markMNav();
   const j=state.activeId?job():null;
   const open=state.jobs.filter(x=>x.status==='open').length;
   const bad=j?inspection(j).filter(c=>!c.ok&&!c.soft).length:0;
@@ -9737,12 +9718,12 @@ function bindMNav(){
   nav.dataset.bound='1';
   nav.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.view;
-    if(v!=='docs'&&!state.activeId){toast('先在「单据」里接一单');mViewSet('docs');return;}
-    /* 从工作台 / 检查点回「单据」：先回到工单列表，
-       而不是停在离开时那个商店/仓库页 */
-    if(v==='docs'&&mView!=='docs'){
-      if(state.panel!=='jobs'){state.panel='jobs';save();renderAll();}
+    if(v==='docs'||v==='shop'){
+      _lastUserNav=Date.now();
+      selectLeftPanel(v==='shop'?'shop':'jobs');
+      return;
     }
+    if(!state.activeId){toast('先在「单据」里接一单');return;}
     mViewSet(v);
   });
 }
@@ -9871,7 +9852,7 @@ function maybeOnboard(){
       `<div class="welcome">
         <b>第一单，旺财陪你装。</b>
         <p>先接下陈默的工单，再跟着粉色边框买配件、装上、涂硅脂，最后检查并交付。</p>
-        <p>客户给的部件费是预算。满足性能要求后，省下的差价和人工费都是你的利润。</p>
+        <p>普通单赚配件差价和人工费。标有「配件按实收」的熟人单按配件成本结账，只赚手工费。超预算的部分要自己补。</p>
         <small>想自己试试，随时可以点引导卡上的「跳过引导」。</small>
       </div>`,
       ()=>{
@@ -10089,7 +10070,7 @@ function showTitle(){
       name:'维修单 · 刘警官家的旧电脑（开机五分钟）',
       sw:'能开机就行', swList:'能开机就行', level:'m',
       target:{ts:0,cs:0,ram:8}, newOnly:false, tight:false, ultra:false, gpuPref:null,
-      partBudget:80, labor:50,
+      partBudget:80, labor:50, atCost:true,
       extra:['开机一次要等五分钟','五十元工钱，配件另算'],
       repair:{fault:'disk', clues:[
         '开机要五分钟，进了系统还得再等一会儿',
@@ -10104,18 +10085,17 @@ function showTitle(){
   /* ---- 派出所的三台办公机：接了她那台旧电脑之后才有的后续 ----
      和随机批量单同一种：接了就每天装 3~5 台，装完一起结。 */
   function makePoliceBulkJob(day){
-    var unitCost=1200, unitBudget=Math.round(unitCost*1.18/50)*50;   /* 1400 */
+    var unitCost=1200;
     var qty=3;
     return {
       id:'PL2', cat:'办公机', tier:0, baseCost:unitCost,
       name:'批量单 · 派出所的三台办公机',
       client:'刘警官', clientRole:'派出所', sw:'Office', swList:'Office', level:'m',
       target:{ts:0,cs:0,ram:8}, newOnly:false, tight:false, ultra:false, gpuPref:null,
-      partBudget:unitBudget*qty, labor:qty*220,
-      extra:['所里的老机器一起换，一次三台','按台数结算件费，价差归你'],
+      extra:['所里的老机器一起换，一次三台','配件按成本结算，每台手工费 ¥100'],
       status:'open', deadline:null, dueDay:null, bornDay:day,
       hideScore:true, minMhz:0, assembly:true, grade:'low',
-      bulkQty:qty, bulkDone:0, bulkUnitBudget:unitBudget, bulkUnitCost:unitCost
+      ...WCEconomy.bulkTerms(unitCost,qty,true)
     };
   }
 
@@ -10197,6 +10177,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01451':['客人按实际用途提需求，交机也按用途试机。','新剧情单的配件按成本收，只赚手工费。普通单的差价和工费也收窄了一些。','底栏商店按产品线筛选，旗舰单和性价比单会标出指定档位。','对白换成了整张樱花信纸，轻触「回看」可重读上一句。'],
     '01450':['自由装机也有俯视特写了。每装一件，工作台就跟着变。轻触可以收起特写。','某菇的手办铺上新了「夜曲」。收藏后有 12 个动作和一段小演出。试着碰一下她的耳机。'],
     '01449':['《盒子里的墨桀》有配音了。认识某菇后，从「生活」去她的手办铺。','看过开盒剧情的，可以点「记录 → 人物 → 某菇」重温。'],
     '01448':['点「记录 → 人物」，看看谁给你留了信。接下委托可以跨天做，重温故事不重复花钱。','剧情里的「看图」会收起花框，轻触回到原句。手账里的照片可以设成店内电脑桌面。','认识某菇后，去「生活」看看她带来的盒子。买下喜欢的墨桀手办，收下某菇写的收藏卡。把手办摆到店内电脑桌面，轻触就能和她互动。'],
@@ -10815,7 +10796,7 @@ function segSvg(code){
       const hb=box.querySelector('#pdHire');
       if(hb) hb.onclick=function(){
         if(!(state.overflowJobs>0)){ try{toast('今天没有多出来的单');}catch(e){} return; }
-        const pay=Math.round(288*0.4);
+        const pay=Math.round(250*0.4);
         state.overflowJobs--;
         WCEconomy.post(state,pay);
         try{save();renderAll();}catch(e){}

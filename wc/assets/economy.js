@@ -12,6 +12,8 @@ window.WCEconomy=(()=>{
   const vrGpu=p=>p&&/^(NVIDIA GeForce RTX [3-9]|AMD Radeon RX [6-9])\d{3}/.test(p.n);
   const capacities=new Map();
   for(const [gb,names] of [
+    [2,'GTX 950|GTX 960|GTX 1050|RX 460|RX 550|RX 560'],
+    [4,'GTX 1050 Ti|RX 470|RX 480|RX 570|RX 590'],
     [4,'GTX 970|GTX 980|GTX 1630|GTX 1650|GTX 1650 GDDR6|GTX 1650 Super|RX 6400|RX 6500 XT|RX 5500'],
     [6,'GTX 980 Ti|GTX 1660|GTX 1660 Super|GTX 1660 Ti|RTX 2060|RX 5600|RX 5600 XT'],
     [8,'GTX 1070|GTX 1070 Ti|GTX 1080|RTX 2060 Super|RTX 2070|RTX 2070 Super|RTX 2080|RTX 2080 Super|RTX 3060 Ti|RTX 3060 Ti G6X|RTX 3070|RTX 3070 Ti|RTX 4060|RTX 5050|RTX 5060|RTX 5060 Ti|RX 5500 XT|RX 5700|RX 5700 XT|RX 6600|RX 6600 XT|RX 6650 XT|RX 7600|RX 9060 XT|Arc A750'],
@@ -34,18 +36,15 @@ window.WCEconomy=(()=>{
     const version=Object.values(MAP).map(xs=>xs.length).join('/');
     if(version!==catalog){catalog=version;prices.clear();quotes.clear();}
     const flag=j.grade==='high', fresh=j.newOnly||flag||j.ultra;
-    const key=flag?'flag':fresh?'new':(j.newFor||[]).join('.');
+    const key=(flag?'flag':fresh?'new':(j.newFor||[]).join('.'))+'|'+(j.linePlan||'');
     if(prices.has(key))return prices.get(key);
     const stock={key};
     for(const [cat,parts] of Object.entries(MAP)){
       const isNew=fresh||j.newFor?.includes(cat);
       stock[cat]=[];
       for(const p of parts){
-        if(flag){
-          if(['mb','cooler','psu'].includes(cat)&&p.tier!=='flag')continue;
-          if(['case','gpu','ram','disk'].includes(cat)&&p.tier==='budget')continue;
-          if(cat==='cpu'&&p.cs<19539||cat==='gpu'&&p.ts<30445)continue;
-        }
+        if(WCSeries.issue(j,cat,p))continue;
+        if(flag&&(cat==='cpu'&&p.cs<19539||cat==='gpu'&&p.ts<30445))continue;
         const used=!isNew&&p.u>0&&(!(p.p>0)||p.u<p.p);
         const price=used?p.u:p.p;
         if(price>0&&!p.broken&&!p.faulty)stock[cat].push({cat,part:p,price,shop:used?'xianyu':'taobao'});
@@ -78,19 +77,20 @@ window.WCEconomy=(()=>{
 
   function quote(j){
     const stock=shelf(j), t=j.target;
-    const dual=j.cat==='工作机'&&j.tier===1, archive=j.cat==='工作机'&&j.tier===2;
-    const water=j.cat==='游戏机'&&j.tier===2;
-    const gb=Math.max(1,t.ram||0,j.cat==='工作机'&&j.tier===0?128:0);
-    const diskCount=archive?4:j.diskCount||1;
+    const dual=!!j.dualGpu,archive=!!j.hddCount,water=WCOrders.water(j);
+    const gb=Math.max(1,t.ram||0);
+    const diskCount=j.hddCount||j.diskCount||1;
     const key=[stock.key,t.cs,t.ts,gb,j.minMhz||0,dual,archive,water,!!j.ultra,!!j.igOnly,!!j.quiet,
       !!j.smallCase,j.solidMin||0,j.gpuPref||'',diskCount,!!j.spareDisk,j.ramRoom||0,!!j.dedicated,
-      j.supplied?.cat||'',j.supplied?.n||'',j.cpuLimit||0,!!j.ssdOnly,j.minVram||0,j.minPsu||0,!!j.vrHeadset].join('/');
+      j.supplied?.cat||'',j.supplied?.n||'',j.cpuLimit||0,!!j.ssdOnly,j.minVram||0,j.minPsu||0,!!j.vrHeadset,
+      j.diskMin||0,!!j.decode4k].join('/');
     if(quotes.has(key))return quotes.get(key);
     // 有客供件的工单固定使用那件，算尺寸、插槽、功耗，但不算采购费。
     const candidates=cat=>j.supplied?.cat===cat?
       stock[cat].filter(r=>r.part.n===j.supplied.n).map(r=>({...r,price:0,shop:'own'})):stock[cat];
     const gpus=candidates('gpu').filter(g=>brandOK(g.part,j.gpuPref)&&(!j.ultra||g.part.ts>=48000)
-      &&(!j.vrHeadset||vrGpu(g.part))&&(!j.minVram||vram(g.part)>=j.minVram&&g.part.ts>=t.ts));
+      &&(!j.vrHeadset||vrGpu(g.part)&&g.part.ts>=t.ts)&&(!j.minVram||vram(g.part)>=j.minVram)
+      &&(!j.decode4k||WCOrders.decode4k(g.part)));
     const mem=new Map(), cases=new Map(), watts=new Map(), disks=new Map();
     let best=null;
     for(const cpu of candidates('cpu')){
@@ -99,7 +99,8 @@ window.WCEconomy=(()=>{
       if(best&&cpu.price>=best.cost)break;
       const boards=stock.boards.get(c.s);
       if(!boards)continue;
-      const integrated=!!c.ig&&igScore(c)>=t.ts&&!dual&&!j.minVram&&!j.dedicated&&j.supplied?.cat!=='gpu'&&!j.gpuPref&&!j.ultra&&j.grade!=='high';
+      const integrated=!!c.ig&&igScore(c)>=t.ts&&(!j.decode4k||WCOrders.decode4k(c))
+        &&!dual&&!j.minVram&&!j.dedicated&&j.supplied?.cat!=='gpu'&&!j.gpuPref&&!j.ultra&&j.grade!=='high';
       if(j.igOnly&&!integrated)continue;
       const gpu=integrated?null:gpus.find(g=>g.part.ts+cpuBonusTS(c)+(dual?Math.round(g.part.ts*.85):0)>=t.ts);
       if(!gpu&&!integrated)continue;
@@ -109,7 +110,7 @@ window.WCEconomy=(()=>{
       for(const board of boards){
         const b=board.part;
         if(best&&base+board.price>=best.cost)break;
-        if(b.max<Math.max(gb,j.ramRoom||0)||dual&&b.pcie<2||archive&&b.sata<4)continue;
+        if(b.max<Math.max(gb,j.ramRoom||0)||dual&&b.pcie<2||archive&&b.sata<diskCount)continue;
         const mk=[b.m,b.dimm,b.max].join('/');
         if(!mem.has(mk))mem.set(mk,memory(stock.ram,b,gb,j.minMhz||0));
         const ram=mem.get(mk);
@@ -117,6 +118,7 @@ window.WCEconomy=(()=>{
         const dk=(b.m2>=diskCount?2:0)+(b.sata>=diskCount?1:0);
         if(!disks.has(dk))disks.set(dk,stock.disk.find(({part:p})=>{
           if(j.ssdOnly&&p.kind==='hdd')return false;
+          if(j.diskMin&&p.cap<j.diskMin)return false;
           if(j.solidMin&&(p.kind==='hdd'||p.cap<j.solidMin))return false;
           return archive?p.kind==='hdd':p.kind==='m2'?b.m2>=diskCount:b.sata>=diskCount;
         }));
@@ -174,6 +176,18 @@ window.WCEconomy=(()=>{
   const pick=(a,r)=>a[Math.floor(r()*a.length)];
   const roundUp=(n,b)=>Math.ceil(n/b)*b;
 
+  // 新签的熟人单按实际成本收件费，上限是双方谈好的预算。老档没有 atCost 字段，仍照原合同结算。
+  function settlement(j,cost,labor,compensation=0){
+    const parts=yuan(j.atCost?Math.min(cost,j.partBudget):j.partBudget);
+    return {parts,labor,over:yuan(Math.max(0,cost-j.partBudget)),
+      income:yuan(parts+labor-cost-compensation),billed:yuan(parts+labor-(j.gpuAdvance||0))};
+  }
+  function bulkTerms(cost,qty,atCost=false){
+    const unit=atCost?cost:Math.round(cost*1.15/50)*50;
+    return {atCost,bulkQty:qty,bulkDone:0,bulkUnitBudget:unit,bulkUnitCost:cost,
+      partBudget:unit*qty,labor:qty*(atCost?100:180)};
+  }
+
   // 剧情原有的约定优先。旧档只补预算、放宽附加门槛，不减少已谈妥的报酬。
   function storyTerms(j){
     if(j.storyId==='c1d4')j.minMhz=0; // 三百五的配件预算，老平台也能做。
@@ -186,13 +200,13 @@ window.WCEconomy=(()=>{
 
   function service(day,i,rand,os,client=pick(CLIENT_NAMES,rand)){
     const clues=os?['一进桌面就蓝屏，进安全模式倒是好好的。','文件都备份了，系统可以重装。']:
-      ['一跑游戏就自动关机，吹出来的风烫手。','进风口堵了厚厚一层灰。'];
+      ['视频会议开到一半就自动关机，吹出来的风烫手。','进风口堵了厚厚一层灰。'];
     return {id:'J'+day+'-'+i,dailyOffer:true,cat:'办公机',tier:0,client,
       name:os?pick(['维修 · 一进桌面就蓝屏','维修 · 前台电脑进不了系统','维修 · 开机反复重启'],rand):
         pick(['保养 · 跑一会儿就关机','保养 · 机箱里像吹风机','保养 · 温度降不下来'],rand),
       repair:{fault:os?'os':'dust',clues},target:{ts:0,cs:0,ram:0},sw:os?'办公软件':'日常应用',level:'m',
       extra:[os?'客户自带整机，无需垫付件费':'客户自带整机，耗材费已算进预算'],partBudget:os?0:20,
-      labor:os?220:240,status:'open',deadline:2,bornDay:day,dueDay:day+1};
+      labor:os?180:200,status:'open',deadline:2,bornDay:day,dueDay:day+1};
   }
 
   function regular(s,day,count,rand){
@@ -229,29 +243,38 @@ window.WCEconomy=(()=>{
         const fresh=pool.filter(k=>!used.has(k));
         const swId=pick(fresh.length?fresh:pool,rand);
         const ids=[swId];
-        if(!simple&&!small&&d>4&&rand()<.18)ids.push(pick(pool.filter(id=>id!==swId),rand));
+        if(!simple&&!small&&d>4&&rand()<.18){
+          const mates=pool.filter(id=>id!==swId&&WCOrders.pairs(SOFTWARE[swId],SOFTWARE[id]));
+          if(mates.length)ids.push(pick(mates,rand));
+        }
         const sws=ids.map(id=>SOFTWARE[id]);
         let lvl=high?'k':simple?'m':rand()<(tier===0?.56:.32)?'m':(tier===2&&rand()<.45?'k':'r');
         if(lvl==='k'&&!sws.every(sw=>sw.k))lvl='r';
-        const target={ts:0,cs:0,ram:0};
-        for(const sw of sws){
-          const need=sw[lvl]||sw.r||sw.m;
-          for(const key in target)target[key]=Math.max(target[key],need[key]||0);
-        }
+        const {target,...software}=WCOrders.requirements(sws,lvl);
         if(high){
           target.ts=Math.max(target.ts,ultra?48000:30445);
           target.cs=Math.max(target.cs,19539);
         }
-        if(cat==='工作机'&&tier===0)target.ram=Math.max(target.ram,128);
         const newOnly=high||(!simple&&!small&&rand()<[.16,.29,.44][tier]);
         const tight=!newOnly&&(simple||rand()<(d<=7?.28:.36));
         const newFor=tight||newOnly?null:(rand()<.45?['case','psu','cooler']:['psu']);
         const gpuPref=ultra?'nvidia':pickGpuPref(rand,cat,tier);
-        const minMhz=cat==='办公机'?0:cat==='工作机'?3200:
-          tier===0?(d<8||rand()<.5?0:3200):tier===1?(rand()<.4?3600:3200):6000;
-        const igOnly=cat==='办公机'&&target.ts<=800&&!simple&&rand()<(small?.45:.15);
+        // 只有明确点名的用途才增加硬件条款。分档只负责抽软件和预算。
+        const minMhz=high?6000:0;
+        const dualGpu=sws[0].use==='render'&&tier>0&&rand()<.38;
+        const hddCount=sws[0].use==='post'&&tier===2&&rand()<.35?4:0;
+        const waterCooling=ultra||high&&rand()<.55;
+        const igOnly=cat==='办公机'&&!software.dedicated&&target.ts<=800&&!simple&&rand()<(small?.45:.15);
         const grade=high?'high':tight?'low':'mid';
-        const spec={cat,tier,target,newOnly,tight,ultra,gpuPref,grade,minMhz,igOnly};
+        const spec={cat,tier,use:sws[0].use,target,...software,newOnly,tight,ultra,gpuPref,grade,minMhz,igOnly,
+          dualGpu,hddCount,waterCooling};
+        // 定位是明确写在单上的附加条件。普通低预算单仍可用旧旗舰。
+        if(high){
+          spec.linePlan='flag';
+          spec.solidMin=Math.max(1000,spec.solidMin||0);
+        }else if(tight&&!simple&&tier<2&&cat!=='工作机'&&d>=4&&rand()<.55){
+          spec.linePlan='value';
+        }
         if(newFor)spec.newFor=newFor;
         const ref=quote(spec);
         if(!ref)continue;
@@ -259,13 +282,15 @@ window.WCEconomy=(()=>{
         // 大单按滑动比例留余量。小单给出一点挑件的空间，避免只买得到唯一一套。
         const rate=cost<=900?.26:cost<=3000?.17:cost<=8000?.125:cost<=20000?.09:.065;
         const pad=rate+level.margin+rand()*.055+(d<=7?.055:0)-(tight?.035:0);
+        // 熟客介绍提高的是能谈下来的价差。不能让昂贵硬件的整笔进价反复乘上加成。
         const bonus=(flags.supplier?1.05:1)*(flags.bargain?1.06:1)*(flags.workPro&&cat==='工作机'?1.08:1);
-        const partBudget=roundUp((cost*(1+pad)+Math.max(0,90-cost*.05))*bonus,50);
+        const cushion=cost*Math.max(.02,pad)*.85+Math.max(0,75-cost*.045);
+        const partBudget=roundUp(cost+Math.min(cushion*bonus,1750+cost*.022),cost<=900?20:50);
         if(partBudget>ceiling)continue;
         const urgent=d>4&&!small&&rand()<level.urgent;
         const deadline=urgent?1:Math.min(7,2+level.days+Math.floor(rand()*2)+(d<5||tier===2?1:0));
-        const ratePay=150+Math.sqrt(cost)*3.5+Math.min(900,cost*.024);
-        const labor=roundUp(ratePay*(urgent?1.48:1),10);
+        const ratePay=135+Math.sqrt(cost)*3.2+Math.min(780,cost*.022);
+        const labor=roundUp(ratePay*(urgent?1.38:1),10);
         const extra=[];
         if(newOnly)extra.push('只收全新件');
         else if(tight)extra.push('可用二手件，内存允许混搭');
@@ -273,16 +298,19 @@ window.WCEconomy=(()=>{
         if(igOnly)extra.push('用 CPU 核显，别装独立显卡');
         if(gpuPref)extra.push('显卡只要 '+prefName(gpuPref));
         if(ultra)extra.push('指定 RTX 5090 级别显卡');
-        if(cat==='工作机'&&tier===1)extra.push('显卡 ×2（同型号）');
-        if(cat==='工作机'&&tier===2)extra.push('机械硬盘至少 4 块');
-        if(cat==='游戏机'&&tier===2)extra.push('必须水冷');
-        if(high)extra.push('主板、电源、散热要旗舰，机箱、显卡、内存、硬盘至少中端。CPU ≥ 9700X，显卡 ≥ 9070XT');
+        if(dualGpu)extra.push('两张同型号显卡一起渲染');
+        if(hddCount)extra.push('素材分盘归档，至少装 '+hddCount+' 块机械硬盘');
+        if(waterCooling)extra.push('散热器指定水冷');
+        if(high)extra.push('主板、电源、散热器选旗舰系列，机箱、显卡和内存从主流款起挑。',
+          'CPU 至少要 9700X 这一级，显卡得有 9070 XT 的性能。');
+        if(spec.linePlan==='value')extra.push('我想要性价比。主板、电源和散热器，入门或主流款就行。');
         if(urgent)extra.push('今天交机，已加急付费');
         ids.forEach(id=>used.add(id));
         const sw=sws.map(x=>x.n).join(' + ');
         const client=newClient();
-        job={...spec,id:'J'+day+'-'+i,dailyOffer:true,baseCost:cost,client,clientRole:pick(CLIENT_ROLES,rand),
-          name:(urgent?'急单 · ':'')+jobNameFor(cat,sws,rand,ultra),sw,swList:sw,level:lvl,
+        const [clientRole,name]=WCOrders.customer(sws[0],rand,high);
+        job={...spec,id:'J'+day+'-'+i,dailyOffer:true,baseCost:cost,client,clientRole,
+          name:(urgent?'急单 · ':'')+name,sw,swList:sw,level:lvl,
           partBudget,labor,extra,status:'open',deadline,dueDay:day+deadline-1,bornDay:day,
           hideScore:d>4&&!high&&rand()>=level.show};
         break;
@@ -382,6 +410,6 @@ window.WCEconomy=(()=>{
     }
     return {expired,carry,penalty};
   }
-  return {vr,vrCpu,vrGpu,vram,quote,stock:()=>shelf({}),storyTerms,regular,weeklyLimit,operatingDay,profile,service,
+  return {vr,vrCpu,vrGpu,vram,quote,stock:()=>shelf({}),settlement,bulkTerms,storyTerms,regular,weeklyLimit,operatingDay,profile,service,
     post,settle,bill,reserve,readyToRepay,ledger,hireLimit,dailyRate,hiredIncome,accepted,closing};
 })();

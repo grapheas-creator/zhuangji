@@ -51,7 +51,8 @@ window.WCJournal=(()=>{
       if(!w.types.includes(d.cat))w.types.push(d.cat);
       if(d.igpu)add('igpu');
       if(d.ram>=16)add('ram');
-      if(d.budget>0&&d.cost<=d.budget*.9)add('surplus');
+      const ceiling=d.partLimit??d.budget;
+      if(ceiling>0&&d.cost<=ceiling*.9)add('surplus');
     }
     for(const g of targets(w)){
       if(g.done<g.need||w.earned.includes(g.seal))continue;
@@ -110,7 +111,7 @@ window.WCJournal=(()=>{
       if(j.visit==='regular'){
         b.lastRegular=s.day;delete b.invited;delete b.heard.regular;
       }
-    }else if(j.storyId==='c3d1'||j.storyId==='c1d3'&&!s.customers[j.client]?.machine){
+    }else if(j.returnRepair||j.storyId==='c3d1'||j.storyId==='c1d3'&&!s.customers[j.client]?.machine){
       remember(s,b,j.client,d,snap);
     }else if(enabled(s)&&j.dailyOffer&&!j.repair&&!j.bulkQty&&CLIENT_NAMES.includes(d.client)){
       remember(s,b,'reg_'+j.id,d,snap);
@@ -253,15 +254,18 @@ window.WCJournal=(()=>{
     if(ep.choices){choose(ep);return;}
     const j=offer.job,s=state,c=j.carry&&s.customers[key];
     const lines=[...j.extra];
-    const target=fmtTarget(j.target);
     if(j.minMhz)lines.unshift('内存频率至少 '+j.minMhz+'MHz');
-    if(target&&!j.repair&&(j.target.ts||j.target.cs||!c))lines.unshift(target);
+    if(!j.repair){
+      if(j.target.ram&&!c)lines.unshift('内存至少 '+j.target.ram+'G');
+      lines.unshift('用途 · '+WCOrders.purpose(j));
+    }
     if(!c&&j.repair)lines.unshift(...j.repair.clues);
     if(!c&&!j.repair)lines.unshift('另装一台整机');
     const info=c?`<div class="book-old">上次交机${c.date?' · '+text(c.date):''}${c.budget?' · 部件费 '+money(c.budget):''}<br><b>${text(machineSpec({build:c.machine}))}</b></div>`:'';
     modal(ep.who+' · '+j.name.replace(ep.who+'的 ',''),`<div class="book-quote">${info}
       <ul>${lines.map(l=>'<li>'+l+'</li>').join('')}</ul>
-      <div class="book-pay">部件费 <b>${money(j.partBudget)}</b>　人工 <b>${money(j.labor)}</b></div>
+      <div class="book-pay">${partsLabel(j)} <b>${money(j.partBudget)}</b>　${workLabel(j)} <b>${money(j.labor)}</b></div>
+      ${j.atCost&&j.visitMode!=='coupon'?'<div class="bill-note">配件按实收，超预算的部分自己补。</div>':''}
       <small>不赶时间。接下后可以隔天继续。</small></div>`,()=>{
       const now=s===state&&invitation(s,ep.key,j.visitChoice);
       if(!now||now.key!==key||s.journal.pending)return;

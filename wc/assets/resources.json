@@ -820,6 +820,11 @@
     "sha256": "78c8bc614ca16874ad11f4f8b91f0d6b388fdb3f933302b5acb891caccd81bb4"
   },
   {
+    "path": "assets/wangcai-shaken.webp",
+    "size": 120738,
+    "sha256": "4e3449d8eac4f4d3fdadbfb47fb929d0b2485fe05dffd3738ea221131e8ab15b"
+  },
+  {
     "path": "assets/opening-print.webp",
     "size": 256030,
     "sha256": "4d3bd1104e6431a95feee68423ff9f13d7529aaba1b9133225c1553dda225b4e"
@@ -1205,9 +1210,19 @@
     "sha256": "c4acf3c62229c02c4f7e913437ae4047efe4455aa560ff21680f40d2145bc076"
   },
   {
+    "path": "assets/order-brief.js",
+    "size": 9652,
+    "sha256": "590c54dbba588f2c65f18863d46e9775a68c37db3782cafcc44e09f3c78dc3d6"
+  },
+  {
+    "path": "assets/product-lines.js",
+    "size": 4218,
+    "sha256": "a5f7cf0ab6991d18328f25bec196ca70c5fa7eedbb39cb5bc02f5ce8e80a103f"
+  },
+  {
     "path": "assets/economy.js",
-    "size": 20695,
-    "sha256": "a866c8fb709f554d533995d7ffd760fa3d1588d13989076e1e68273ea86e2ed9"
+    "size": 22369,
+    "sha256": "ad18ac2e31acc676f100cfd1aa7b42c425f5b61b1fc55bd4689e575110ccdf74"
   },
   {
     "path": "assets/screening.js",
@@ -1216,8 +1231,8 @@
   },
   {
     "path": "assets/return-jobs.js",
-    "size": 15973,
-    "sha256": "036e580e15d84fc4677a4d65529d247208a87c8edad0ad9b0e8cf1963871f142"
+    "size": 17514,
+    "sha256": "32d39f2a0591b92fe1b1b46bdf8289cf16b1ba24f3da4f417130185d45826a50"
   },
   {
     "path": "assets/people.js",
@@ -1231,8 +1246,8 @@
   },
   {
     "path": "assets/journal.js",
-    "size": 22550,
-    "sha256": "ab1aea923490150672291423512c7da33b9ed855dd74fb016aad9fd1219c22e2"
+    "size": 22785,
+    "sha256": "87484dc32b594d71eb9320cf97691cd00c0098decdd67c86a7668ebb7141254f"
   },
   {
     "path": "assets/bench/chassis.webp",
@@ -1346,8 +1361,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 636030,
-    "sha256": "542c401e3079446e03b78cd1cbf952b7d037ad0369dd6ab17e5592c6124bf9e2"
+    "size": 635295,
+    "sha256": "ac7c31d6d164802d8604b2de8fbe2ac7e80b74e153f99594f6f1fcf371381e95"
   },
   {
     "path": "assets/misc-stats.js",

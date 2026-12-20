@@ -578,14 +578,14 @@ class GameTests(unittest.TestCase):
                     self.p.wait_for_function("WCAudio.status.voice==='after_c1d1'",timeout=4000)
                     data=self.js("autoSaveData().state.done.at(-1)")
                     self.assertEqual(data["cost"],cost)
-                    self.assertEqual(data["rewardMoney"],200)
-                    self.assertEqual(data["income"],data["budget"]+data["labor"]-cost)
-                    self.assertEqual(self.js("state.cash"),8000+data["income"]+200)
-                    self.assertIn("+¥200",self.p.locator(".receipt-bonus").inner_text())
+                    self.assertEqual([data["atCost"],data["rewardMoney"],data["budget"],data["income"]],
+                                     [True,0,cost,100])
+                    self.assertEqual(self.js("state.cash"),8000+data["income"])
+                    self.assertEqual(self.p.locator(".receipt-bonus").count(),0)
                     self.assertIn(f"¥{data['income']}",self.p.locator(".receipt-profit").inner_text())
                     self.p.locator("#mask.on #mYes").click()
         self.p.locator("#dayCard").wait_for()
-        self.assertIn(f"¥{data['income']+200}",self.p.locator("#dayNet").inner_text())
+        self.assertIn(f"¥{data['income']}",self.p.locator("#dayNet").inner_text())
 
     def test_release_notes_wait_for_title_action(self):
         self.p.set_viewport_size({"width":320,"height":568})
@@ -700,13 +700,69 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js("galWho.innerText"),"旺财")
         self.assertTrue(self.js("galVid.style.display==='none'&&galSprite.style.display!=='none'"))
         self.js("plotEvent.click()")
-        self.assertEqual(self.js("galHint.innerText"),"轻触翻页")
+        self.assertEqual(self.js("galHint.getAttribute('aria-label')"),"轻触翻页")
         self.assertFalse(self.p.locator("#galName").is_visible())
         self.js("plotEvent.click()")
         self.assertTrue(self.js("galText.scrollTop>0 && !window.ended"))
         self.js("()=>{const o=plotEvent;for(let i=0;i<24;i++)o.click()}")
         self.p.locator("#plotEvent").wait_for(state="detached")
         self.assertEqual(self.js("window.ended"),1)
+
+    def test_refund_portrait_matches_the_line_and_replay(self):
+        self.prepare_street(2)
+        for won,pose,words in [(True,"shaken","嗯。现在敢把那段开箱录像删了。"),
+                               (False,"serious","下回拆包，先把序列号拍清楚。")]:
+            self.js("""won=>{
+              state.story.flags.gpuWon=won;
+              __ARC.ownGpuStory(()=>{});
+              for(let i=0;i<PLOT_EVENTS.mojie2.lines.length+2;i++)galHint.click();
+            }""",won)
+            for _ in range(2):
+                self.p.wait_for_function('galSprite.complete&&galSprite.naturalWidth&&galAv.firstChild?.naturalWidth')
+                self.assertEqual(self.js("""pose=>[galWho.textContent,galText.textContent.split('\\n').join(''),
+                  plotEvent.querySelector('.scene-stage').dataset.pose,galAv.dataset.pose,
+                  galSprite.src===SPRITES.wangcai[pose]&&galSprite.src===galAv.firstChild.src,
+                  galHint.innerText,galPrev.innerText.trim()]""",pose),
+                  ["旺财",words,pose,pose,True,"结束","回看"])
+                self.p.locator("#galPrev").click()
+                self.assertEqual(self.js("galWho.textContent"),"墨桀")
+                self.p.locator("#galHint").click()
+            self.js("galHint.click()")
+            self.p.locator("#plotEvent").wait_for(state="detached")
+
+    def test_parts_shop_tab_and_fast_navigation(self):
+        self.prepare_street(2)
+        self.p.set_viewport_size({"width":320,"height":640})
+        self.js('state.activeId=null;renderAll()')
+        shop=self.p.locator('#mNav [data-view=shop]')
+        shop.click()
+        self.assertTrue(self.js("""state.panel==='shop'&&!job()&&!!shopList.querySelector('[data-buy]')&&
+          document.querySelector('#mNav .on').dataset.view==='shop'"""))
+        self.assertTrue(self.js("""()=>{
+          const rects=[...mNav.querySelectorAll('button')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect());
+          return rects.length===5&&rects.every((r,i)=>r.width>48&&r.top===rects[0].top&&r.right<=innerWidth&&(!i||r.left>=rects[i-1].right));
+        }"""))
+        self.p.locator('#mNav [data-view=docs]').click()
+        self.assertEqual(self.js("state.panel"),"jobs")
+        self.js("""()=>{
+          const j=buildStoryJob(STORY[3]);j.status='taken';state.jobs=[j];state.activeId=j.id;
+          state.benches[j.id]=build=newBuild();
+          curCat='cpu';renderAll();
+          const tab=v=>mNav.querySelector('[data-view='+v+']').click();
+          tab('bench');tab('checks');tab('shop');
+        }""")
+        self.p.wait_for_timeout(360)
+        self.assertTrue(self.js("""mView==='docs'&&document.body.dataset.view==='docs'&&state.panel==='shop'&&
+          !document.querySelector('.viewOut')&&document.querySelector('#mNav [aria-current=page]').dataset.view==='shop'&&
+          state.activeId==='S3'&&curCat==='cpu'&&!!shopList.offsetWidth"""))
+        self.js("mViewSet('bench',true)")
+        self.p.locator('.slot[data-k=case] [data-go=shop]').click()
+        self.assertEqual(self.js("[curCat,state.panel,document.querySelector('#mNav .on').dataset.view]"),
+                         ["case","shop","shop"])
+        self.p.locator('#modes [data-panel=inv]').click()
+        self.assertEqual(self.js("[state.panel,document.querySelector('#mNav .on').dataset.view]"),["inv","docs"])
+        shop.click()
+        self.assertTrue(self.js("state.panel==='shop'&&curCat==='case'&&state.activeId==='S3'"))
 
     def test_recordings_match_story_branches_and_guide(self):
         unmatched = self.js("""()=>{
@@ -950,7 +1006,7 @@ class GameTests(unittest.TestCase):
         auto=self.p.get_by_role("button",name="自动阅读")
         self.assertEqual(auto.get_attribute("aria-pressed"),"false")
         auto.click()
-        self.assertEqual(self.js("galHint.textContent"),"轻触暂停")
+        self.assertEqual(self.js("galHint.getAttribute('aria-label')"),"轻触暂停")
         self.js("plotEvent.click()")
         self.assertEqual(auto.get_attribute("aria-pressed"),"false")
         self.p.wait_for_timeout(1600)
@@ -966,7 +1022,7 @@ class GameTests(unittest.TestCase):
         self.js("()=>{dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))}")
         self.assertEqual(auto.get_attribute("aria-pressed"),"false")
         self.js("plotEvent.click();plotEvent.click()")
-        self.assertEqual(self.js("galHint.textContent"),"轻触翻页")
+        self.assertEqual(self.js("galHint.getAttribute('aria-label')"),"轻触翻页")
         auto.click()
         self.p.wait_for_function("galText.scrollTop>0 && !ended",timeout=5000)
         self.p.wait_for_function("ended===1",timeout=5000)
@@ -1043,9 +1099,9 @@ class GameTests(unittest.TestCase):
         }"""),["486",15000,1000,2000,30000,12])
         self.js("""()=>{
           window.nextLine=()=>{
-            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            if(galHint.getAttribute('aria-label')==='轻触显示全文')plotEvent.click();
             plotEvent.click();
-            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            if(galHint.getAttribute('aria-label')==='轻触显示全文')plotEvent.click();
           };
           nextLine();nextLine();nextLine();
         }""")
@@ -1286,7 +1342,8 @@ class GameTests(unittest.TestCase):
         self.wait_ready()
         self.js("restoreSave(autoSaveData())")
         self.assertEqual(self.js("job().gpuAdvance"),price)
-        expected=self.js("job().partBudget+jobLabor(job())+storyDef('c3d1').reward.money")
+        self.assertEqual(self.js("[job().atCost,jobLabor(job())]"),[True,50])
+        expected=price+50
         self.js("deliver()")
         self.p.locator("#mask.receipt-open.on").wait_for()
         self.p.wait_for_function("WCAudio.status.voice==='after_c3d1'",timeout=4000)
@@ -1547,9 +1604,9 @@ class GameTests(unittest.TestCase):
           hideTitle();state.tut.guideOff=true;state.story.flags={robbery:1};
           playPlotEvent('policeCaseVisit');
           window.nextLine=()=>{
-            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            if(galHint.getAttribute('aria-label')==='轻触显示全文')plotEvent.click();
             plotEvent.click();
-            if(galHint.innerText==='轻触显示全文')plotEvent.click();
+            if(galHint.getAttribute('aria-label')==='轻触显示全文')plotEvent.click();
           };
         }""")
         self.p.wait_for_function("galCg.complete && galCg.naturalHeight>0")
@@ -1585,7 +1642,7 @@ class GameTests(unittest.TestCase):
           d.state.story.flags={arcStep:'case',robbery:1,policeVisit:1,reopenDay:17,opening:1};
           restoreSave(d);
           window.advance=()=>{
-            if(galHint.textContent.includes('显示全文'))plotEvent.click();
+            if(galHint.getAttribute('aria-label').includes('显示全文'))plotEvent.click();
             plotEvent.click();
           };
         }""")
@@ -2766,6 +2823,231 @@ class GameTests(unittest.TestCase):
         self.p.wait_for_function("window.__inGame && state.cash===4321")
         self.assertTrue(self.js("titleScr.classList.contains('hide') && autoSaveData().state.cash===4321"))
 
+    def test_order_software_and_install_matrix(self):
+        self.prepare_street(38)
+        stats=self.js((ROOT/'tests/order-sim.js').read_text())
+        self.assertGreaterEqual(stats['software'],85,stats)
+        self.assertEqual(stats['orders'],448)
+        self.assertEqual(stats['stories'],10)
+        self.assertEqual(set(stats['classes']),{'办公机','游戏机','工作机'})
+        self.assertGreaterEqual(len(stats['types']),20,stats)
+        self.assertGreater(stats['combined'],20,stats)
+        self.assertGreater(stats['services'],0,stats)
+        for plan in ('flag','value'):
+            self.assertGreater(stats['flags'].get(plan,0),0,stats)
+
+    def test_product_series_and_job_filters(self):
+        self.prepare_street(120)
+        self.assertTrue(self.js("""()=>{
+          const tier=(cat,name)=>MAP[cat].find(x=>x.n===name)?.tier;
+          return tier('psu','海韵 PRIME 650W')==='flag'&&tier('psu','海韵 FOCUS GX 650W')==='high'
+            &&tier('psu','长城 HOPE650')==='budget'&&tier('psu','长城 GX+ 650W')==='mid'
+            &&tier('ram','光威 天策 DDR5 6000 16G 单条')==='budget'
+            &&tier('ram','光威 龙武弈 DDR5 6000 16G 单条')==='mid'
+            &&tier('ram','光威 神武RGB DDR5 6000 16G 单条')==='high'
+            &&tier('mb','微星 MAG B650M MORTAR WIFI')==='high'
+            &&tier('mb','华硕 TUF GAMING B650M-PLUS WIFI')==='mid'
+            &&tier('mb','铭瑄 MS-Challenger B650M-K WIFI')==='budget'
+            &&tier('cpu','Intel Core i7-2600K')==='flag'&&tier('cpu','Intel Core i3-14100')==='budget'
+            &&tier('gpu','NVIDIA GeForce GTX 1080 Ti')==='flag'
+            &&tier('gpu','NVIDIA GeForce RTX 4060')==='mid';
+        }"""))
+        self.js("""()=>{
+          state.jobs=[];state.activeId=null;state.cash=98000;
+          const r=rngFrom(5909);window.profiles={};
+          for(let i=0;i<100&&!(profiles.value&&profiles.flag);i++){
+            for(const j of WCEconomy.regular(state,state.day,6,r)){
+              if(j.linePlan&&!j.ultra&&!j.gpuPref&&!profiles[j.linePlan])profiles[j.linePlan]=j;
+            }
+          }
+          window.selectPlan=k=>{
+            const j=profiles[k];j.status='taken';state.jobs=[j];state.activeId=j.id;
+            state.benches[j.id]=build=newBuild();state.panel='shop';curCat='psu';
+            filt=defaultFilt();filt.q='650';mViewSet('docs',true);renderAll();
+          };
+          selectPlan('flag');
+        }""")
+        self.p.set_viewport_size({"width":320,"height":653})
+        self.p.locator('#bySeries').click()
+        self.assertTrue(self.js("""()=>{
+          const rows=currentList(),mini=document.getElementById('tbMini');
+          return rows.length>=2&&rows.every(x=>x.tier==='flag'&&x.p>0)
+            &&!document.querySelector('#shopList .buy.u')&&mini.closest('header')!=null
+            &&getComputedStyle(mini).position==='static'&&document.documentElement.scrollWidth<=innerWidth+1;
+        }"""))
+        self.p.locator('#bySeries').click()
+        self.assertTrue(self.js("currentList().some(p=>p.tier==='budget')"))
+        self.js("selectPlan('value')")
+        self.p.locator('#bySeries').click()
+        self.assertTrue(self.js("""()=>{
+          const rows=currentList();
+          return rows.some(p=>p.tier==='mid')&&rows.some(p=>p.tier==='budget')
+            &&rows.every(p=>['mid','budget'].includes(p.tier));
+        }"""))
+        self.p.locator('#fpHead').click()
+        self.p.locator('[data-series=flag]').click()
+        self.assertTrue(self.js("currentList().length>0&&currentList().every(p=>p.tier==='flag')&&!seriesFilterOn()"))
+        self.p.locator('#leftBody [data-cat=cpu]').click()
+        self.assertTrue(self.js("!document.getElementById('bySeries')&&!filt.series.length"))
+
+    def test_series_contracts_are_independent_of_performance_and_condition(self):
+        self.prepare_street(35)
+        self.assertTrue(self.js("""()=>{
+          const j={id:'value1',cat:'办公机',name:'接单电脑',sw:'WPS',level:'m',linePlan:'value',
+            status:'taken',tight:true,grade:'low',igOnly:true,target:{cs:2000,ts:0,ram:8},
+            partBudget:980,labor:160,extra:['主板、电源、散热选入门或主流']};
+          state.jobs=[j];state.activeId=j.id;state.benches[j.id]=build=newBuild();
+          const a=WCEconomy.quote({...j,linePlan:null}),q=WCEconomy.quote(j);
+          if(!a||!q||a===q)return false;
+          for(const it of q.items){
+            if(it.cat==='cooler')build.paste=true;
+            if(placePart(it.cat,it.part,it.price,it.shop,null,uidSeq++)!=='ok')return false;
+          }
+          if(checks().some(c=>!c.ok))return false;
+          const old=build.psu.part;
+          build.psu.part={...P.find(x=>x.n==='海韵 PRIME 650W'),tier:'budget',p:1};
+          const blocked=checks().find(c=>!c.ok&&c.contract&&c.m.includes('性价比单的电源'));
+          if(!blocked||orderIssues({...j,linePlan:null}).length)return false;
+          const fakeOld={grade:'high'},fresh={grade:'high',linePlan:'flag'};
+          if(!WCSeries.issue(fakeOld,'psu',build.psu.part)||WCSeries.issue(fresh,'psu',build.psu.part))return false;
+          const money=state.cash;
+          deliver();
+          const unchanged=job()===j&&state.cash===money;
+          build.psu.part=old;
+          return unchanged&&checks().every(x=>x.ok);
+        }"""))
+
+    def test_print_order_legacy_quote_and_plain_language(self):
+        self.prepare_street(2)
+        self.assertEqual(self.js("""()=>{
+          const j={...buildStoryJob(STORY[3]),partBudget:1850,newOnly:true,tight:false,
+            sw:'财务 ERP（用友 / 金蝶）',target:{ts:0,cs:4000,ram:8},status:'taken',extra:['只要全新件']};
+          delete j.use;delete j.atCost;
+          j.labor=300;
+          state.jobs=[j];state.dayTotal=1;state.activeId=j.id;
+          state.benches[j.id]=build=newBuild();
+          const q=WCEconomy.quote(buildStoryJob(STORY[3]));
+          const put=x=>placePart(x.cat,x.part,x.price,x.shop,null,uidSeq++);
+          put(q.items[0]);const cash=state.cash,uid=build.case.uid;
+          const data=JSON.parse(JSON.stringify({state,build}));
+          applyState(data.state,data.build);
+          for(const x of q.items.slice(1)){
+            if(x.cat==='cooler')build.paste=true;
+            if(put(x)!=='ok')throw Error(x.part.n);
+          }
+          renderAll();
+          const visible=jobsHTML()+mobileBar.innerText;
+          return [job().partBudget,job().status,job().newOnly,job().target.cs,cash===state.cash,
+            build.case.uid===uid,job().sw,!!build.gpu1,inspection(job()).every(x=>x.ok||x.soft),
+            /Cinebench|3DMark|只要全新|财务 ERP/.test(visible),WCOrders.trial(job())];
+        }"""),[1850,'taken',False,2000,True,True,'WPS 表格 / 开票打印',False,True,False,'打开月账表，试打一张发票'])
+        self.assertFalse(self.js('!!job().atCost'))
+        self.js('deliver()')
+        self.assertEqual(self.js('[state.done.at(-1).budget,state.done.at(-1).labor]'),[1850,300])
+        self.p.locator('#mask.receipt-open.on').wait_for()
+        receipt=self.p.locator('#mBody').inner_text()
+        self.assertIn('开票打印',receipt)
+        self.assertIn('试机通过',receipt)
+        self.assertNotRegex(receipt,r'Cinebench|3DMark|\b(?:TS|CB)\b')
+
+    def test_fault_replacement_and_order_software_switches(self):
+        self.prepare_street(33)
+        self.assertTrue(self.js("""()=>{
+          const a=buildStoryJob(STORY[10]),b=buildStoryJob(STORY[3]);
+          a.status=b.status='taken';state.jobs=[a,b];state.dayTotal=2;state.activeId=a.id;
+          state.benches[a.id]=build=repairMachine(a);state.benches[b.id]=newBuild();
+          const gpu=build.gpu1;
+          if(!gpu?.faulty)return false;
+          build.gpu1=null;build.cpu.part={...build.cpu.part,ig:1};
+          if(!inspection(a).some(x=>x.m.includes('换上一张')))return false;
+          deliver();
+          if(!job()||!result.textContent.includes('换上一张'))return false;
+          state.panel='soft';mViewSet('docs',true);renderAll();
+          return true;
+        }"""))
+        self.p.locator('.sw[data-app="38"]').click()
+        self.assertIn('使用核显',self.p.locator('.sw.open .rows').inner_text())
+        self.p.locator('#mobileBar [data-sw="1"]').click()
+        self.assertEqual(self.js("state.activeId"),'S3')
+
+    def test_friends_pay_actual_cost_only_and_see_overruns(self):
+        self.prepare_street(5)
+        self.assertTrue(self.js("""()=>{
+          const E=WCEconomy;
+          for(const s of STORY.filter(Boolean).concat(SEVEN_STORY)){
+            const j=buildStoryJob(s),fee=jobLabor(j),cost=j.partBudget-13.37;
+            const check=E.settlement(j,cost,fee);
+            const over=E.settlement(j,j.partBudget+21.5,fee);
+            if(!j.atCost||fee<50||fee>200||check.income!==fee||check.parts!==cost||
+               check.billed!==yuan(cost+fee)||over.income!==fee-21.5||over.over!==21.5)return false;
+          }
+          const bulk=E.bulkTerms(1200,3,true),regular=E.bulkTerms(1200,3);
+          return E.settlement(bulk,3600,bulk.labor).income===300&&
+            E.settlement(regular,3600,regular.labor).income<1260&&
+            E.settlement({partBudget:600},200,300).income===700;
+        }"""))
+        self.js("""()=>{
+          const j=buildStoryJob(STORY[3]);
+          const q=WCEconomy.quote(j);
+          j.status='taken';state.jobs=[j];state.activeId=j.id;
+          state.benches[j.id]=build=newBuild();
+          for(const x of q.items){
+            if(x.cat==='cooler')build.paste=true;
+            if(placePart(x.cat,x.part,x.price,x.shop,null,uidSeq++)!=='ok')throw Error(x.part.n);
+          }
+          j.partBudget=totalCost()-30;WCEconomy.post(state,-totalCost());
+          renderAll();confirmDeliver();
+        }""")
+        self.assertIn('自付 ¥30',self.p.locator('#mBody').inner_text())
+        self.assertIn('预计利润 ¥50',self.p.locator('#mBody').inner_text())
+        self.p.locator('#mYes').click()
+        self.p.locator('#mask.receipt-open.on').wait_for()
+        self.assertEqual(self.js("""()=>{
+          const d=autoSaveData().state, r=d.done.at(-1);
+          return [d.cash,r.cost-r.budget,r.labor,r.income,r.rewardMoney];
+        }"""),[18891,30,80,50,0])
+
+    def test_repair_customers_bring_back_their_actual_build(self):
+        self.prepare_street(12)
+        self.assertTrue(self.js("""()=>{
+          const run=(idx,cat)=>{
+            const client=state.customers[STORY[idx].who];
+            if(cat==='ram'){
+              const q=WCEconomy.quote({newOnly:true,igOnly:true,target:{ts:0,cs:5000,ram:16}});
+              client.machine=partsToBuild(q.items);client.machine.paste=true;
+            }
+            const old=client.machine;
+            if(cat==='ram'){
+              const kit=M.find(r=>r.mult===2&&r.m===old.mb.part.m&&r.cap===8&&cheapest(r)<1e9);
+              if(!kit)throw Error('missing test kit');
+              old.rams=[0,1].map(i=>({part:kit,uid:'previous',kitId:'pair',paid:50}));
+              old.rams.push(null,null);
+            }
+            const before=JSON.stringify(old),j=buildStoryJob(STORY[idx]);
+            if(!j.returnRepair)throw Error('missing repair '+idx);
+            state.jobs=[j];state.dayTotal=1;state.activeId=null;acceptJob(j.id);
+            if(totalCost()||build.cpu.part.n!==old.cpu.part.n||build.gpu1?.part.n!==old.gpu1?.part.n||
+               !repairIssue(j)||JSON.stringify(old)!==before)return false;
+            const row=cat==='ram'?build.rams[0]:build.psu;
+            if(!row.faulty||row.owner!==j.id||row.part.n!==(cat==='ram'?old.rams[0]:old.psu).part.n)return false;
+            removeSlot(cat==='ram'?'ram1':cat,true);
+            if(!state.inv.some(x=>x.owner===j.id&&x.faulty))return false;
+            const x=WCEconomy.stock()[cat].find(x=>x.part.n===row.part.n);
+            if(!x||x.price>j.partBudget||placePart(cat,x.part,x.price,x.shop,null,uidSeq++)!=='ok')return false;
+            if(inspection(j).some(x=>!x.ok&&!x.soft))return false;
+            WCEconomy.post(state,-x.price);
+            const cash=state.cash;save();
+            const data=autoSaveData();applyState(data.state,data.build);
+            if(inspection(job()).some(x=>!x.ok&&!x.soft))return false;
+            deliver();
+            const bill=state.done.at(-1),next=state.customers[j.client].machine;
+            return state.cash===yuan(cash+x.price+j.labor)&&bill.income===j.labor&&
+              bill.cost===x.price&&bill.rewardMoney===0&&ramCapacity(next.rams)===ramCapacity(old.rams)&&
+              !next.psu.faulty&&!next.rams.some(x=>x?.faulty)&&!state.inv.some(x=>x.owner===j.id);
+          };
+          return run(8,'psu')&&run(9,'ram');
+        }"""))
+
     def test_economy_story_budgets_and_active_legacy_orders(self):
         self.assertTrue(self.js("""()=>{
           const rows=STORY.filter(x=>x&&!x.job.repair&&!x.carry).map(buildStoryJob);
@@ -2851,7 +3133,7 @@ class GameTests(unittest.TestCase):
         }""")
         self.assertEqual(self.js("[job().repair.fault,job().partBudget,totalCost(),state.cash]"),['os',0,0,0])
         self.js("doRepairFix(job().id,'os');deliver()")
-        self.assertEqual(self.js("[state.cash,state.todayIn,state.done.at(-1).income]"),[220,220,220])
+        self.assertEqual(self.js("[state.cash,state.todayIn,state.done.at(-1).income]"),[180,180,180])
 
     def test_economy_life_panel_works_on_small_screens(self):
         self.p.set_viewport_size({"width":320,"height":568})
@@ -3671,7 +3953,7 @@ class GameTests(unittest.TestCase):
         self.js("""()=>{doRepairFix('care','dust');doRepairFix('care','dust')}""")
         self.assertEqual(self.js("[state.cash,totalCost(),inspection(job()).filter(x=>!x.ok&&!x.soft).length]"),[cash-20,20,0])
         self.js("deliver()")
-        self.assertEqual(self.js("[state.cash,state.done.at(-1).income,state.done.at(-1).cost]"),[cash+180,180,20])
+        self.assertEqual(self.js("[state.cash,state.done.at(-1).income,state.done.at(-1).cost]"),[cash+70,70,20])
 
     def test_street_finale_choice_replay_music_and_save_boundary(self):
         self.prepare_street(52)

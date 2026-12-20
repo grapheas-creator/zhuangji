@@ -416,12 +416,12 @@ max-height:88vh;max-height:calc(100dvh - 32px);overflow:auto}
 .sw.open .arr{transform:rotate(180deg)}
 .sw .rows{display:none;padding:0 12px 11px}
 .sw.open .rows{display:block}
-.reqrow{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:7px 0;border-top:1px dashed rgba(255,255,255,.08);font-size:11px}
-.reqrow .lv{font-weight:700;font-size:10.5px}
+.reqrow{display:grid;grid-template-columns:5.7em 1fr;gap:8px;padding:9px 0;border-top:1px dashed var(--rose-edge);font-size:12px}
+.reqrow .lv{font-weight:700;font-size:11px;line-height:1.8}
 .lv.min{color:var(--rose-ink)}.lv.rec{color:var(--acc2)}.lv.k4{color:var(--pink)}
 .reqrow .val{color:var(--rose-ink);line-height:1.7}
 .reqrow .val b{color:var(--rose-ink);font-variant-numeric:tabular-nums}
-.reqrow .ref{color:var(--dim);font-size:10px;margin-top:2px}
+.reqrow .ref{color:var(--rose-muted);font-size:11.5px;margin-top:3px;overflow-wrap:anywhere}
 .tbmini{position:fixed;right:14px;bottom:14px;z-index:45;display:none;align-items:center;gap:9px;
 padding:10px 14px;border-radius:14px;cursor:pointer;border:1px solid rgba(238,124,169,.45);
 background:var(--rose-panel);box-shadow:0 12px 30px rgba(0,0,0,.55);
@@ -660,8 +660,9 @@ input,select{background:rgba(255,233,244,.05)!important;border-color:rgba(255,23
 .ho-bar i{display:block;height:100%;width:0;border-radius:6px;
   background:linear-gradient(90deg,#f286a6,var(--rose-petal));transition:width .18s linear;
   box-shadow:0 0 14px rgba(238,124,169,.6)}
-.ho-score{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:11px;color:var(--rose-ink)}
-.ho-score b{font-size:17px;color:var(--rose-ink);font-variant-numeric:tabular-nums;display:block;line-height:1.2}
+.ho-task{margin:12px 0 15px;font-size:16px;font-weight:650;line-height:1.6;color:var(--rose-ink)}
+.ho-hardware{color:var(--rose-muted);font-size:12px;line-height:1.65;margin-top:10px}
+#hoState{margin-left:auto;font-size:12px;color:var(--rose-berry)}
 .ho-skip{text-align:right;margin-top:8px}
 .ho-skip button{padding:5px 11px;font-size:11px;opacity:.65}
 /* ---- 细节修正 ---- */
@@ -992,7 +993,7 @@ button.bad{background:var(--rose-panel);border-color:var(--rose-berry);color:var
   content:'';position:absolute;inset:-1px -1px auto;height:120px;pointer-events:none;
   background:radial-gradient(80% 100% at 50% 0%,rgba(238,124,169,.22),transparent 70%);
 }
-.ho-title,.ho-lines,.ho-bar,.ho-score,.ho-skip{position:relative}
+.ho-title,.ho-lines,.ho-bar,.ho-task,.ho-hardware,.ho-skip{position:relative}
 /* ---------- 装件反馈与仓库标签 ---------- */
 @keyframes slotPop{
   0%{transform:scale(.96);box-shadow:0 0 0 0 rgba(238,124,169,.55),inset 0 1px 0 rgba(255,233,244,.1)}
@@ -1578,7 +1579,7 @@ button.ibtn[data-install]:active{background:var(--rose-action)!important;transfo
 #mNav{
   display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:44;
   width:100%;max-width:720px;
-  grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;
   padding:7px 10px calc(7px + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,rgba(255,233,244,.9),rgba(255,233,244,.99) 46%);
   border-top:1px solid rgba(255,233,244,.13);
@@ -1800,8 +1801,6 @@ button.primary:hover::after,button.good:hover::after{left:130%}
   100%{transform:none;filter:none}}
 #dateTxt.dateFlip,#dayTxt.dateFlip{animation:dateFlip .7s ease-out}
 /* 左侧面板切换：整块从右边滑进来一点 */
-@keyframes panelOut{to{opacity:0}}
-.panelOut{animation:panelOut .19s ease both!important;pointer-events:none}
 @keyframes cFade{from{opacity:0}to{opacity:1}}
 .coachTip.cFade{animation:cFade .2s cubic-bezier(.22,.8,.28,1) both}
 @keyframes panelIn{from{opacity:0}to{opacity:1}}
@@ -2717,6 +2716,14 @@ body{
 .tierTag.tFlag{background:linear-gradient(180deg,var(--rose-blush),var(--rose-petal));color:var(--rose-ink);border-color:var(--rose-petal)}
 .tierTag.tMid{background:linear-gradient(180deg,#d8e8ff,#b9d2f7);color:#26456e;border-color:#c3d8f5}
 .tierTag.tBudget{background:linear-gradient(180deg,#eef0f2,#dfe3e7);color:#5d6670;border-color:#e2e6ea}
+.tierTag.tHigh{background:#f1e8ff;color:#72478e;border-color:#e2d1f8}
+#leftBody .line-filter{display:flex;align-items:center;justify-content:space-between;
+  gap:6px;margin:6px 0 4px;padding:4px 5px 4px 10px;border-radius:14px;
+  background:var(--rose-blush);color:var(--rose-ink);font-weight:700;font-size:12px}
+#leftBody .line-filter button{flex:none;font-size:12px;min-height:36px;padding:5px 10px;
+  border-radius:11px;border:1px solid var(--rose-petal);background:#fff9fc;color:var(--rose-berry)}
+#leftBody .line-filter button[aria-pressed=true]{background:var(--rose-berry);color:white}
+#fpBody button.chip[data-series]{font:inherit;font-size:12px;min-height:32px;box-shadow:none}
 </style>
 <style id="galFont">
 /* 站酷快乐体（子集化 274KB）：可爱但笔画清楚，正文字号加大一档 */
@@ -3654,12 +3661,24 @@ body.tut-buying[data-view="bench"] .benchPhotoBox img{position:absolute;inset:0}
 /* 教学中页签不可操作，不要让浮动标签截走指向商品的点击。 */
 body.tut-run #modes,body.tut-run #jobInfo{position:relative!important;top:auto!important}
 body.tut-run .item .spec{word-break:normal}
-#tbMini{
+header .hstats #tbMini{
+  position:static;z-index:auto;flex:none;padding:4px 9px;gap:6px;line-height:1.4;border-radius:30px;
   color:var(--rose-berry)!important;background:#fff5fb!important;
   border:1px solid #f7b4cf!important;box-shadow:var(--rose-lift)!important;
-  font-size:12px;font-weight:600;min-height:38px;
+  font-size:11px;font-weight:600;min-height:27px;
 }
-#tbMini .dot{background:#bf3676;box-shadow:0 0 0 3px #ffe0ef}
+#tbMini .dot{width:6px;height:6px;background:#bf3676;box-shadow:0 0 0 3px #ffe0ef}
+@media(max-width:460px){
+  #tbMiniTxt{display:none}
+  #tbMini::after{content:'清仓来信'}
+}
+@media(max-width:375px){
+  body.layout-mobile #modes,body.layout-mobile #leftBody .tabs{display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}
+  body.layout-mobile #modes button,body.layout-mobile #leftBody .tabs button{
+    min-width:0!important;padding-inline:2px!important;gap:2px;font-size:11px!important}
+  body.layout-mobile #leftBody .tabs button .cico{width:17px;height:17px}
+}
 #diffPick{background:linear-gradient(#3d12324d,#3d12326e),var(--counter) center 42%/cover}
 #diffPick .dp-box{background:linear-gradient(150deg,#fff,#fff1f7)!important;padding:17px!important}
 #diffPick .dp-item{background:white!important;border-color:#f8bed4!important;box-shadow:0 3px 8px #84274a13!important}
@@ -3737,6 +3756,9 @@ body.layout-mobile #panelRight #jobInfo{
 }
 #jobInfo .verify-brief{font-size:12.5px;line-height:1.68;color:var(--rose-muted)}
 #jobInfo .verify-brief b{font-size:13px}
+#jobInfo .lab-ref{padding:4px 0;color:var(--rose-muted)}
+#jobInfo .lab-ref summary{color:var(--rose-berry);line-height:2.1;cursor:pointer}
+body.tut-run #jobInfo .lab-ref{display:none}
 #jobInfo .verify-pay{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:6px}
 #jobInfo .verify-pay b{font:700 13px system-ui;color:var(--rose-berry)!important}
 body.tut-run #jobInfo .jobinfo-h,body.tut-run #jobInfo .verify-name{display:none}
@@ -3823,13 +3845,14 @@ body.tut-run #jobInfo .jobinfo-h,body.tut-run #jobInfo .verify-name{display:none
 #plotEvent .scene-dialog,#tutGal .guide-card,#storyPop .sp-card,.wxNarBox{
   --corner:clamp(59px,17vw,74px);
   --edge:calc(var(--corner) * .70556);
-  background-color:var(--rose-paper)!important;
-  background-image:var(--sakura-frame),linear-gradient(155deg,#fff8f6,#fffafd 56%,#fff0f5)!important;
-  background-position:left top,right top,left bottom,right bottom,left top,left bottom,left top,right top,center!important;
-  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-x,repeat-x,repeat-y,repeat-y,no-repeat!important;
+  /* 接上原画边条内侧的纸色。上面四角有透明区，底色共用一张纸。 */
+  background-color:#fcf8ed!important;
+  background-image:var(--sakura-frame)!important;
+  background-position:left top,right top,left bottom,right bottom,left top,left bottom,left top,right top!important;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-x,repeat-x,repeat-y,repeat-y!important;
   background-size:var(--corner) var(--corner),var(--corner) var(--corner),
                   var(--corner) var(--corner),var(--corner) var(--corner),
-                  auto var(--edge),auto var(--edge),var(--edge) auto,var(--edge) auto,100% 100%!important;
+                  auto var(--edge),auto var(--edge),var(--edge) auto,var(--edge) auto!important;
   border:1px solid #ffd2e2!important;
   border-radius:17px!important;
   box-shadow:0 11px 28px -10px #66153f55,inset 0 0 0 2px #ffffff94!important;
@@ -3895,6 +3918,9 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 #plotEvent [data-actor="ama"] .l2d-sway,#plotEvent [data-actor="ama"] .l2d-nod{animation:none}
 /* 报案时留下钥匙和手机。前景单独绘制，避免把立绘叠在带人物的门槛插画上。 */
 #plotEvent [data-pose="call"],#plotEvent [data-pose="footage"]{--zoom:1.29;--wide:177vw;--above:14%}
+/* 低垂的双耳比站姿更宽。让两只爪和手机都落在姓名牌上方。 */
+#plotEvent [data-pose="shaken"]{--zoom:1.25;--wide:158vw;--above:17%}
+#plotEvent [data-pose="shaken"] :is(.l2d-sway,.l2d-nod){animation:none}
 #plotEvent .wc-tears,#plotEvent .wc-notes,#plotEvent .ama-eyes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #plotEvent[data-scene="policeCaseVisit"] .l2d-sway,
 #plotEvent[data-scene="policeCaseVisit"] .l2d-nod{animation:none}
@@ -3926,8 +3952,12 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 #plotEvent .scene-dialog{
   --gutter:clamp(28px,8.35vw,40px);
   position:absolute;left:0;right:0;bottom:var(--inset);height:var(--paper);
-  margin:0 auto;box-sizing:border-box;width:min(94vw,550px);padding:clamp(39px,5.5vh,46px) var(--gutter) 0;
+  margin:0 auto;box-sizing:border-box;width:min(94vw,550px);padding:clamp(32px,4.3vh,39px) var(--gutter) 0;
   animation:galBoxIn .24s ease-out both;
+}
+#plotEvent .scene-dialog::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(156deg,#fff2f240,#fff4f455 46%,#ffbad638);
 }
 #plotEvent .scene-name{
   position:absolute;left:var(--gutter);top:-21px;display:flex;align-items:center;
@@ -3953,29 +3983,45 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 #plotEvent #galAv[data-pose="call"] img,#plotEvent #galAv[data-pose="footage"] img{
   object-position:50% 3%;transform:scale(1.26);
 }
+#plotEvent #galAv[data-pose="shaken"] img{object-position:50% 14%;transform:scale(1.3)}
 #plotEvent .scene-dialog.is-nar .scene-name{display:none}
 #plotEvent #galText{
+  position:relative;display:grid;grid-template-columns:100%;align-content:safe center;
   font-size:var(--type);font-weight:400;letter-spacing:.035em;line-height:var(--line);color:var(--rose-ink);
   text-align:left;line-break:strict;overflow-wrap:anywhere;white-space:pre-wrap;
   height:calc(var(--line) * 3);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;
 }
+/* 用整句占位，短对白自然居中。逐字显示换行时，首行也不会上下跳动。 */
+#plotEvent #galText::before,#plotEvent #galText span{grid-area:1/1}
+#plotEvent #galText::before{content:attr(data-line);visibility:hidden;pointer-events:none}
 #plotEvent #galText::-webkit-scrollbar{display:none}
 #plotEvent .scene-foot{
-  display:flex;position:absolute;left:calc(var(--corner) - 8px);right:calc(var(--corner) - 8px);
-  bottom:calc(var(--corner) * .32);justify-content:space-between;align-items:center;
-  color:#a32d63;font:500 11.5px/1.35 'PingFang SC','Noto Sans SC',sans-serif;
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  position:absolute;left:calc(var(--corner) - 10px);right:calc(var(--corner) - 10px);
+  bottom:calc(var(--edge) * .5 + 4px);height:20px;gap:clamp(8px,3vw,18px);
+  color:#ae3468;font-size:13px;line-height:1;
 }
-#plotEvent .scene-foot #galPrev{
+#plotEvent .scene-foot button{
   position:relative;background:none!important;border:0!important;box-shadow:none!important;
-  padding:3px!important;min-height:0;letter-spacing:.5px;font:inherit;color:#85486c!important;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:0!important;min-width:50px;min-height:0;height:20px;letter-spacing:1px;
+  font:inherit!important;color:inherit!important;touch-action:manipulation;
 }
+#plotEvent .scene-foot #galPrev{color:#8c546c!important}
 #plotEvent #galPrev:disabled{visibility:hidden}
-#plotEvent #galPrev::after{content:"";position:absolute;inset:-10px -12px}
-#plotEvent #galPrev::before,#plotEvent #galHint::after{
-  content:"";display:inline-block;width:5px;height:5px;border:solid currentColor;border-width:0 1.6px 1.6px 0;
-  transform:translateY(-1px) rotate(-45deg);margin-left:3px;
+#plotEvent .scene-foot button::after{content:"";position:absolute;inset:-12px -10px}
+#plotEvent #galHint::before{
+  content:"";order:1;width:11px;height:12px;background:currentColor;
+  clip-path:polygon(0 0,100% 50%,0 100%,23% 50%);
 }
-#plotEvent #galPrev::before{transform:translateY(-1px) rotate(135deg);margin:0 3px 0 0}
+#plotEvent .scene-floret{
+  display:flex;align-items:center;justify-content:center;gap:6px;color:#e594ae;
+}
+#plotEvent .scene-floret svg{width:14px;height:14px;transform:rotate(12deg)}
+#plotEvent .scene-floret::before,#plotEvent .scene-floret::after{
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e79cab);
+}
+#plotEvent .scene-floret::after{transform:scaleX(-1)}
 /* 自动阅读在对白外独立开关，不占用花框里的文字和翻页区。 */
 #plotEvent .story-auto,#chatPop .story-auto{
   position:absolute;right:14px;top:calc(10px + env(safe-area-inset-top,0px));z-index:3;
@@ -4001,10 +4047,10 @@ html:not(.lowfx) #plotEvent .portrait .scene-art{filter:blur(1.7px) brightness(.
 #plotEvent .story-auto:disabled,#chatPop .story-auto:disabled{opacity:1}
 @media(max-width:345px),(max-height:645px){
   #plotEvent .scene-stage{--face:45px;--paper:152px;--line:23px;--type:15px}
-  #plotEvent .scene-dialog{--corner:52px;--gutter:25px;padding-top:37px}
+  #plotEvent .scene-dialog{--corner:52px;--gutter:25px;padding-top:32px}
   #plotEvent .scene-name{top:-17px;height:35px;min-width:104px}
   #plotEvent #galWho{font-size:15px}
-  #plotEvent .scene-foot{font-size:11px}
+  #plotEvent .scene-foot{font-size:12px}
 }
 
 #storyPop .sp-card{--corner:clamp(58px,17vw,70px);padding:29px 28px 30px!important}
@@ -4102,7 +4148,6 @@ html:not(.lowfx) :is(#storyPop.with-guest,.guide-arrival)::before{filter:blur(1.
 </style>
 <style id="recordPlayer">
 /* 收到留声机后显示第四格，不挤占工作台交付栏的高度。 */
-#mNav.has-record{grid-template-columns:repeat(4,minmax(0,1fr))}
 #mNav:not(.has-record) #wcMpFab{display:none!important}
 #mNav #wcMpFab svg{stroke:none}
 #mNav #wcMpFab.playing{color:var(--rose-berry)!important;font-weight:bold}
@@ -4316,6 +4361,7 @@ document.getElementById('bootRetry').onclick=function(){
     <div class="stat" id="debtTxt" style="display:none"></div>
     <div class="stat">今日<b id="progTxt">0/0</b></div>
     <div class="stat" id="repTxt" style="display:none">口碑<b>★★★☆☆</b></div>
+    <button type="button" class="tbmini" id="tbMini"><span class="dot"></span><span id="tbMiniTxt">淘宝来信</span></button>
   </div>
   <div class="hbtns">
     <button id="btnPC" title="电脑">💻 电脑</button>
@@ -4373,6 +4419,13 @@ document.getElementById('bootRetry').onclick=function(){
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-doc"/></svg>
     <span>单据</span><b class="cnt" id="navDocs"></b>
   </button>
+  <button type="button" data-view="shop" aria-label="配件商店">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 11v9h16v-9M9 20v-6h6v6M3 8l2-5h14l2 5v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/>
+      <path d="m9 9 .8-6m5.2 6-.8-6"/>
+    </svg>
+    <span>商店</span>
+  </button>
   <button type="button" data-view="bench">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-case"/></svg>
     <span>工作台</span>
@@ -4384,7 +4437,6 @@ document.getElementById('bootRetry').onclick=function(){
 </nav>
 
 <div class="mask" id="tbMask"><div class="modal letter" id="tbCard"></div></div>
-<button type="button" class="tbmini" id="tbMini"><span class="dot"></span><span id="tbMiniTxt">淘宝来信</span></button>
 <div id="actionBar"></div>
 <div id="verMark" aria-hidden="true"></div>
 <div class="titleScr" id="titleScr">
@@ -4639,6 +4691,7 @@ body.title-open #verMark{display:none!important}
 .cash-plan>div{clear:both}
 .cash-plan .warn,.warn-deliver{color:#af2359}
 .job-terms{margin:6px 2px 12px;font-size:12px;color:#75425d;line-height:1.65}
+.bill-note{margin:5px 0;font-size:12px;line-height:1.65;color:var(--rose-berry);font-weight:600}
 .slot.ig-only{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;font-size:11px;color:#743b56}
 /* 记录页在自由营业后展开为手账。复用店里已有的信封和台式机贴纸。 */
 #btnHistory.book-new{position:relative;overflow:visible!important}
@@ -5030,6 +5083,6 @@ body:has(#photoView) #toast{z-index:12310!important}
   #figureView .fig-clothes button{min-height:43px;padding:3px!important}
 }
 </style>
-<script src="assets/boot.js?v=01450" data-build="01450"></script>
+<script src="assets/boot.js?v=01451" data-build="01451"></script>
 </body>
 </html>
