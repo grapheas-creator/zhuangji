@@ -1398,7 +1398,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js("""[
           state.jobs.map(j=>j.id),state.dayTotal,state.activeId,state.afterChenmo.activeId,
           !!state.benches['J17-2'].cpu
-        ]"""),[["CG1"],1,None,"J17-2",True])
+        ]"""),[["CG1"],1,"CG1","J17-2",True])
         self.js("""()=>{
           const d=autoSaveData();
           d.state.story.done.c3d1=true;
@@ -2475,10 +2475,338 @@ class GameTests(unittest.TestCase):
           }
           const wd=ST.find(p=>p.n==='西部数据 HDD 320G');
           return seen.size>=16 && [...P,...ST,...B,...G,...C,...M,...K,...H].every(p=>!!pictExact(p)) &&
-            pictExact(wd)===WCAssets.url('assets/bench/hdd.webp') && pict(wd)!==photoOfModel(wd.n) &&
+            pictExact(wd)===WCAssets.url('assets/bench/hdd.webp') && pict(wd)!==PART_PHOTO[wd.n] &&
             pictExact(P.find(p=>p.n==='海韵 PRIME 650W'))===PART_PHOTO['海韵 PRIME 650W'] &&
             pictExact(P.find(p=>p.n==='长城 GW-ATX200JD'))===WCAssets.url('assets/bench/psu.webp');
         }"""))
+
+    def test_complete_systems_both_install_orders_all_sockets(self):
+        self.prepare_counter()
+        result=self.js((ROOT/"tests/assembly-matrix.js").read_text())
+        self.assertGreaterEqual(result["sockets"],17)
+        self.assertGreater(result["builds"],8000)
+        self.assertGreater(result["miss"],0)
+        self.assertGreater(result["management"],0)
+        self.assertGreater(result["orders"]["sTR5"],0)
+
+    def test_workstation_and_low_profile_cooling_in_shop(self):
+        self.prepare_counter()
+        self.assertTrue(self.js("""()=>{
+          const mount=p=>({part:p,shop:'taobao',paid:p.p,uid:'i'+uidSeq++});
+          const show=cat=>{
+            state.panel='shop';curCat=cat;filt=defaultFilt();
+            mViewSet('docs',true);renderAll();
+          };
+          for(const cat of ['cpu','mb','cooler']){
+            show(cat);
+            for(const s of SOCKETS){
+              const el=document.querySelector('[data-extra="'+s+'"]');
+              if(!el)throw Error('no '+cat+' '+s);
+              el.click();
+              const expect=MAP[cat].filter(x=>cat==='cooler'?x.s.includes(s):x.s===s);
+              const list=currentList();
+              if(!expect.length||expect.length!==list.length||!expect.every(x=>list.includes(x)))throw Error(s);
+              document.querySelector('[data-xall="sock"]').click();
+            }
+          }
+          build.mb=mount(B.find(x=>x.s==='sTR5'));
+          build.cpu=mount(C.find(x=>x.s==='sTR5'));build.paste=true;
+          show('cooler');document.getElementById('byBench').click();
+          const scoped=currentList();
+          if(scoped.filter(x=>x.rad).length!==1||scoped.filter(x=>!x.rad).length!==3)return false;
+          const old={...H.find(h=>h.rad&&h.n.includes('冰堡垒')),s:['sTR5']};
+          restoreCooler(old,build);
+          if(!old.s.includes('sTR5'))return false;
+          restoreCooler(old);
+          if(old.s.includes('sTR5'))return false;
+          build.case=mount(K.find(x=>x.ff.length===1&&x.mc===55&&x.ff[0]==='ITX'));
+          for(const s of ['LGA1700','LGA1851']){
+            build.mb=mount(B.find(x=>x.ff==='ITX'&&x.s===s));
+            for(const cpu of C.filter(x=>x.s===s)){
+              build.cpu=mount(cpu);
+              const fits=H.filter(x=>benchFits('cooler',x));
+              if((coolNeed(cpu)<=125)!==!!fits.length||fits.some(h=>h.rad||h.h>55))throw Error(cpu.n);
+            }
+          }
+          return true;
+        }"""))
+
+    def test_auto_story_intake_keeps_active_bench_and_highlights_the_order(self):
+        self.prepare_counter()
+        result=self.js("""()=>{
+          const demand=(ok,reason)=>{if(!ok)throw Error(reason)};
+          state.tut.hidden=true;state.tut.done.close=true;
+          const normal=state.activeId;
+          fit('mb',45,'xianyu');fit('cpu',12,'xianyu');
+          const client=buildStoryJob(storyDef('c1d3'));
+          client.bornDay=state.day;client.dueDay=state.day+2;
+          state.jobs.push(client);state.dayTotal++;
+          const storyId=client.id;
+          state.story.seen={c1d3:1};roundTrip();
+          const card=()=>document.querySelector('.job.story-live');
+          const btn=()=>card().querySelector('[data-resume]');
+          demand(state.jobs.at(-1).status==='taken'&&job().id===normal&&totalCost()===57,'lost current');
+          state.panel='jobs';if(isMobile())mViewSet('docs',true);renderAll();
+          demand(card()===document.querySelector('.job')&&btn().dataset.resume===storyId,'no priority');
+          btn().click();demand(state.activeId===storyId&&!build.mb,'did not switch');
+          fit('case',27,'taobao');
+          for(let i=0;i<3;i++)roundTrip();
+          demand(totalCost()===27&&state.benches[normal].mb.paid===45,'lost board');
+          state.panel='jobs';if(isMobile())mViewSet('docs',true);renderAll();
+          demand(card()?.getAttribute('aria-current')==='true','active');
+          demand(document.querySelector('[data-accept="other"]'),'took unrelated');
+          const old=job().acceptedDay;
+          state.day++;job().status='open';roundTrip();
+          demand(job()?.acceptedDay===old&&job().status==='taken'&&totalCost()===27,'next day');
+          state.panel='jobs';if(isMobile())mViewSet('docs',true);renderAll();
+          return {id:job().id,accepted:job().acceptedDay,controls:card().querySelector('.acts').textContent};
+        }""")
+        self.assertIn("剧情",result["controls"])
+
+    def test_repair_mogu_jump_to_clues_swap_and_confirm(self):
+        self.prepare_counter()
+        result=self.js("""()=>{
+          const demand=(ok,reason)=>{if(!ok)throw Error(reason)};
+          state.tut.hidden=true;state.tut.done.close=true;
+          state.day=22;state.hasDiagCard=true;state.gramo={day3:1,policeJob:1,own:{}};
+          state.story.seen={g5:1};__GRAMO.onDay(22);__GRAMO.onDay(22);
+          const offer=state.jobs.find(x=>x.id==='GR5');
+          demand(offer?.status==='taken'&&offer.dueDay===22&&state.activeId==='counter','not auto');
+          state.panel='jobs';renderAll();
+          const go=document.querySelector('[data-resume=GR5]');demand(go,'go to Mogu');go.click();
+          const po=()=>document.querySelector('.diagbox').getBoundingClientRect();
+          demand(!isMobile()||mView==='checks','wrong view: '+mView);
+          demand(diagnoseBench(job())[0]==='00','first code');
+          demand(document.querySelector('.diagbox')?.textContent.includes('烧灼'),'clues');
+          const diag=document.getElementById(isMobile()?'abRepair':'deskRepair');
+          demand(diag,'button');diag.click();
+          demand(po().top>=0&&po().top<innerHeight-90,'clue panel not visible');
+          const c=C.find(x=>x.n==='Intel Core i3-8100');
+          demand(c&&c.u===111,c?.u+'');
+          const j=job(),cool=part('cooler').n,drive=build.sata[0].part.n;
+          for(const k of ['cooler','cpu']){
+            demand(slotHas(k),k);removeSlot(k,true);demand(!slotHas(k),'cannot remove '+k);
+          }
+          demand(diagnoseBench(j)[0]==='00','missing CPU');
+          openStock('cpu');
+          const row=[...document.querySelectorAll('.inv')].find(el=>el.textContent.includes('客户 · 某菇'));
+          demand(row?.textContent.includes('交机时')&&!row.textContent.includes('仲裁')&&!row.querySelector('button'),'claim');
+          fit('cpu',c.u,'xianyu',c);
+          renderAll();document.getElementById('btnPaste').click();demand(build.paste,'paste');
+          const fan=state.inv.find(x=>x.part.n===cool&&x.owner==='GR5');
+          installStock(fan.uid);
+          demand(!repairIssue(j)&&diagnoseBench(j)[0]==='A0','fault '+repairIssue(j));
+          const after=diagnoseBench(j);
+          const cost=totalCost();
+          const blockers=inspection(j).filter(x=>!x.ok&&!x.soft);
+          demand(!blockers.length,JSON.stringify(blockers));
+          demand(cost===111&&build.sata[0].part.n===drive&&build.sata[0].owner===j.id,'disk or price');
+          roundTrip();demand(diagnoseBench(job())[0]==='A0','after reload');
+          deliver();
+          demand(state.gramo.shop7&&state.story.done.g5,'music');
+          return {cool,drive,after,cost,disc:state.gramo.shop7};
+        }""")
+        self.assertEqual((result["after"][0],result["cost"],result["disc"]),("A0",111,1))
+
+    def test_auto_story_overdue_keeps_repair_and_bills_only_once(self):
+        self.prepare_counter()
+        self.assertEqual(self.js("""()=>{
+          const demand=(ok,reason)=>{if(!ok)throw Error(reason)};
+          state.tut.hidden=true;state.tut.done.close=true;
+          state.day=22;state.hasDiagCard=true;state.gramo={day3:1,policeJob:1,own:{}};
+          state.story.seen={g5:1};__GRAMO.onDay(22);
+          openTakenOrder('GR5');
+          removeSlot('cooler');removeSlot('cpu');
+          const c=C.find(x=>x.n==='Intel Core i3-8100');
+          fit('cpu',c.u,'xianyu',c);
+          const id=build.cpu.uid;
+          playDayOpen=()=>{};
+          const result=[];
+          for(let i=0;i<3;i++){
+            const j=state.jobs.find(x=>x.id==='GR5');
+            demand(j&&state.jobs.filter(x=>x.id==='GR5').length===1,'dropped or doubled');
+            const st=WCEconomy.closing(state);
+            result.push({today:state.day,accepted:j.acceptedDay,due:j.dueDay,overdue:j.overdue,
+              billed:st.expired.some(x=>x.id===j.id),cpuKept:state.benches.GR5.cpu?.uid===id,fromPlayer:state.inv.some(x=>x.uid===id)});
+            if(i<2){
+              closeBusinessDay();document.getElementById('daySkip').click();roundTrip();
+            }
+          }
+          demand(jobsHTML().includes('赔付已结算'),'no overdue notice');
+          demand(!state.story.done.g5&&!state.gramo.shop7,'premature unlock');
+          openTakenOrder('GR5');
+          renderAll();document.getElementById('btnPaste').click();
+          installStock(state.inv.find(x=>x.cat==='cooler'&&x.owner==='GR5').uid);
+          deliver();
+          demand(state.story.done.g5&&state.gramo.shop7,'did not unlock');
+          return result.map(x=>[x.today,x.accepted,x.due,x.billed,x.cpuKept,x.fromPlayer]);
+        }"""),[[22,22,22,True,True,False],[23,22,None,False,True,False],[24,22,None,False,True,False]])
+
+    def test_stock_id_migration_preserves_pairs_and_owners(self):
+        self.prepare_counter()
+        result=self.js("""()=>{
+          const demand=(ok,reason)=>{if(!ok)throw Error(reason)};
+          state.tut.hidden=true;state.tut.done.close=true;
+          let transfers=0;
+          const b=B.find(x=>x.m==='DDR4'&&x.dimm===4&&x.max>=32&&x.s==='LGA1200');
+          const c=C.find(x=>x.s===b.s),r=M.find(x=>x.m==='DDR4'&&x.mult===2&&x.cap===8);
+          const h=H.find(x=>x.s.includes(c.s)&&x.cap>=coolNeed(c));
+          for(const id of ['counter','other']){
+            build=state.benches[id]=newBuild();state.activeId=id;
+            for(const [cat,p,uid] of [['mb',b,'i222'],['cpu',c,'i223'],['ram',r,'i224'],['cooler',h,'i225']]){
+              demand(placePart(cat,p,35,'taobao',null,uid)==='ok','add '+cat);
+              if(cat==='cpu')build.paste=true;
+              transfers++;
+            }
+          }
+          roundTrip();
+          for(const id of ['counter','other']){
+            const x=state.benches[id];
+            demand(x.paste&&x.rams[0].uid===x.rams[1].uid,'paired '+id);
+            demand(x.cpu.uid!==state.benches[id==='other'?'counter':'other'].cpu.uid,'shared '+id);
+          }
+          for(const id of ['counter','other']){
+            state.activeId=id;build=state.benches[id];
+            demand(removeSlot('mb')===false&&removeSlot('cpu')===false&&build.paste,'blocked');
+            removeSlot('ram1');demand(build.paste,'paste');clearBenchSlots();
+            demand(benchIsEmpty(),'empty');roundTrip();transfers+=4;
+          }
+          demand(state.inv.length===8&&new Set(state.inv.map(x=>x.uid)).size===8,'8 rows');
+          demand(state.inv.reduce((t,x)=>t+x.paid,0)===280,'value');
+          const salvage=G.find(x=>x.n==='NVIDIA GeForce RTX 2060');
+          const md=addMachine(null,null,partsToBuild([{cat:'gpu',part:salvage}]));
+          machineToParts(md);roundTrip();
+          const last=state.inv.at(-1);demand(last.paid===0&&last.shop==='xianyu','salvage');
+          return {transfers,used:last.shop};
+        }""")
+        self.assertEqual((result["transfers"],result["used"]),(16,"xianyu"))
+
+    def test_x99_mounts_match_search_fit_and_inspection(self):
+        self.prepare_counter()
+        stats=self.js("""()=>{
+          const boards=B.filter(x=>x.s==='LGA2011-3'),cpus=C.filter(x=>x.s==='LGA2011-3');
+          const fans=H.filter(x=>x.s.includes('LGA2011-3'));
+          const names=fans.map(x=>x.n);
+          const must=(ok,msg)=>{if(!ok)throw Error(msg)};
+          const asPart=part=>({part,shop:'taobao',paid:part.p??part.u});
+          for(const n of ['利民 PA120','九州风神 AK620','猫头鹰 NH-D15','九州风神 玄冰400','利民 水冷 240','LGA2011 专用风冷']){
+            must(names.includes(n),n);
+          }
+          for(const n of ['原装散热 Intel 下压','AMD 原装幽灵散热','服务器风冷 SP3','利民 AX120 R SE','恩杰 Kraken 240']){
+            must(!names.includes(n),n);
+          }
+          state.panel='shop';curCat='cooler';
+          for(const q of ['x99','LGA2011-3','2011 v3','2011-3','']){
+            filt={...defaultFilt(),q,extra:q?[]:['LGA2011-3']};
+            const rows=currentList();
+            must(rows.length===fans.length&&rows.every(h=>fans.includes(h)),q+' search '+rows.length);
+          }
+          let fits=0,checked=0;
+          for(const mb of boards)for(const cpu of cpus){
+            build=newBuild();build.mb=asPart(mb);build.cpu=asPart(cpu);build.paste=true;
+            for(const h of H){
+              build.cooler=null;
+              const mount=fans.includes(h);
+              must(!partConflict('cooler',h)===mount&&!planPart('cooler',h).error===mount,mb.n+' '+h.n);
+              build.cooler=asPart(h);
+              const issues=checks().filter(i=>!i.ok);
+              must(issues.some(i=>i.m.includes('扣具'))!==mount,'check '+h.n);
+              must(issues.some(i=>i.m.includes('CPU 标称'))===(h.cap<coolNeed(cpu)),'watts '+cpu.n+' '+h.n);
+              if(mount&&h.cap>=coolNeed(cpu))fits++;
+              checked++;
+            }
+          }
+          build.cooler=null;build.paste=false;
+          must(planPart('cooler',fans[0]).error.includes('硅脂'),'paste');build.paste=true;
+          build.case=asPart({...components.case,ff:[part('mb').ff],mc:155,rad:240});
+          must(partConflict('cooler',H.find(h=>h.n==='猫头鹰 NH-D15')).includes('限高'),'height');
+          must(partConflict('cooler',H.find(h=>h.n==='利民 水冷 360')).includes('冷排'),'radiator');
+          must(!partConflict('cooler',H.find(h=>h.n==='利民 水冷 240')),'240');
+          const hx=H.find(h=>h.n==='乔思伯 HX6250');
+          if(hx)must(!hx.rad&&hx.h===162&&names.includes(hx.n),'HX6250');
+          build.case=null;
+          const legacy={...H.find(h=>h.n==='利民 PA120'),s:['AM4']};
+          state.inv.push({uid:'i701',cat:'cooler',part:legacy,shop:'xianyu',paid:60.75});
+          state.benches.other={...newBuild(),cooler:{part:legacy,paid:81}};
+          roundTrip();
+          const item=state.inv.find(x=>x.uid==='i701');
+          must(item.part.s.includes('LGA2011-3')&&item.paid===60.75,'old inventory');
+          must(state.benches.other.cooler.part.s.includes('LGA2011-3'),'other bench');
+          installStock(item.uid);
+          must(build.cooler.paid===60.75&&!partConflict('cooler',part('cooler')),'install');
+          return {checked,fits,boards:boards.length,cpus:cpus.length,coolers:H.length,models:fans.length};
+        }""")
+        self.assertEqual((stats['boards'],stats['cpus']),(12,6),stats)
+        self.assertGreaterEqual(stats['models'],11,stats)
+        self.assertEqual(stats['checked'],72*stats['coolers'])
+        self.assertGreater(stats['fits'],700,stats)
+        self.assertEqual(self.errors,[])
+
+    def test_starter_costs_only_repair_unpriced_own_stock(self):
+        self.prepare_counter()
+        self.assertTrue(self.js("""()=>{
+          const cash=state.cash;
+          giftStarterStock();
+          if(state.inv.length!==90||state.cash!==cash||
+             state.inv.some(x=>x.paid<=0||x.paid!==(x.part.p??x.part.u)||
+               (x.shop==='xianyu')!==(x.part.p==null)))return false;
+          const sticks=invList('ram').filter(x=>x.part.m==='DDR4');
+          if(sticks.length!==10||sticks.some(x=>x.part.mult>1||x.part.cap!==8))return false;
+          if(invList('mb').filter(x=>x.part.m==='DDR5').length!==3)return false;
+          const p=G.find(x=>x.n==='NVIDIA GeForce RTX 2060');
+          const old=(uid,over={})=>({uid,cat:'gpu',part:{...p,u:350.25},paid:0,shop:'own',...over});
+          state.inv=[old('i142'),old('i143',{owner:state.activeId}),old('i144',{shop:'xianyu'}),
+            old('i145',{paid:337.75,shop:'taobao'}),old('i146',{part:components.cpu,cat:'cpu'})];
+          build.gpu1=old('i147');
+          state.benches.other={...newBuild(),gpu1:old('i148')};
+          state.machines=[{mid:'old',build:{...newBuild(),gpu1:old('i149')}}];
+          roundTrip();roundTrip();
+          const [used,owner,clear,bought,other]=state.inv;
+          return used.uid==='i142'&&used.shop==='xianyu'&&used.paid===350.25&&
+            owner.paid===0&&owner.shop==='own'&&clear.paid===0&&bought.paid===337.75&&
+            other.paid===0&&state.machines[0].build.gpu1.paid===0&&
+            build.gpu1.shop==='xianyu'&&totalCost()===350.25&&state.benches.other.gpu1.paid===350.25&&
+            state.cash===cash&&orderIssues({...job(),newOnly:true}).some(m=>m.includes('二手'));
+        }"""))
+        self.assertEqual(self.errors,[])
+
+    def test_visible_shop_and_stock_prices_follow_the_selected_channel(self):
+        self.prepare_counter()
+        self.assertTrue(self.js("""()=>{
+          state.panel='shop';curCat='cpu';filt=defaultFilt();renderAll();shopLimit=2000;
+          const must=(v,m)=>{if(!v)throw Error(m)};
+          for(const [cat,list] of Object.entries(MAP)){
+            curCat=cat;
+            for(const cond of [[],['new'],['used'],['new','used']]){
+              for(const key of ['a','b','c','d','e','f']){
+                filt={...defaultFilt(),cond,price:[key]};
+                const ok=(kind,v)=>v!=null&&(!cond.length||cond.includes(kind))&&inPrice(v,[key]);
+                const expect=list.filter(p=>ok('new',p.p)||ok('used',p.u));
+                const shown=currentList();
+                must(shown.length===expect.length&&shown.every(x=>expect.includes(x)),cat+' '+cond+' '+key);
+              }
+            }
+            const p=list.find(x=>x.p!=null&&x.u!=null&&x.u<=300&&x.p>300);
+            if(!p)continue;
+            filt={...defaultFilt(),cond:['used'],price:['a']};renderShopList();
+            const buttons=[...document.querySelectorAll('#shopList [data-buy]')];
+            must(buttons.some(b=>b.dataset.buy===p.n),p.n+' missing');
+            must(buttons.every(b=>b.dataset.kind==='used'&&list.find(x=>x.n===b.dataset.buy).u<=300),cat+' wrong source');
+          }
+          for(const [cat,extra,v] of [['case','cheap',150],['cooler','c',70]]){
+            curCat=cat;filt={...defaultFilt(),extra:[extra]};renderShopList();
+            const buttons=[...document.querySelectorAll('#shopList [data-buy]')];
+            const expected=MAP[cat].flatMap(p=>[p.p,p.u]).filter(n=>n!=null&&n<=v);
+            must(buttons.length===expected.length,cat+' cheap price');
+          }
+          curCat='mb';state.panel='inv';filt={...defaultFilt(),cond:['used'],price:['a']};
+          const used=stock('mb',35),fresh=stock('mb',35,'taobao'),over=stock('mb',300.01);
+          must(currentList().length===1&&currentList()[0].uid===used,'warehouse used');
+          filt.cond=['new'];must(currentList().length===1&&currentList()[0].uid===fresh,'warehouse fresh');
+          filt.price=['b'];filt.cond=[];must(currentList().length===1&&currentList()[0].uid===over,'warehouse cost');
+          return true;
+        }"""))
+        self.assertEqual(self.errors,[])
 
     def test_stock_is_exclusive_across_benches_and_saves(self):
         self.prepare_counter()
@@ -4236,8 +4564,8 @@ class GameTests(unittest.TestCase):
         self.assertTrue(self.js("""()=>{
           const d=autoSaveData();applyState(d.state,d.build);
           const old=state.jobs.find(j=>j.id==='V0');
-          if(!old||old.status!=='open'||!jobsHTML().includes('继续施工'))return false;
-          acceptJob(old.id);
+          if(!old||old.status!=='taken'||!jobsHTML().includes('data-resume="V0"'))return false;
+          openTakenOrder(old.id);
           return build.paste&&build.cpu.owner===old.id&&build.sata.filter(Boolean).length===2&&
             state.machines.filter(m=>m.jobId===old.id).length===1&&machinesInInv().length===0;
         }"""))

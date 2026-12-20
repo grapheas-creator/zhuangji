@@ -110,7 +110,7 @@ window.WCEconomy=(()=>{
       for(const board of boards){
         const b=board.part;
         if(best&&base+board.price>=best.cost)break;
-        if(b.max<Math.max(gb,j.ramRoom||0)||dual&&b.pcie<2||archive&&b.sata<diskCount)continue;
+        if(!cpuMemoryFits(c,b)||b.max<Math.max(gb,j.ramRoom||0)||gpu&&b.pcie<(dual?2:1)||archive&&b.sata<diskCount)continue;
         const mk=[b.m,b.dimm,b.max].join('/');
         if(!mem.has(mk))mem.set(mk,memory(stock.ram,b,gb,j.minMhz||0));
         const ram=mem.get(mk);

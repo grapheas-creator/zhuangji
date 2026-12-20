@@ -134,16 +134,23 @@ window.WCAssembly=(()=>{
           tile('dimm',xx-bar/2,yy,bar,length);
         add('ram',slot,across?xx+length/2:xx,across?yy:yy+length/2,image);
       });
-      const gpuY=Y(pci);
+      // 显卡按实际占用层数留空，第二张的下沿不得穿过电源仓。
+      const gpuY=Math.min(Y(pci), (mini?414:cs?377:524)-(b.gpu2?89:41));
+      // 同一层按列排，避开上方的 CPU 和散热器。保留空槽的安装坐标。
+      const mCount=Math.max(mb.m2||0,b.m2.reduce((n,d,i)=>d?i+1:n,0));
+      const cols=mCount>4?3:2,rows=Math.ceil(mCount/cols);
+      const fanWidth=Math.min(size*.44,(X(sx)-cx)*1.94);
+      const edge=cy+(across?size*.36:Math.min(size*.42,fanWidth))*.575;
+      const band=Math.max(16*rows,gpuY-edge-8);
+      const len=Math.min(width*.79/cols,88,(band/Math.max(1,rows)-2)/.268);
+      const deep=len*.268;
       b.m2.forEach((slot,i)=>{
         if(!slot)return;
-        const len=Math.min(width*.37,88),deep=len*.268;
-        const tx=left+width*.18+(i%2)*width*.4;
-        const ty=gpuY-deep-6-Math.floor(i/2)*(deep+3);
+        const tx=left+width*.12+(i%cols)*(width*.81/cols);
+        const ty=gpuY-deep-6-Math.floor(i/cols)*(deep+2);
         add('disk',slot,tx+len/2,ty+deep/2,tile('m2',tx,ty,len,deep));
       });
       if(cooling){
-        const fanWidth=Math.min(size*.44,(X(sx)-cx)*1.94);
         if(cooling.rad){
           const radius=size*.136,rw=Math.min(cooling.rad*.83,mini?224:300);
           const rx=mini?211:cs?195:345-rw/2,ry=mini?81:cs?44:14;
@@ -178,43 +185,24 @@ window.WCAssembly=(()=>{
         add('gpu',slot,tx+len/2,ty+thick/2,feed+tile(kind,tx,ty,len,thick));
       });
     }
+    // 硬盘架在机箱侧边，按盘位而非已装数量定位，留下拆盘后的空位。
+    // 8/12 盘位大箱采用双列，小机箱避开竖装电源和显卡末端。
+    const used=b.sata.reduce((n,d,i)=>d?i+1:n,0);
+    const count=Math.max(3,used,cs?.bay||0);
+    const columns=count>6&&!mini?2:1,rows=Math.ceil(count/columns);
+    const rail=mini?24:64,pitch=(mini?279:294)/rows;
+    const left=mini?441:cs?465:564;
+    const span=Math.min(pitch-4,(rail/columns-2)/.64,92);
     b.sata.forEach((slot,i)=>{
       if(!slot)return;
-      const hdd=slot.part.kind==='hdd',size=mini?36:hdd?92:79;
-      const x=mini?439:cs?468:567,y=(mini?308:cs?306:312)-(i%3)*(mini?42:97);
-      const dx=x+Math.floor(i/3)*5;
-      const wire=cs&&!mini&&psu?cable(`M${dx+25} ${y+size-6} q0 16 -14 16 H439 V${i%3===2?190:309}`):'';
-      add('disk',slot,dx+size*.32,y+size/2,wire+
-        tile(hdd?'hdd':'ssd',0,-size*.64,size,size*.64,`transform="translate(${dx} ${y}) rotate(90)"`));
+      const hdd=slot.part.kind==='hdd',size=span*(hdd?1:.86);
+      const x=left+(i%columns+.5)*rail/columns;
+      const y=(mini?414:402)-(Math.floor(i/columns)+.5)*pitch;
+      const wire=cs&&!mini&&psu?cable(`M${x} ${y+size*.4} V${y+span/2+1} H439 V${y<230?190:309}`,Math.min(4,span*.07)):'';
+      add('disk',slot,x,y,wire+
+        tile(hdd?'hdd':'ssd',0,-size*.64,size,size*.64,`transform="translate(${x-size*.32} ${y-size/2}) rotate(90)"`));
     });
     return {src:base,focus,tag,markup:`<svg class="board-layers" aria-hidden="true" viewBox="0 0 724 543">${out.join('')}</svg>`};
   }
-  // 旧图库存在同一张图跨接口、跨品类复用的情况。仍保留原始图库和报价。
-  const mismatched={
-    sata:{
-      致态:'960G 120G 240G 2T 4T 480G',三星:'4T 120G 2T',东芝:'2T 4T',影驰:'240G 2T 4T',
-      惠普:'2T 4T',梵想:'2T 4T',海康威视:'2T 960G 4T',联想:'2T 4T 960G',
-      英睿达:'960G 2T 4T',西部数据:'2T 120G 240G 960G',金士顿:'4T 960G',铠侠:'2T',
-      闪迪:'120G 240G 4T',雷克沙:'2T'
-    },
-    m2:{三星:'256G 512G',光威:'256G 2T 512G 8T',英睿达:'4T 8T',西部数据:'512G',
-      金士顿:'256G 2T 512G',铠侠:'256G 512G 4T'}
-  };
-  function preview(p,photo){
-    if(p.kind==='hdd'){
-      if(photo&&['希捷 HDD 4T','西部数据 HDD 4T'].includes(p.n))return photo;
-      return art('hdd');
-    }
-    if(p.kind==='m2'||p.kind==='sata'){
-      const words=p.n.split(' ');
-      if(!photo||mismatched[p.kind][words[0]]?.split(' ').includes(words[words.length-1]))return art(p.kind==='m2'?'m2':'ssd');
-    }
-    if(photo)return photo;
-    if(p.w)return art('psu');
-    if(p.dimm)return BENCH_IMG[benchFam(p)]?.empty;
-    if(p.cap&&p.m)return art(p.mult>1?'kit':'stick');
-    if(p.tbp)return art(p.tbp<=65?'pico':p.len>=285?'large':'mid');
-    return '';
-  }
-  return {scene,preview};
+  return {scene};
 })();

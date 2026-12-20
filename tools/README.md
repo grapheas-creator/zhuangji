@@ -35,6 +35,16 @@
 
 运行 `python3 tests/test_game.py -v GameTests.test_order_software_and_install_matrix GameTests.test_product_series_and_job_filters GameTests.test_series_contracts_are_independent_of_performance_and_condition`，验证试装、手机版筛选和交机拦截。
 
+## 装机与商品目录
+
+`tests/assembly-matrix.js` 由 Python 回归套件通过真实的安装与验收函数调用。按两种装机顺序逐一检查主板和处理器组合，包含 X99 的 DDR3 例外、核显与主板管理口、散热扣具和机箱限制。更新目录后在仓库根目录运行以下检查。
+
+```sh
+python tests/test_game.py GameTests.test_complete_systems_both_install_orders_all_sockets GameTests.test_workstation_and_low_profile_cooling_in_shop GameTests.test_stock_id_migration_preserves_pairs_and_owners
+```
+
+带明确报价的商品优先沿用原始数据。新增散热器采用游戏估价，并在商品规格标注。扣具描述对应游戏内随附的安装套件，散热数值用于游戏平衡。缺图、错图和已知复用图在 `assets/catalog-art.js` 里按完整型号处理，在客户端标记示意图。
+
 ## 四档难度回归
 
 调派单和现金流时保留实拍的全新价和二手价。先调整工单门槛、预算、人工费、账期和风险。经营日从重开张算起，已经扣过月账的旧档沿用上次扣款日。

@@ -30,8 +30,8 @@ window.WCSeries=(()=>{
       budget:/^(?:长城 (?:GW-|HOPE)|航嘉 (?:WD|JUMPER)|大水牛 劲强|先马 XP)/
     },
     cooler:{
-      flag:/NH-D15|Kraken|冰堡垒360/,
-      high:/FC140|AK620|大霜塔|E360|水冷 360|PA120/,
+      flag:/NH-D15|Kraken|冰堡垒360|NH-U14S|XE360-TR5|LIQTECH TR4 II|SP5 专用 360/,
+      high:/FC140|AK620|大霜塔|E360|水冷 360|PA120|NH-D9 TR5/,
       budget:/原装|青鸟|冰凌|玄冰400|T400i|CR-1000|红海|雅浚 B3|AX120/
     },
     case:{

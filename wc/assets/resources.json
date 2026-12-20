@@ -1241,13 +1241,13 @@
   },
   {
     "path": "assets/product-lines.js",
-    "size": 4218,
-    "sha256": "a5f7cf0ab6991d18328f25bec196ca70c5fa7eedbb39cb5bc02f5ce8e80a103f"
+    "size": 4276,
+    "sha256": "e21c36a6638f3b815d6dc976987414e7e8a6c5b55e8f955848b71f6d11f125d3"
   },
   {
     "path": "assets/economy.js",
-    "size": 22269,
-    "sha256": "8c2a983a4b6ea61cd2a95f7c5776bb3083fbc6d1967be41c9aa4245f02ef59b4"
+    "size": 22298,
+    "sha256": "2de40f07796a86ad531efccec1077d33bb02ba0bb62858467303c5b39616a87d"
   },
   {
     "path": "assets/screening.js",
@@ -1256,8 +1256,8 @@
   },
   {
     "path": "assets/return-jobs.js",
-    "size": 17458,
-    "sha256": "bc8769c315388d6a44d06467737bce3903eee5557d2585762662ef516d856d69"
+    "size": 17548,
+    "sha256": "e17231e57fd616089db26977259df1a86bc6e1167535b7ebf1e3b409f41f540a"
   },
   {
     "path": "assets/people.js",
@@ -1381,13 +1381,18 @@
   },
   {
     "path": "assets/assembly.js",
-    "size": 11727,
-    "sha256": "3ec3ccb1df05098d0ce3939d62464b23e1c9382b55f4afaca7a35b03753e26a6"
+    "size": 11527,
+    "sha256": "7a3e9f0f183e2d0aace6a0e0a5f2f9bf86221f17f80b6f9607823cb1ed5034da"
+  },
+  {
+    "path": "assets/catalog-art.js",
+    "size": 11642,
+    "sha256": "c2788acb2763bba3727025f83670982c582bb5e6d28dd3fe88173362d8d154e6"
   },
   {
     "path": "assets/game.js",
-    "size": 638375,
-    "sha256": "69538951e88cb0eeb092697394df845c9fe11932df0835e68bb1480dcff6109a"
+    "size": 661588,
+    "sha256": "524b3532a575c0811958b89e27ab817de43e27d3c6e37f47b9cd69d9c98653e1"
   },
   {
     "path": "assets/misc-stats.js",

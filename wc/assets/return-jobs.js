@@ -41,12 +41,12 @@ window.WCReturnJobs=(()=>{
   function canReturn(b){
     if(!complete(b))return false;
     const mb=b.mb.part,cpu=b.cpu.part,fan=b.cooler.part;
-    return cpu.s===mb.s&&fan.s.includes(mb.s)&&fan.cap>=coolNeed(cpu)
+    return cpu.s===mb.s&&(b.legacyMemoryPair||cpuMemoryFits(cpu,mb))&&fan.s.includes(mb.s)&&fan.cap>=coolNeed(cpu)
       &&!caseConflict(b.case.part,mb,fan,b.gpu1?.part,count(b.sata))
       &&count(b.m2)<=mb.m2&&count(b.sata)<=mb.sata
       &&count(b.rams)<=mb.dimm&&ramCapacity(b.rams)<=mb.max
       &&b.rams.every(s=>!s||s.part.m===mb.m)
-      &&(cpu.ig||!!b.gpu1)&&(!b.gpu2||mb.pcie>=2&&b.gpu1?.part.n===b.gpu2.part.n)
+      &&(cpu.ig||!!b.gpu1||managementDisplay(mb))&&(!b.gpu1||mb.pcie>0)&&(!b.gpu2||mb.pcie>=2&&b.gpu1?.part.n===b.gpu2.part.n)
       &&b.psu.part.w>=powerNeed(b);
   }
 
