@@ -104,7 +104,7 @@ window.WCReturnJobs=(()=>{
       const score=Math.max(3000,Math.ceil((b.gpu1?.part.ts||igScore(b.cpu.part))*1.3/100)*100);
       for(const row of stock.gpu){
         const p=row.part;
-        if(p.len>box.mg||p.ts+cpuBonusTS(b.cpu.part)<score||p.n===b.gpu1?.part.n)continue;
+        if(p.len>box.mg||graphicsScore(b.cpu.part,p)<score||p.n===b.gpu1?.part.n)continue;
         consider(row,{gpu1:cell(p)},b.gpu1?['gpu1']:[]);
       }
       if(best)best.ts=score;
@@ -211,11 +211,10 @@ window.WCReturnJobs=(()=>{
       if(kind==='menu'||kind==='counter'){j.smallCase=true;j.igOnly=true;j.extra.push('用核显，选最大支持 MATX 或 ITX 的小机箱');}
       if(kind==='quiet'||kind==='windowSeat'){j.quiet=true;j.extra.push('用标称 150W 以上的风冷，留些散热余量');}
       if(kind==='quiet'){
-        j.vrHeadset=true;j.minMhz=vr.mhz;
-        j.minVram=vr.vram;j.minPsu=vr.psu;j.solidMin=vr.ssd;j.dedicated=true;j.level='r';
+        Object.assign(j,WCOrders.software([vr],'r'));
         j.extra.unshift('墨桀常戴头显进多人房。CPU 选锐龙 5000 系或酷睿 12 代起（含 Core Ultra）',
-          '显卡选 RTX 30 系或 RX 6000 系起，主卡至少 '+vr.vram+'G 显存',
-          '至少一块 1TB 固态，电源额定 '+vr.psu+'W 起');
+          '显卡选 RTX 30 系或 RX 6000 系起，主卡至少 '+j.minVram+'G 显存',
+          '至少一块 '+j.solidMin/1000+'TB 固态，电源额定 '+j.minPsu+'W 起');
       }
       if(kind==='counter'||kind==='windowSeat'){
         j.solidMin=240;j.spareDisk=true;

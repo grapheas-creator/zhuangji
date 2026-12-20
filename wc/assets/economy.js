@@ -4,8 +4,8 @@ window.WCEconomy=(()=>{
   'use strict';
   const prices=new Map(), quotes=new Map();
   // 墨桀常去多人房。这里是她的用机要求，和软件商标注的最低门槛分开。
-  const vr={n:'VRChat（VR 模式）',g:'游戏',r:{cs:11000,ts:8900,ram:32},
-    vram:12,ssd:1000,psu:650,mhz:3200,gpu:'RTX 3060 12G / RX 6700 XT',cpu:'R5 5600 / i5-12400F'};
+  const vr={n:'VRChat（VR 模式）',g:'游戏',use:'vr',vrHeadset:true,r:{cs:11000,ts:8900,ram:32},
+    minVram:12,solidMin:1000,minPsu:650,minMhz:3200};
   // 只在墨桀点名的家用平台上比较多核分。老至强的多核分不代表 VR 帧时间。
   const vrCpu=p=>p&&(['LGA1700','LGA1851','AM5'].includes(p.s)||
     p.s==='AM4'&&/^AMD Ryzen [3579] 5\d{3}/.test(p.n));
@@ -102,7 +102,7 @@ window.WCEconomy=(()=>{
       const integrated=!!c.ig&&igScore(c)>=t.ts&&(!j.decode4k||WCOrders.decode4k(c))
         &&!dual&&!j.minVram&&!j.dedicated&&j.supplied?.cat!=='gpu'&&!j.gpuPref&&!j.ultra&&j.grade!=='high';
       if(j.igOnly&&!integrated)continue;
-      const gpu=integrated?null:gpus.find(g=>g.part.ts+cpuBonusTS(c)+(dual?Math.round(g.part.ts*.85):0)>=t.ts);
+      const gpu=integrated?null:gpus.find(g=>graphicsScore(c,g.part,g.part,dual)>=t.ts);
       if(!gpu&&!integrated)continue;
       const base=cpu.price+(gpu?gpu.price*(dual?2:1):0);
       if(best&&base>=best.cost)continue;
@@ -239,7 +239,7 @@ window.WCEconomy=(()=>{
         if(d<=7&&tier===2)tier=1;
         const high=cat==='游戏机'&&tier===2&&d>=22&&ceiling>=12500&&rand()<.46;
         const ultra=high&&d>=36&&pocket>=80000&&rand()<.18;
-        const pool=POOL[({'办公机':0,'游戏机':1,'工作机':2})[cat]+'-'+tier];
+        const pool=POOL[({'办公机':0,'游戏机':1,'工作机':2})[cat]+'-'+tier].filter(i=>!high||SOFTWARE[i].k);
         const fresh=pool.filter(k=>!used.has(k));
         const swId=pick(fresh.length?fresh:pool,rand);
         const ids=[swId];
@@ -248,9 +248,10 @@ window.WCEconomy=(()=>{
           if(mates.length)ids.push(pick(mates,rand));
         }
         const sws=ids.map(id=>SOFTWARE[id]);
-        let lvl=high?'k':simple?'m':rand()<(tier===0?.56:.32)?'m':(tier===2&&rand()<.45?'k':'r');
-        if(lvl==='k'&&!sws.every(sw=>sw.k))lvl='r';
-        const {target,...software}=WCOrders.requirements(sws,lvl);
+        const requested=high?'k':simple?'m':rand()<(tier===0?.56:.32)?'m':(tier===2&&rand()<.45?'k':'r');
+        const lvl=WCOrders.commonLevel(sws,requested);
+        if(!lvl)continue;
+        const {target,...software}=WCOrders.software(sws,lvl);
         if(high){
           target.ts=Math.max(target.ts,ultra?48000:30445);
           target.cs=Math.max(target.cs,19539);
@@ -298,7 +299,6 @@ window.WCEconomy=(()=>{
         if(igOnly)extra.push('用 CPU 核显，别装独立显卡');
         if(gpuPref)extra.push('显卡只要 '+prefName(gpuPref));
         if(ultra)extra.push('指定 RTX 5090 级别显卡');
-        if(dualGpu)extra.push('两张同型号显卡一起渲染');
         if(hddCount)extra.push('素材分盘归档，至少装 '+hddCount+' 块机械硬盘');
         if(waterCooling)extra.push('散热器指定水冷');
         if(high)extra.push('主板、电源、散热器选旗舰系列，机箱、显卡和内存从主流款起挑。',
@@ -306,11 +306,10 @@ window.WCEconomy=(()=>{
         if(spec.linePlan==='value')extra.push('我想要性价比。主板、电源和散热器，入门或主流款就行。');
         if(urgent)extra.push('今天交机，已加急付费');
         ids.forEach(id=>used.add(id));
-        const sw=sws.map(x=>x.n).join(' + ');
         const client=newClient();
         const [clientRole,name]=WCOrders.customer(sws[0],rand,high);
         job={...spec,id:'J'+day+'-'+i,dailyOffer:true,baseCost:cost,client,clientRole,
-          name:(urgent?'急单 · ':'')+name,sw,swList:sw,level:lvl,
+          name:(urgent?'急单 · ':'')+name,swList:spec.sw,
           partBudget,labor,extra,status:'open',deadline,dueDay:day+deadline-1,bornDay:day,
           hideScore:d>4&&!high&&rand()>=level.show};
         break;

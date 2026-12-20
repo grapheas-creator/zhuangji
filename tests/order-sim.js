@@ -3,6 +3,17 @@
   const E=WCEconomy,O=WCOrders,rand=rngFrom(514003);
   const check=(v,k,data)=>{if(!v)throw Error(k+' '+JSON.stringify(data));};
   const stats={orders:0,software:0,stories:0,classes:{},types:{},flags:{},services:0,combined:0};
+  const verifyLibrary=(j,list)=>{
+    const programs=O.programs(j);
+    check(programs.length===list.length&&list.every((a,i)=>a===programs[i]),'library match',j);
+    const labels=list.map(a=>O.appLevel(a,j.level));
+    check(O.softwareLevel(j)===[...new Set(labels)].join(' / '),'usage level',j);
+    for(const a of list){
+      const rows=softwareRows(a,j);
+      check((rows.match(/reqrow requested/g)||[]).length===1&&
+        rows.includes('reqrow requested" data-level="'+j.level+'"'),'requested row',[j.sw,a.n,j.level]);
+    }
+  };
   const active=j=>{
     state.jobs=[j];state.activeId=j.id;state.benches={[j.id]:build=newBuild()};j.status='taken';
   };
@@ -62,6 +73,7 @@
     check(!/undefined|NaN/.test(rows),'library',a.n);
     for(const l of ['m','r','k'])if(a[l]){
       const j={...useSoftware(a.n,l),id:'sample',cat:categories[a.g],partBudget:1e6};
+      verifyLibrary(j,[a]);
       assemble(j);stats.software++;
       // A valid build must exist, but the software library should leave the choice of parts to the player.
       check(!rows.includes(part('cpu').n)&&(!build.gpu1||!rows.includes(part('gpu1').n)),
@@ -72,6 +84,8 @@
   }
   for(const s of STORY.filter(s=>s&&!s.job.repair&&!s.carry)){
     const j=buildStoryJob(s);
+    check(O.programs(j).length>0,'story has no matching app',s.id);
+    verifyLibrary(j,O.programs(j));
     assemble(j);stats.stories++;
     check(!/Cinebench|3DMark|\b(?:CB|TS)\s*\d/.test(jobsHTML()),'dialogue',s.id);
     if(s.day===3)check(!j.newOnly&&part('cpu').ig&&!build.gpu1&&totalCost()<600&&ramTotal()>=8,'print store',j);
@@ -98,6 +112,7 @@
         }
         const list=apps.get(j.sw);
         check(list&&j.use===list[0].use&&j.clientRole,'workload',j);
+        verifyLibrary(j,list);
         check(list.every(a=>categories[a.g]===j.cat&&a[j.level]),'app group',j);
         check(!(j.newOnly&&(j.newFor||j.tight))&&!(j.igOnly&&(j.dedicated||j.gpuPref||j.dualGpu)),'contradiction',j);
         const bill=E.settlement(j,j.baseCost,j.labor);
@@ -115,6 +130,11 @@
         for(const key of ['cs','ts','ram']){
           const need=Math.max(...list.map(a=>a[j.level][key]||0));
           check(j.target[key]===need||(j.grade==='high'&&key!=='ram'&&j.target[key]>=need),'workload minimum',[j,key,need]);
+        }
+        const min=O.requirements(list,j.level);
+        for(const key of ['minVram','minMhz','minPsu','solidMin','diskMin']){
+          const actual=key==='diskMin'?Math.max(j.diskMin||0,j.solidMin||0):j[key]||0;
+          check(actual>=(min[key]||0),'lower than software spec',[j.sw,key,actual,min[key]]);
         }
         stats.types[j.use]=(stats.types[j.use]||0)+1;
         stats.classes[j.cat]=(stats.classes[j.cat]||0)+1;

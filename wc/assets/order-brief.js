@@ -39,22 +39,46 @@ window.WCOrders=(()=>{
     const pool=clients[sw.use];
     return pool[Math.floor(rand()*pool.length)];
   }
-  // 同一张单的软件取各项上限。只记录数值，读旧档不重新生成目标或改价。
+  // 多用途只能取所有项目都存在的档位。单个程序名本身也可能包含 " + "。
+  function commonLevel(apps,wanted){
+    const levels=['m','r','k'];
+    return levels.slice(0,levels.indexOf(wanted)+1).reverse().find(key=>apps.every(s=>s[key]));
+  }
+  function programs(j){
+    if(!j||j.repair||j.bulkQty||j.visit&&!j.vrHeadset)return [];
+    // 旧组合名拆开后可能有三项。先认出完整名称，避免拆散 VS Code + Docker 等条目。
+    let rest=j.sw;
+    if(typeof rest!=='string')return [];
+    const apps=[];
+    while(rest){
+      const app=SOFTWARE.find(s=>rest===s.n||rest.startsWith(s.n+' + '));
+      if(!app)return [];
+      apps.push(app);
+      rest=rest.slice(app.n.length+3);
+    }
+    return apps;
+  }
+  // 同一张单的软件取各项上限。读旧档不重新估价。
   function requirements(apps,level){
     const target={ts:0,cs:0,ram:0},spec={target};
     for(const app of apps){
       const need=app[level];
+      if(!need)throw new Error('软件库没有这个档位：'+app.n+' / '+level);
       for(const key of Object.keys(target))target[key]=Math.max(target[key],need[key]||0);
-      for(const key of ['minVram','diskMin','solidMin']){
+      for(const key of ['minVram','diskMin','solidMin','minMhz','minPsu']){
         const value=need[key]||app[key];
         if(value)spec[key]=Math.max(spec[key]||0,value);
       }
       if(app.decode4k)spec.decode4k=true;
       if(app.dualGpu)spec.dualGpu=true;
+      if(app.vrHeadset)spec.vrHeadset=true;
     }
-    if(spec.minVram)spec.dedicated=true;
+    if(spec.minVram||spec.dualGpu)spec.dedicated=true;
     if(spec.solidMin&&spec.solidMin>=spec.diskMin)delete spec.diskMin;
     return spec;
+  }
+  function software(apps,level){
+    return {sw:apps.map(s=>s.n).join(' + '),use:apps[0].use,level,...requirements(apps,level)};
   }
   // 按店里能买到的型号分组，估算常见 HEVC 10-bit 片源的硬解能力。
   function decode4k(p){
@@ -65,6 +89,8 @@ window.WCOrders=(()=>{
   }
   function equipment(j){
     const bits=[];
+    if(j.dualGpu)bits.push('同型号独显 ×2');
+    else if(j.dedicated&&!j.minVram)bits.push('独立显卡');
     if(j.minVram)bits.push('单卡显存 ≥ '+j.minVram+'G');
     if(j.diskMin)bits.push('单盘 ≥ '+j.diskMin+'G');
     if(j.solidMin)bits.push('固态硬盘 ≥ '+j.solidMin+'G');
@@ -83,17 +109,25 @@ window.WCOrders=(()=>{
     return issues;
   }
   function levelName(j){
+    if(j.vrHeadset||j.use==='vr')return '多人房';
     if(j.use==='ai')return j.level==='r'?'14B 量化模型':'7B 量化模型';
     if(j.cat==='工作机')return j.level==='k'?'高负载':j.level==='r'?'大型项目':'常规项目';
-    if(j.sw?.includes('OBS'))return j.level==='r'?'稳定推流':'日常直播';
+    if(j.use==='stream'||j.sw?.includes('OBS'))return j.level==='r'?'稳定推流':'日常直播';
     if(j.level==='k')return j.cat==='游戏机'?'4K 高画质':'高负载';
     if(j.level==='r')return j.cat==='游戏机'?'流畅游玩':'流畅使用';
     return j.cat==='游戏机'?'基础画质':'日常使用';
   }
-  // 只为按软件库档位验收的机器标注档位。维修、回访等单子的 level 常是占位值。
+  function appLevel(s,level){
+    const cat={办公:'办公机',游戏:'游戏机',工作站:'工作机'}[s.g];
+    return levelName({cat,use:s.use,level,sw:s.n});
+  }
+  // 维修、回访的 level 常是占位值。陈默和墨桀有明确的游戏用途。
   function softwareLevel(j){
-    if(j.repair||j.visit||j.carry||j.bulkQty||!j.level||j.story&&!j.use)return '';
-    return levelName(j);
+    if(j.legacySoftware)return '原单要求';
+    if(j.repair||j.bulkQty||!j.level||j.visit&&!j.vrHeadset||j.carry&&!isChenmoUpgrade(j)||j.story&&!j.use)return '';
+    const apps=programs(j);
+    if(!apps.length)return levelName(j);
+    return [...new Set(apps.map(s=>appLevel(s,j.level)))].join(' / ');
   }
   function brief(j){
     const level=softwareLevel(j);
@@ -102,8 +136,8 @@ window.WCOrders=(()=>{
   function task(j){
     if(j.repair)return j.visitMode==='coupon'?'兑现清灰券':'排查故障，恢复正常使用';
     if(j.bulkQty)return '批量采购 · '+j.bulkQty+' 台';
-    if(j.carry)return '原机升级';
     const level=softwareLevel(j);
+    if(j.carry)return level?'原机升级 · '+level:'原机升级';
     if(j.sampleQty)return '共 '+j.sampleQty+' 台，先验一台样机'+(level?' · '+level:'');
     if(j.visit)return j.vrHeadset?'头显多人房':'街坊委托';
     return level||'按用途装机';
@@ -143,6 +177,29 @@ window.WCOrders=(()=>{
   const water=j=>j.waterCooling??!!j.ultra;
   function restore(j){
     if(j.repair||j.bulkQty)return;
+    // CG1、c1d2 和 c3d1 都曾承载同一次换卡。只更新用途和验收条款，
+    // 保留玩家的机器、已购显卡、预付款和原合同金额。
+    if(isChenmoUpgrade(j)){
+      const s=STORY[j.storyId==='c1d2'?2:13];
+      for(const key of ['diskMin','solidMin','minVram','minMhz','minPsu','igOnly','dualGpu','newFor','gpuPref','ultra'])
+        delete j[key];
+      const {cat,use,level,sw,target,extra,dedicated,newOnly}=s.job;
+      Object.assign(j,{cat,use,level,sw,target:{...target},extra:[...extra],dedicated,newOnly,
+        story:true,storyId:s.id,carry:s.carry,client:s.who,name:s.job.name});
+      if(j.swList)j.swList=sw;
+      return;
+    }
+    // 旧的普通单仍按当时谈妥的数字验收，拆开名称方便在库里查找。
+    if(!j.visit&&typeof j.sw==='string'){
+      j.sw=j.sw.replace('《英雄联盟》《CS2》','《英雄联盟》 + 《CS2》').replace('《英雄联盟》低画质','《英雄联盟》');
+      // 旧网吧样机约定的显卡分更高、CPU 分更低，不能给它套上新档位。
+      if(j.sw==='《绝地求生》《CS2》网吧试玩'){
+        j.sw='《绝地求生》 + 《CS2》';
+        j.legacySoftware=true;
+        j.hideScore=false;
+      }
+      if(typeof j.swList==='string')j.swList=j.sw;
+    }
     // 01450 保存的是写在工单上的附加条款。只恢复明示条款，不能由机器档次再推断。
     if(j.extra?.includes('显卡 ×2（同型号）'))j.dualGpu=true;
     if(j.extra?.includes('机械硬盘至少 4 块'))j.hddCount=4;
@@ -156,5 +213,5 @@ window.WCOrders=(()=>{
     }
     for(const k of ['dualGpu','hddCount','sampleQty'])if(def[k])j[k]=def[k];
   }
-  return {pairs,customer,requirements,decode4k,equipment,performanceIssues,levelName,softwareLevel,brief,purpose,summary,trial,task,water,restore};
+  return {pairs,customer,requirements,software,commonLevel,programs,decode4k,equipment,performanceIssues,levelName,appLevel,softwareLevel,brief,purpose,summary,trial,task,water,restore};
 })();

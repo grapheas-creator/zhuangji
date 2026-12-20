@@ -2950,6 +2950,159 @@ class GameTests(unittest.TestCase):
         self.assertIn('试机通过',receipt)
         self.assertNotRegex(receipt,r'Cinebench|3DMark|\b(?:TS|CB)\b')
 
+    def test_chenmo_software_matches_starter_and_every_offer(self):
+        self.prepare_street(1)
+        self.js("""()=>{
+          const old=chenmoStarterPC();
+          state.customers['陈默'].machine=old;
+          delete state.story.done.c3d1;
+          const j=Object.assign(buildStoryJob(STORY[13]),{id:'CG1',deadline:null,dueDay:null,bornDay:17});
+          state.jobs=[j];state.dayTotal=1;state.activeId=null;
+          acceptJob(j.id);
+        }""")
+        self.assertEqual(self.js("""()=>{
+            const j=job(),s=WCOrders.programs(j)[0],t=s.r;
+            return [j.sw,j.level,j.dedicated,j.partBudget,j.labor,WCOrders.softwareLevel(j),
+              JSON.stringify(j.target)===JSON.stringify(WCOrders.requirements([s],j.level).target),
+              [2,13].every(d=>STORY[d].job.sw===s.n&&STORY[d].job.level==='r'),
+              STORY[4].job.sw===s.n&&STORY[4].job.level==='m'&&s.m.ts<t.ts,
+              !j.diskMin&&!j.solidMin,part('cpu').cs>=t.cs,ramTotal()>=t.ram];
+        }"""),['《英雄联盟》','r',True,550,50,'流畅游玩',True,True,True,True,True,True])
+        for selector in ['#jobInfo','#mobileBar']:
+            info=self.p.locator(selector).text_content()
+            self.assertIn('流畅游玩',info)
+            self.assertIn('《英雄联盟》',info)
+            self.assertNotIn('CS2',info)
+        self.js("""()=>{
+          state.panel='soft';mViewSet('docs',true);renderAll();
+        }""")
+        self.p.locator('.sw-used .hd').click()
+        self.assertEqual(self.p.locator('.sw-used .nm').inner_text(),'《英雄联盟》')
+        self.assertEqual(self.p.locator('.sw .requested').get_attribute('data-level'),'r')
+        self.assertIn('流畅游玩',self.p.locator('.sw .requested').inner_text())
+        self.assertIn('2,400',self.p.locator('.sw .requested').inner_text())
+        self.assertIn('2,000',self.p.locator('.sw .requested').inner_text())
+        self.assertNotIn('160G',self.p.locator('.sw .requested').inner_text())
+        self.assertEqual(self.p.locator('.sw .nm').filter(has_text='《CS2》').count(),1)
+        stats=self.js("""()=>{
+          state.panel='shop';curCat='gpu';filt=defaultFilt();shopLimit=5000;renderAll();
+          const j=job(),options=upgradeOptions(),cpu=part('cpu'),base=powerNeed();
+          const key=(p,kind)=>p.n+'|'+kind;
+          const seen=new Set([...document.querySelectorAll('#shopList [data-buy]')].map(b=>b.dataset.buy+'|'+b.dataset.kind));
+          const r={tried:0,priced:0,bad:[],weak:0,unfit:0};
+          for(const p of G){
+            const enough=p.ts+cpuBonusTS(cpu)>=j.target.ts;
+            const fits=p.len<=part('case').mg&&base+p.tbp<=part('psu').w&&enough;
+            if(!enough)r.weak++;
+            if(!fits)r.unfit++;
+            if(!!options.fits(p)!==fits)r.bad.push('fit '+p.n);
+            for(const [kind,price] of [['used',p.u],['new',p.p]]){
+              const visible=seen.has(key(p,kind));
+              if(visible!==!!(fits&&price!=null&&price<=550))r.bad.push('price '+p.n+' '+kind);
+              if(visible)r.priced++;
+            }
+            if(!fits)continue;
+            const res=placePart('gpu',p,p.u??p.p,'xianyu',null,'test'+r.tried++);
+            const bad=inspection(j).filter(x=>!x.ok&&!x.soft);
+            if(res!=='ok'||bad.length)r.bad.push([p.n,res,bad]);
+            build.gpu1=null;
+          }
+          return r;
+        }""")
+        self.assertGreater(stats['tried'],5)
+        self.assertGreater(stats['priced'],2)
+        self.assertGreater(stats['weak'],0)
+        self.assertGreater(stats['unfit'],0)
+        self.assertFalse(stats['bad'],stats)
+        self.assertTrue(self.js("""()=>{
+          const o=upgradeOptions(),j=job(),offers=()=>[...document.querySelectorAll('#shopList [data-buy]')];
+          for(const kind of ['new','used']){
+            filt.cond=[kind];filt.price=['a'];renderShopList();
+            const prices=G.filter(p=>o.fits(p)&&(kind==='new'?p.p:p.u)!=null&&(kind==='new'?p.p:p.u)<=300);
+            if(offers().length!==prices.length||offers().some(b=>b.dataset.kind!==kind||
+               !prices.some(p=>p.n===b.dataset.buy)))return false;
+          }
+          filt=defaultFilt();filt.price=['c'];renderShopList();bindShopList();
+          if(offers().length||!document.getElementById('resetGpuFit'))return false;
+          document.getElementById('toggleGpuFit').click();
+          if(!offers().length||offers().some(b=>{
+            const p=G.find(x=>x.n===b.dataset.buy);
+            const price=b.dataset.kind==='new'?p.p:p.u;
+            return price<=800||price>2000;
+          }))return false;
+          document.getElementById('toggleGpuFit').click();
+          document.getElementById('resetGpuFit').click();
+          return job()===j&&offers().length>0&&!filt.price.length&&!filt.allGpu;
+        }"""))
+        self.assertTrue(self.js("""()=>{
+          const j=job(),o=upgradeOptions(), card=G.find(o.fits);
+          build.gpu1={part:card,shop:'own',owner:j.id,paid:0};
+          const rejected=()=>inspection(j).some(x=>!x.ok&&!x.soft);
+          if(!rejected())return false;
+          build.gpu1={part:card,shop:'xianyu',paid:10};
+          if(rejected())return false;
+          build.gpu2={...build.gpu1};
+          if(!rejected())return false;
+          build.gpu2=null;
+          build.gpu1.part={...card,ts:j.target.ts-cpuBonusTS(part('cpu'))-1};
+          if(!rejected())return false;
+          deliver();
+          return job()===j&&!state.story.done.c3d1&&result.textContent.includes('流畅游玩');
+        }"""))
+
+    def test_chenmo_legacy_contract_and_card_stay_on_bench(self):
+        self.prepare_street(1)
+        self.assertEqual(self.js("""()=>{
+          const statuses=[];
+          for(const storyId of ['c1d2','c3d1',null]){
+            const j={...buildStoryJob(STORY[13]),storyId,id:storyId?'S'+storyId:'CG1',
+              cat:'办公机',use:'esports',sw:'《英雄联盟》《CS2》',level:'m',target:{ts:1200,cs:3500,ram:8},
+              status:'taken',gpuAdvance:88,partBudget:555,labor:55,diskMin:160,minVram:6};
+            const st=JSON.parse(JSON.stringify(state));
+            st.jobs=[j];st.activeId=j.id;st.dayTotal=1;st.cash=300;
+            const b=chenmoStarterPC();
+            b.gpu1={part:G.find(p=>p.ts>=2400&&p.tbp<=150),uid:'already-paid',paid:88,shop:'xianyu'};
+            applyState(st,b);WCOrders.restore(j);
+            statuses.push([job().sw,job().level,job().target.ts,job().target.cs,
+              job().gpuAdvance,job().partBudget,job().labor,state.cash,build.gpu1.uid,totalCost(),
+              !!job().diskMin,!!job().minVram,job().carry,job().status,job().dedicated]);
+          }
+          return statuses;
+        }"""),[['《英雄联盟》','r',2400,2000,88,555,55,300,'already-paid',88,False,False,'陈默','taken',True]]*3)
+
+    def test_multi_software_labels_and_shared_constraints(self):
+        self.prepare_street(24)
+        self.assertTrue(self.js("""()=>{
+          const O=WCOrders;
+          const pair={cat:'游戏机',...useSoftware(['OBS 1080p60 直播推流','《原神》'],'r')};
+          const named=useSoftware('VS Code + Docker 编程');
+          const cafe=buildStoryJob(STORY[16]);
+          const vr=O.software([WCEconomy.vr],'r');
+          return O.softwareLevel(pair)==='稳定推流 / 流畅游玩'&&O.programs(pair).length===2&&
+            O.programs(named).length===1&&O.programs(named)[0].use==='code'&&
+            pair.target.ts===6000&&pair.target.cs===14000&&pair.target.ram===16&&pair.minVram===6&&
+            O.programs(cafe).length===2&&O.softwareLevel(cafe)==='流畅游玩'&&
+            cafe.target.ts===6000&&cafe.target.cs===8000&&cafe.target.ram===16&&
+            cafe.minVram===4&&cafe.solidMin===240&&!cafe.diskMin&&
+            O.commonLevel(O.programs(pair),'k')==='r'&&
+            O.equipment(STORY[7].job).some(x=>x.includes('同型号'))&&
+            vr.vrHeadset&&vr.minMhz===3200&&vr.minPsu===650&&vr.minVram===12&&vr.solidMin===1000;
+        }"""))
+        self.assertTrue(self.js("""()=>{
+          const O=WCOrders;
+          const triple={cat:'游戏机',sw:'OBS 1080p60 直播推流 + 《英雄联盟》《CS2》',level:'r'};
+          const old={...buildStoryJob(STORY[16]),sw:'《绝地求生》《CS2》网吧试玩',
+            level:'m',target:{ts:7000,cs:6000,ram:16},partBudget:2400};
+          for(let i=0;i<2;i++){O.restore(triple);O.restore(old);}
+          state.jobs=[old];state.activeId=old.id;
+          const html=softHTML();
+          return O.programs(triple).length===3&&O.softwareLevel(triple)==='稳定推流 / 流畅游玩'&&
+            O.programs(old).length===2&&O.softwareLevel(old)==='原单要求'&&
+            old.target.ts===7000&&old.target.cs===6000&&old.partBudget===2400&&
+            html.includes('沿用原约定')&&html.includes('7,000')&&html.includes('6,000')&&
+            O.programs(old).every(a=>!softwareRows(a,old).includes('reqrow requested'));
+        }"""))
+
     def test_software_lists_needs_without_suggesting_parts(self):
         self.prepare_street(33)
         rows=self.js("""()=>{
