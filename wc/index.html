@@ -2317,7 +2317,12 @@ input[type=range]{accent-color:#f286a6}
 /* 实拍台面图 */
 #art2d.photo{background:var(--rose-blush)}
 .benchPhotoBox{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px}
-.benchPhotoBox img{width:100%;height:100%;object-fit:cover;display:block}
+#art2d.photo .benchPhotoBox{aspect-ratio:4/3;height:auto;background:radial-gradient(ellipse at 34% 10%,#404044,#222328 82%)}
+#art2d.photo::after{display:none}
+.benchPhotoBox img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.board-layers{display:block}
+.board-layers [data-piece]{filter:drop-shadow(1px 2px 2px #0008)}
+.board-layers [data-piece=case]{filter:none}
 #art2d .benchPhotoBox svg.board-layers,.bfPhoto svg.board-layers{
   position:absolute;inset:0;width:100%;height:100%!important;pointer-events:none}
 .bpTag{position:absolute;left:10px;bottom:10px;z-index:1;max-width:calc(100% - 20px);pointer-events:none;
@@ -2352,23 +2357,21 @@ input[type=range]{accent-color:#f286a6}
 #bfLabel{font:700 17px/1.35 'WCCute',system-ui}
 .bfHint{display:flex;align-items:center;gap:3px;margin-left:auto;font:500 12px/1.4 system-ui;color:var(--rose-muted)}
 .bfPhoto{position:relative;border-radius:14px;overflow:hidden;background:#382a35;aspect-ratio:4/3;max-height:54vh}
-.bfPhoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.bfPhoto::after{content:'';position:absolute;inset:60% 0 0;background:linear-gradient(transparent,#160c1ec7)}
-#bfPart{position:absolute;z-index:1;left:12px;bottom:10px;right:12px;color:#fff;text-shadow:0 1px 3px #211424;
-  font:600 13px/1.45 system-ui;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 商店的型号照是白底方图。让白底融进浅色展台，保留配件本身的轮廓。 */
-.part-only .bfPhoto{
-  isolation:isolate;box-shadow:inset 0 0 0 1px #f7d4e2;
-  background:radial-gradient(ellipse at 50% 44%,#fff 23%,transparent 74%),
-    radial-gradient(#f5cfdf99 .9px,transparent 1px) 0 0/12px 12px,linear-gradient(150deg,#fff9fc,#ffe7f1);
-}
-.part-only .bfPhoto img{top:-6%;object-fit:contain;mix-blend-mode:multiply}
-.part-only .bfPhoto::after{inset:71% 17% 21%;background:radial-gradient(ellipse,#72204b29,transparent 69%)}
-.part-only #bfPart{color:var(--rose-ink);text-shadow:none}
+.bfPhoto img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.bfPhoto{background:radial-gradient(ellipse at 34% 10%,#404044,#222328 82%)}
+.buildFlash.on.ready .board-layers{transform-origin:var(--focus);animation:benchPull .85s ease-out both}
+.buildFlash.on.ready.reveal .board-layers{animation-duration:1.35s}
+.buildFlash.on.ready .fitting{transform-box:fill-box;transform-origin:center;animation:benchSeat .44s cubic-bezier(.22,.7,.22,1) both}
+.buildFlash.on.ready :is([data-piece=cpu],[data-piece=paste]).fitting{animation-name:benchContact}
+@keyframes benchSeat{from{transform:translateY(-9px) scale(1.07);opacity:0}72%{transform:translateY(1px) scale(.995);opacity:1}to{transform:none}}
+@keyframes benchContact{from{opacity:0}to{opacity:1}}
+@keyframes benchPull{0%,30%{transform:scale(1.28)}to{transform:none}}
+#bfPart{display:block;color:var(--rose-ink);margin:10px 6px 0;
+  font:600 14px/1.45 system-ui;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bfTime{height:3px;width:42%;border-radius:6px;overflow:hidden;margin:10px auto 0;background:#ffd2e5}
 .bfTime::before{content:'';display:block;height:100%;border-radius:inherit;transform-origin:left;background:#ef6ba0}
 .buildFlash:not(.on) .bfTime{opacity:0}
-.buildFlash.on .bfTime::before{animation:benchTime var(--hold) linear both}
+.buildFlash.on.ready .bfTime::before{animation:benchTime var(--hold) linear both}
 @keyframes benchTime{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 </style>
@@ -4532,7 +4535,8 @@ document.getElementById('bootRetry').onclick=function(){
       <strong id="bfLabel"></strong>
       <span class="bfHint" id="bfHint">轻触继续<svg aria-hidden="true" width="11" height="12" viewBox="0 0 11 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 2 4 4-4 4"/></svg></span>
     </div>
-    <div class="bfPhoto"><img id="bfImg" alt=""><span id="bfPart"></span></div>
+    <div class="bfPhoto"><img id="bfImg" alt=""></div>
+    <span id="bfPart"></span>
     <div class="bfTime" aria-hidden="true"></div>
   </div>
 </div>
@@ -4865,6 +4869,45 @@ body:has(#photoView) #toast{z-index:12310!important}
   border-color:transparent!important;
 }
 #figureView .fig-actions button[data-hold]{background:#fffdfef5!important;border-color:#efbfd3!important}
+#figureView .fig-repertoire,#figureView .fig-live{
+  display:flex;align-items:center;gap:5px;justify-content:space-between
+}
+#figureView .fig-repertoire>div{display:flex;flex:1;gap:3px;padding:3px;border-radius:24px;background:#ffe1ebcc}
+#figureView .fig-repertoire button,#figureView .fig-live button{
+  min-height:35px;font-size:clamp(12px,3.45vw,14px)!important;
+  white-space:nowrap;padding:4px 10px!important
+}
+#figureView .fig-repertoire [data-group]{
+  flex:1;min-height:32px;background:none!important;border:none!important;
+  padding:4px!important;box-shadow:none!important
+}
+#figureView .fig-repertoire [data-group][aria-pressed=true]{
+  color:#a62557!important;background:#fffafc!important;box-shadow:0 2px 5px #b8467030!important
+}
+#figureView .fig-repertoire [data-concert]{
+  background:linear-gradient(112deg,#923661,#b23c76 64%,#ab5291)!important;
+  color:white!important;border:1px solid #ffffffc4!important;box-shadow:0 3px 9px #9c407b25!important
+}
+#figureView[data-stage]{background:radial-gradient(ellipse at 54% 22%,#70416d,#361f41 66%,#221936)}
+#figureView[data-stage] .fig-room>:is(.fig-actions,.fig-repertoire,.fig-strip,.fig-counter,.fig-clothes),
+#figureView[data-stage] [data-zoom]{display:none!important}
+#figureView[data-stage] .fig-stage{
+  background:radial-gradient(ellipse at 50% 79%,#e09caf45,transparent 59%);
+  border:1px solid #e5b5b64a;box-shadow:inset 0 -60px 70px #16081b52
+}
+#figureView[data-stage] .fig-halo{
+  border-color:#ffd99a74;outline-color:#ffe9b74a;
+  background:radial-gradient(ellipse 55% 5% at 50% 93%,#f491ae8f,transparent),
+    radial-gradient(ellipse at 53% 41%,#edbec4c2,#d88ca454 53%,transparent 76%);
+  box-shadow:0 8px 24px #ffd7a01c,inset 0 14px 34px #ffdfab26
+}
+#figureView[data-stage] .fig-head b,#figureView .fig-live b{color:#ffedd4}
+#figureView[data-stage] .fig-head:after{content:"";width:72px}
+#figureView .fig-live{gap:9px;padding:5px}
+#figureView .fig-live b{font-size:14px;white-space:nowrap}
+#figureView .fig-live progress{width:60px;flex:1;height:5px;border:0;border-radius:6px;overflow:hidden;appearance:none}
+#figureView .fig-live progress::-webkit-progress-bar{background:#664369}
+#figureView .fig-live progress::-webkit-progress-value{background:linear-gradient(95deg,#fa86ae,#ffe6ae)}
 #figureView .fig-actions button[aria-pressed="true"]{
   color:#fff!important;background:linear-gradient(150deg,#ea729c,#c53375)!important;
   border-color:#da5794!important;box-shadow:0 2px 6px #d9368029!important;
@@ -4880,6 +4923,12 @@ body:has(#photoView) #toast{z-index:12310!important}
 }
 .fig-clothes i{display:block;overflow:hidden;width:36px;height:36px;border-radius:100%;background:#fbd1dd}
 .fig-clothes img{width:100%;display:block;transform:scale(3.1) translateY(-13%);transform-origin:50% 0}
+.fig-clothes [data-nocturne] i{background:linear-gradient(150deg,#ffdae9,#b6a9df)}
+.fig-clothes [data-nocturne] img{transform:scale(3.6) translateY(-13%)}
+@media(max-width:365px){
+  #figureView .fig-clothes.full{gap:3px}
+  #figureView .fig-clothes.full button{font-size:11px!important}
+}
 #figureView button[aria-pressed="true"]{border-color:#ef69a1!important;color:white!important;
   background:linear-gradient(#f58cad,#d93981)!important;box-shadow:0 4px 11px #cf397a33,inset 0 1px 2px #fff9!important}
 .fig-sample .fig-head:after,.fig-opened .fig-head:after{content:'';width:72px}
@@ -4981,6 +5030,6 @@ body:has(#photoView) #toast{z-index:12310!important}
   #figureView .fig-clothes button{min-height:43px;padding:3px!important}
 }
 </style>
-<script src="assets/boot.js?v=01449" data-build="01449"></script>
+<script src="assets/boot.js?v=01450" data-build="01450"></script>
 </body>
 </html>

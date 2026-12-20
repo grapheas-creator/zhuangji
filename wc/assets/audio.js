@@ -14,7 +14,7 @@
   let muted=read('pcbs_audio_muted')==='1',coachOn=read('pcbs_coach_voice')!=='0';
   let ready=false,hidden=document.hidden,hold=true,theme='title',record=null;
   let ctx,master,musicGain,effectsGain,voiceGain,bank,bankTask,deck,retired,voice;
-  let activePreview='',pendingCue=null,scoreSerial=0,lastAction=-Infinity;
+  let activePreview='',pendingCue=null,scoreSerial=0,lastAction=-Infinity,beforeShow=null;
   const streamOnly=new Set();
   const sounds=new Map(),last=new Map(),rounds=new Map();
   const sceneEffects=['shutter','knock','tea','message'];
@@ -96,7 +96,16 @@
     }
   }
   function usableMusic(){
-    return enabled()&&levels.music>0&&!record&&activePreview!=='music';
+    const frozen=theme==='nocturne'&&byId('figureView')?.dataset.stage==='held';
+    return enabled()&&levels.music>0&&!frozen&&!record&&activePreview!=='music';
+  }
+  function alignShow(el){
+    // Keep the sound with the animation if a muted or buffering player
+    // rejoins the performance partway through.
+    const time=byId('figureView')?.querySelector('.fig-live progress')?.value||0;
+    if(!el.ended&&el.currentTime+.12<time){
+      try{el.currentTime=time;}catch{}
+    }
   }
   function pauseScore(){
     dispose(retired);retired=null;
@@ -155,7 +164,7 @@
         deck={bus,trim:1,clock:true,el:WCScore(ctx,bus,track,asset(track))};
       }else{
         const el=new Audio();
-        el.loop=true;
+        el.loop=track!=='nocturne';
         deck=channel(el,musicGain);
         el.src=asset(track);
       }
@@ -174,6 +183,7 @@
       };
       el.onplaying=()=>{
         if(deck!==current||!usableMusic()){el.pause();return;}
+        if(current.name==='nocturne')alignShow(el);
         playIntro(current);
         if(current.bus){
           const t=ctx.currentTime;
@@ -183,7 +193,10 @@
       };
     }
     // 部分 WebView 不允许自动播放。保留暂停状态，等下一次真实操作再试。
-    if(deck.el.paused)deck.el.play().catch(()=>{});
+    if(deck.el.paused){
+      if(track==='nocturne')alignShow(deck.el);
+      deck.el.play().catch(()=>{});
+    }
   }
   function focusRecord(ch){
     record=ch;
@@ -393,6 +406,7 @@
       if(id==='policeCaseVisit'||plot.dataset.closed==='true')return 'report';
       return 'story';
     }
+    if(byId('figureView')?.dataset.stage)return 'nocturne';
     const flags=document.body.classList;
     if(flags.contains('title-open'))return 'title';
     if(byId('diffPick'))return 'cafe';
@@ -412,6 +426,13 @@
     const busy=next!=='shop'||!!byId('hoOverlay')||!!byId('dayOpen');
     const layer=next==='encore'?(byId('plotEvent')?.dataset.listen||''):'';
     if(next===theme&&busy===hold&&audition===layer)return;
+    if(next==='nocturne'&&theme!=='nocturne'){
+      // 暂存当前播放头。演出结束或被打断后从原来的小节继续。
+      pauseScore();
+      beforeShow=deck;deck=null;
+    }else if(theme==='nocturne'&&next!=='nocturne'){
+      dispose(deck);deck=beforeShow;beforeShow=null;
+    }
     audition=layer;
     if(next!==theme)sceneEffects.forEach(stopCue);
     theme=next;hold=busy;
@@ -488,6 +509,17 @@
   window.addEventListener('pageshow',()=>visibility(document.hidden));
   for(const type of ['pointerdown','touchend','keydown'])document.addEventListener(type,gesture,{passive:true,capture:true});
   window.WCAudio={
+    // 只在玩家点播「夜曲」时短暂接管音乐。保留原来的曲目、唱片播放意图与音量。
+    figureStage(){
+      const last=theme;
+      checkScene();
+      if(ready&&theme===last&&theme==='nocturne')startScore();
+    },
+    get figureTime(){
+      if(deck?.name!=='nocturne'||!enabled()||levels.music<=0||deck.el.error)return null;
+      if(deck.el.ended)return 24;
+      return !deck.el.paused&&deck.el.readyState>=2&&deck.el.currentTime>0?deck.el.currentTime:null;
+    },
     start,checkScene,levels,fx,setVolume,toggleMute,toggleCoach,preview,stopPreview,say,speak,stopVoice,focusRecord,
     recordChannel:el=>channel(el,musicGain),
     setRecordLevel(ch,value){

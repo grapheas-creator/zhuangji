@@ -74,6 +74,65 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(r["file"], r["id"] + ".wav")
                 self.assertTrue(r["spoken"] and r["voice"])
 
+    def test_nocturne_pack(self):
+        import gzip
+        import struct
+        path=ROOT/"wc/assets/nocturne.bin"
+        data=gzip.decompress(path.read_bytes())
+        self.assertEqual(data[:4],b'MG03')
+        size,=struct.unpack_from('<I',data,4)
+        header=json.loads(data[8:8+size])
+        groups=header['groups']
+        keys=header['keys']
+        self.assertEqual((header['fps'],header['length']),(15,180))
+        self.assertEqual(len(set(groups)),18)
+        self.assertEqual(keys[-1],'Warmth')
+        self.assertTrue({'Head','Treasure','FoldedArms'}<=set(groups))
+        self.assertEqual(len(header['fingers']),15)
+        for k,bone in enumerate(header['fingers']):
+            self.assertEqual(len(bone),6)
+            if k%3:
+                self.assertEqual(header['fingers'][k-1][3:],bone[:3])
+        at=8+size
+        stride=2*(7*len(groups)+len(keys))
+        for clip in range(2):
+            end=at+header['length']*stride
+            first=struct.unpack_from(f'<{stride//2}h',data,at)
+            last=struct.unpack_from(f'<{stride//2}h',data,end)
+            self.assertLessEqual(max(abs(a-b) for a,b in zip(first,last)),7)
+            at=end+stride
+        triangles=0
+        for name in groups:
+            n,count,changes=struct.unpack_from('<III',data,at)
+            self.assertTrue(0<n<=65535 and count>0 and count%3==0,name)
+            self.assertLessEqual(max(data[at+26:at+12+15*n:15]),169)
+            if name=='FoldedArms':
+                arm=data[at+26:at+12+15*n:15]
+            at+=12+15*n
+            prev=0
+            for (diff,) in struct.iter_unpack('<H',data[at:at+2*count]):
+                prev=(prev+diff)&65535
+                self.assertLess(prev,n)
+            at+=2*count
+            triangles+=count//3
+            for index,key,*_ in struct.iter_unpack('<HBhhh',data[at:at+9*changes]):
+                self.assertLess(index,n)
+                self.assertLess(key,len(keys)-1)
+            at+=9*changes
+        self.assertEqual(len(data)-at,7*header['weights'])
+        seen=set()
+        digits=set()
+        for index,ab,cd,b,c,d in struct.iter_unpack('<HBBBBB',data[at:]):
+            self.assertNotIn(index,seen)
+            self.assertEqual(arm[index],167)
+            self.assertGreaterEqual(255-b-c-d,b-2)
+            self.assertTrue(b>=c>=d)
+            seen.add(index)
+            digits.add(ab>>4)
+        self.assertEqual(set(range(1,16))-digits,set())
+        self.assertLess(triangles,180000)
+        self.assertLess(path.stat().st_size,1600000)
+
     def test_figure_packs(self):
         import gzip
         import struct
@@ -2144,7 +2203,7 @@ class GameTests(unittest.TestCase):
         self.js("newGame(true)")
         self.assertTrue(self.js("!MusicPlayer.state.open&&!mNav.classList.contains('has-record')&&WCAudio.shopTrack==='shop'"))
 
-    def test_records_hold_skip_and_unreadable_files(self):
+    def load_record_pack(self):
         # Route the same files supplied by the APK. No music pack is served by Pages.
         import zipfile
         pack = zipfile.ZipFile(ROOT / "apk/music.zip")
@@ -2160,6 +2219,9 @@ class GameTests(unittest.TestCase):
         self.p.reload()
         self.wait_ready()
         self.p.wait_for_function("MusicPlayer.state.ready")
+
+    def test_records_hold_skip_and_unreadable_files(self):
+        self.load_record_pack()
         self.js("""()=>{
           state.gramo={own:{legend:1,seven:1}};
           __GRAMO.sync();MusicPlayer.play(0);
@@ -2256,6 +2318,111 @@ class GameTests(unittest.TestCase):
           };
         }""")
 
+    def test_free_build_closeups_follow_each_successful_install(self):
+        self.prepare_counter()
+        self.p.emulate_media(reduced_motion="no-preference")
+        self.js("""()=>{
+          job().igOnly=false;
+          components.gpu=G.find(p=>p.len<=components.case.mg);
+          window.firstCase=stock('case',15);
+          openStock('case');
+        }""")
+        self.assertTrue(self.js("!_benchDemoOn && !build.case && state.inv.length===1"))
+        self.p.locator("#shopList [data-install]").click()
+        self.p.wait_for_function("buildFlash.matches('.on.ready') && buildFlash.querySelector('[data-piece=case].fitting')")
+        self.assertTrue(self.js("""bfPart.textContent===components.case.n && bfLabel.textContent==='机箱已就位' &&
+          autoSaveData().build.case.uid===firstCase && !autoSaveData().state.inv.length &&
+          !buildFlash.classList.contains('reveal')"""))
+        self.assertEqual(self.js("__WC_BACK()"),"closed")
+        self.assertTrue(self.js("!_benchDemoOn && buildFlash.inert && totalCost()===15"))
+        for action, label in [
+            ("fit('mb',45)", "主板已就位"), ("fit('cpu',12)", "CPU 已装好"),
+            ("applyPaste()", "硅脂已涂好"), ("fit('ram',50)", "内存已插好"),
+            ("fit('cooler',16)", "散热器已固定"), ("fit('disk',10)", "硬盘已装好"),
+            ("fit('psu',60)", "电源已就位"), ("fit('gpu',59)", "显卡已装好")]:
+            with self.subTest(action=action):
+                self.js(action)
+                self.p.wait_for_function("buildFlash.matches('.on.ready')&&bfImg.naturalWidth>0")
+                self.assertEqual(self.js("bfLabel.textContent"),label)
+                if "ram" in action:
+                    self.assertTrue(self.js("""buildFlash.querySelector('[data-piece=ram].fitting image') &&
+                      buildFlash.querySelector('.board-paste') && autoSaveData().build.paste"""))
+                if "psu" in action:  # This machine can finish on integrated graphics alone.
+                    self.assertTrue(self.js("""buildFlash.matches('.ready.reveal') && assembled() && !build.gpu1 &&
+                      buildFlash.querySelector('[data-piece=psu].fitting')&&
+                      !buildFlash.querySelector('[data-piece=gpu]')"""))
+                if "gpu" in action:
+                    self.assertTrue(self.js("""!buildFlash.classList.contains('reveal') &&
+                      buildFlash.querySelector('[data-piece=gpu].fitting')&&
+                      buildFlash.querySelector('[data-piece=psu]')&&buildFlash.querySelector('[data-piece=ram]')"""))
+                self.js("buildFlash.click()")
+                self.assertTrue(self.js("!_benchDemoOn && buildFlash.inert && !state.inv.length"))
+        self.assertTrue(self.js("""totalCost()===267 && state.panel==='inv' && !tutOn() &&
+            !autoSaveData().state.inv.length && autoSaveData().build.gpu1.part.n===components.gpu.n"""))
+        self.js("""()=>{
+          window.dup=stock('cpu',10);openStock('cpu');
+          const btn=document.querySelector('[data-install="'+dup+'"]');
+          btn.disabled=false;btn.click();
+        }""")
+        self.assertTrue(self.js("!_benchDemoOn && totalCost()===267 && state.inv[0].uid===dup"))
+
+    def test_free_build_closeup_timeout_error_and_restore(self):
+        self.prepare_counter()
+        self.p.emulate_media(reduced_motion="no-preference")
+        self.js("""()=>{
+          fit('mb',32,'taobao',B.find(p=>p.m2&&p.m==='DDR4'&&p.s==='AM4'));
+          bfImg.dispatchEvent(new Event('error'));
+        }""")
+        self.assertTrue(self.js("!_benchDemoOn && autoSaveData().build.mb && !state.inv.length"))
+        self.js("fit('disk',70,'taobao',ST.find(p=>p.kind==='m2'))")
+        self.p.wait_for_function("buildFlash.matches('.on.ready') && buildFlash.querySelector('[data-piece=disk].fitting')")
+        self.assertEqual(self.js("bfLabel.textContent"),"M.2 硬盘已固定")
+        self.js("restoreSave(autoSaveData())")
+        self.assertTrue(self.js("!_benchDemoOn && !state.inv.length && !!build.m2[0] && totalCost()===102"))
+        self.js("fit('ram',60,'taobao',M.find(p=>p.m==='DDR4'&&p.cap===8&&(p.mult||1)===1))")
+        self.p.wait_for_function("buildFlash.matches('.on.ready') && buildFlash.querySelector('[data-piece=ram].fitting')")
+        self.p.wait_for_function("!_benchDemoOn && buildFlash.inert")
+        self.assertTrue(self.js("totalCost()===162 && !build.cpu && ramTotal()===8 && !state.inv.length"))
+
+    def test_assembly_layers_cover_active_families_and_real_stock(self):
+        self.prepare_counter()
+        self.assertTrue(self.js("""()=>{
+          let seen=new Set();
+          for(const mb of B){
+            const fam=benchFam(mb);
+            const b=newBuild();
+            b.mb={part:mb};
+            b.cpu={part:C.find(p=>p.s===mb.s)||components.cpu};
+            b.paste=true;
+            b.rams[0]={part:components.ram};
+            for(const h of [null,{h:55},{h:140},{rad:240}]){
+              b.cooler=h?{part:h}:null;
+              const plate=WCAssembly.scene(b,fam,'');
+              if(!plate.src||/NaN|undefined|Infinity/.test(plate.markup)||
+                !plate.markup.includes('data-piece="ram"'))throw Error(mb.n);
+            }
+            seen.add(fam);
+          }
+          const legacy={n:'巧美 ITX 1U 立式',ff:['ITX']};
+          const trays=[null,...K.filter(c=>c.ff.length===1&&c.ff[0]==='ITX'),components.case,legacy];
+          for(const cs of trays){
+            const b=newBuild();b.case=cs?{part:cs}:null;
+            const bare=WCAssembly.scene(b,null,'');
+            if(bare?.markup.includes('data-piece="psu"'))return false;
+            b.psu={part:components.psu};
+            const assembled=WCAssembly.scene(b,null,'').markup;
+            if(!assembled.includes('data-piece="psu"'))return false;
+            if(assembled.includes(WCAssets.url('assets/bench/flex.webp'))!==(cs===legacy))return false;
+            b.psu=null;
+            if(WCAssembly.scene(b,null,'')?.markup!==bare?.markup)return false;
+          }
+          const wd=ST.find(p=>p.n==='西部数据 HDD 320G');
+          return seen.size>=16 && [...P,...ST,...B,...G,...C,...M,...K,...H].every(p=>!!pictExact(p)) &&
+            pictExact(wd)===WCAssets.url('assets/bench/hdd.webp') && pict(wd)!==photoOfModel(wd.n) &&
+            pictExact(P.find(p=>p.n==='海韵 PRIME 650W'))===PART_PHOTO['海韵 PRIME 650W'] &&
+            pictExact(P.find(p=>p.n==='长城 GW-ATX200JD'))===WCAssets.url('assets/bench/psu.webp');
+        }"""))
+
     def test_stock_is_exclusive_across_benches_and_saves(self):
         self.prepare_counter()
         self.js("""()=>{
@@ -2297,8 +2464,8 @@ class GameTests(unittest.TestCase):
         for _ in range(2):
             self.assertTrue(self.js("""totalCost()===173&&build.paste&&!!build.cooler&&
               benchPhoto().src===BENCH_IMG['115x_2'].cool&&autoSaveData().build.paste&&
-              !!document.querySelector('#art2d .board-layers image')&&
-              !document.querySelector('#art2d .board-layers g')&&!document.querySelector('#btnPaste')"""))
+              !!document.querySelector('#art2d [data-piece=ram] image')&&
+              !document.querySelector('#art2d .board-paste')&&!document.querySelector('#btnPaste')"""))
             self.assertIn("已涂硅脂",self.p.locator(".slot[data-k=cpu]").inner_text())
             self.assertIn("内存 8G",self.p.locator("#art2d .bpTag").inner_text())
             self.js("roundTrip();mViewSet('bench',true)")
@@ -2307,7 +2474,7 @@ class GameTests(unittest.TestCase):
             self.assertTrue(self.js("!!build.mb&&!!build.cpu&&!!build.cooler&&build.paste&&!state.inv.length"))
             self.assertIn("散热器",self.p.locator("#toast").text_content())
         self.p.locator(".slot[data-k=cooler] [data-rm]").click()
-        self.assertTrue(self.js("""build.paste&&!build.cooler&&document.querySelector('#art2d .board-layers g')!==null&&
+        self.assertTrue(self.js("""build.paste&&!build.cooler&&document.querySelector('#art2d .board-paste')!==null&&
           planPart('cooler',components.cooler).error===undefined && !document.querySelector('#btnPaste')"""))
         self.p.locator(".slot[data-k=cpu] [data-rm]").click()
         self.assertTrue(self.js("!build.paste&&!build.cpu&&removeSlot('mb')===false&&!!build.mb"))
@@ -3057,6 +3224,239 @@ class GameTests(unittest.TestCase):
         self.assertTrue(self.js("WCPeople.unlocked(JSON.parse(localStorage.getItem(SAVE)).state.journal).includes('quartet')"))
         self.assertEqual(self.js('__WC_BACK()'),'closed')
         self.assertIn('全套收藏',p.locator('[data-figure-shop]').inner_text())
+
+    def test_nocturne_purchase_and_reload(self):
+        self.prepare_street(52)
+        p=self.p
+        p.set_viewport_size({'width':320,'height':568})
+        self.js("""()=>{
+          const b=state.journal;
+          for(const key of ['mini','quiet','lamp'])b.completed[key]={day:state.day};
+          state.story.done.g5=true;state.cash=188799;state.todayOut=20;
+          state.life.figures={pilot:true,lantern:true,vr:true};
+          const pack=WCAssets.pack;
+          window.reads=[];
+          WCAssets.pack=path=>{if(path.includes('nocturne.bin'))reads.push(path);return pack(path)};
+          WCFigure.open(state,'nocturne');
+        }""")
+        self.assertTrue(p.locator('[data-buy-figure]').is_disabled())
+        self.assertTrue(p.locator('#figureView canvas').is_hidden())
+        self.assertTrue(p.locator('.fig-repertoire').is_hidden())
+        self.assertTrue(p.locator('[data-concert]').is_hidden())
+        self.assertTrue(p.locator('#figureView [data-zoom]').is_hidden())
+        self.assertTrue(self.js("""Array.from(document.querySelectorAll('.fig-clothes button'))
+            .every(btn=>btn.getBoundingClientRect().right<=innerWidth&&btn.scrollWidth<=btn.clientWidth+2)"""))
+        self.js("WCFigure.close();state.cash=200000;WCFigure.open(state,'nocturne')")
+        p.locator('[data-buy-figure]').click()
+        self.assertIn('188,800',p.locator('.fig-confirm').inner_text())
+        self.assertEqual(self.js('reads'),[])
+        self.js("""()=>{const pay=document.querySelector('[data-pay]');pay.click();pay.click()}""")
+        p.locator('.fig-ticket').wait_for()
+        self.assertFalse(p.locator('[data-family]').is_visible())
+        self.assertIn('某菇 · 夜曲',p.locator('.fig-ticket').inner_text())
+        self.assertEqual(self.js('[state.cash,state.todayOut,state.life.figures.nocturne,!!state.journal.completed.quartet]'),
+                         [11200,188820,True,False])
+        p.locator('[data-display]').click()
+        self.assertEqual(self.js("autoSaveData().state.journal.figurine"),'nocturne')
+        self.assertEqual(self.js("reads"),['assets/nocturne.bin'])
+        self.js("WCFigure.close()")
+        p.reload()
+        self.wait_ready()
+        self.js("restoreSave(autoSaveData());openPcDesk()")
+        self.assertIn('某菇',p.locator('.pd-figure').get_attribute('aria-label'))
+        p.locator('.pd-figure').click()
+        self.assertTrue(p.locator('#figureView [data-buy-figure]').is_hidden())
+        self.assertEqual(self.js('[state.cash,!!state.journal.completed.quartet]'),[11200,False])
+
+    def open_nocturne(self):
+        self.prepare_street(52)
+        if not self.js("!!document.createElement('canvas').getContext('webgl')"):
+            self.skipTest("WebGL unavailable")
+        self.js("""()=>{
+          const make=WCNocturne.create;
+          WCNocturne.create=bytes=>(window.mogu=make(bytes));
+          state.story.done.g5=true;state.journal.completed.mini={day:state.day};
+          state.life.figures={pilot:true,nocturne:true};
+          WCFigure.open(state,'nocturne');
+        }""")
+        ready="!document.querySelector('.fig-strip [role=status]').textContent.includes('正在')"
+        self.p.wait_for_function(ready)
+        self.assertTrue(self.p.locator('#figureView canvas').is_visible())
+        return ready
+
+    def test_nocturne_performance_and_switch(self):
+        ready=self.open_nocturne()
+        result=self.js("""()=>{
+          document.querySelector('[data-hold]').click();
+          const head=mogu.root.getObjectByName('Head');
+          const pos=head.geometry.getAttribute('position'),before=pos.array.slice();
+          const clip=name=>{
+            mogu.play(name);
+            return [mogu.advance(410),mogu.advance(13000)];
+          };
+          const list=Object.keys(WCNocturneMotion.durations).map(name=>{
+            if(name!=='concert')return clip(name);
+            mogu.play(name);
+            return [mogu.advance(410),mogu.advance(23600)];
+          });
+          mogu.dress();mogu.play('shy');mogu.advance(8000);
+          return [list,head.material.uniforms.blush.value>.8,pos.array.some((v,i)=>v!==before[i]),
+            pos.array.every(Number.isFinite)];
+        }""")
+        names='phones offer hide cheer turn bow orbit steps concert hello laugh startled shy'.split()
+        self.assertEqual(result,[[[action,'idle'] for action in names],True,True,True])
+        self.js("document.querySelector('[data-zoom]').click()")
+        self.assertEqual(self.p.locator('#figureView [data-zoom]').inner_text(),'看唱片')
+        self.js("document.querySelector('[data-suit=pilot]').click()")
+        self.p.wait_for_function(ready)
+        self.assertFalse(self.js('mogu.root.visible'))
+        self.js("document.querySelector('[data-nocturne]').click()")
+        self.assertTrue(self.js('mogu.root.visible'))
+        self.js("document.querySelector('[data-group=\"2\"]').click()")
+        self.assertEqual(self.p.locator('[data-act=laugh]').inner_text(),'浅笑')
+        self.js('WCFigure.close()')
+        self.assertEqual(self.p.locator('#figureView').count(),0)
+
+    def test_nocturne_interruptions_and_joints(self):
+        self.open_nocturne()
+        summary=self.js("""()=>{
+          const tap=s=>document.querySelector(s).click();
+          tap('[data-hold]');
+          const arm=mogu.root.getObjectByName('FoldedArms');
+          const {realQ,dualQ}=arm.material.uniforms;
+          const same=(i,j)=>realQ.value[i].equals(realQ.value[j]);
+          mogu.dress();mogu.play('hello');mogu.advance(1440);
+          const moves=!same(15,19)&&!same(15,31);
+          const names=WCNocturneMotion.groups.flatMap(g=>Object.keys(g.items));
+          const finite=()=>[...realQ.value,...dualQ.value].every(q=>q.toArray().every(Number.isFinite));
+          let good=true;
+          for(const key of names)for(const next of names){
+            mogu.dress();mogu.play(key);
+            mogu.advance(1000*WCNocturneMotion.durations[key]*.45);
+            const last=realQ.value.map(r=>r.clone());
+            mogu.play(next);mogu.advance(0);
+            good=good&&finite()&&last.every((r,i)=>Math.abs(r.dot(realQ.value[i]))>.99999);
+            mogu.advance(133);
+            good=good&&finite();
+          }
+          mogu.dress();
+          const cam=new THREE.OrthographicCamera(-.45,.45,.9,-.9,.01,9);
+          cam.position.set(0,.88,3);
+          cam.lookAt(0,.736,0);cam.updateMatrixWorld();
+          const hit=(name,j,x,y,z)=>{
+            const p=mogu.locate(name,j,x,y,z,new THREE.Vector3()).project(cam);
+            return mogu.hit(cam,p.x,p.y);
+          };
+          const taps=[hit('Head',2,0,1.242,.116),hit('Hood',2,0,1.392,0),
+            hit('Treasure',8,-.025,.966,.13),hit('FoldedArms',12,-.109,.95,.143),
+            hit('Headphones',1,-.047,1.116,.083),hit('FoldedArms',15,.025,.855,.189),
+            hit('Cape',5,0,.55,0),hit('Skirt',0,0,.193,0)];
+          for(let i=0;i<4;i++)for(const key of names)tap('[data-act='+key+']');
+          return [moves,good,realQ.value.length,names.length,
+            document.querySelectorAll('.fig-actions [data-act]:not([hidden])').length,taps];
+        }""")
+        self.assertEqual(summary,[True,True,32,12,4,'laugh hide orbit offer phones cheer turn bow'.split()])
+        self.assertEqual(self.p.locator('.fig-actions [aria-pressed=true]').inner_text(),'听歌')
+        self.js("document.querySelector('[data-group=\"0\"]').click()")
+        self.p.wait_for_timeout(180)
+        self.assertTrue(self.p.locator('[data-act=phones]').is_visible())
+        self.js("document.querySelector('[data-act=phones]').click()")
+        self.p.wait_for_function('mogu.shot.release>.01')
+        frozen=self.js("()=>{document.querySelector('[data-hold]').click();return mogu.time;}")
+        self.p.wait_for_timeout(180)
+        self.assertEqual(self.js('mogu.time'),frozen)
+        self.js('WCFigure.close()')
+
+    def test_nocturne_right_hand_motion(self):
+        self.open_nocturne()
+        angles,closes=self.js("""()=>{
+          document.querySelector('[data-hold]').click();
+          const rig=WCNocturneMotion.make();
+          const vec=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
+          // Local axes of the right palm and forearm in the model's rest pose.
+          const along=vec(.04573,.00801,.00854);
+          const back=along.clone().cross(vec(0,1,0)).normalize();
+          const side=back.clone().cross(along);
+          const arm=vec(.130,.007,.105);
+          let lateral=0,bend=0,step=0;
+          for(const name of ['phones','hello','cheer']){
+            let last=null;
+            for(let i=0;i<=Math.round(30*WCNocturneMotion.durations[name]);i++){
+              rig.poseFrame(WCNocturneMotion.sample(name,i/30));
+              const wrist=rig.joints[15].r;
+              const axis=arm.clone().applyQuaternion(rig.joints[14].r).applyQuaternion(wrist.clone().invert());
+              lateral=Math.max(lateral,Math.abs(Math.asin(side.dot(axis))));
+              bend=Math.max(bend,Math.abs(Math.atan2(back.dot(axis),along.dot(axis))));
+              if(last)step=Math.max(step,last.angleTo(wrist));
+              last=wrist.clone();
+            }
+          }
+          mogu.dress();mogu.play('cheer');mogu.advance(1200);
+          const q=mogu.root.getObjectByName('FoldedArms').material.uniforms.realQ.value;
+          const curled=[19,22,25,28,31].every(i=>Math.abs(q[i].dot(q[15]))<.995);
+          // Changing the gesture mid-wave has a separate return path.
+          let returning=0,turn=0;
+          for(const next of ['orbit','steps']){
+            mogu.dress();mogu.play('hello');mogu.advance(1360);mogu.play(next);
+            let last=null;
+            for(let i=0;i<24;i++){
+              mogu.advance(i?1000/30:0);
+              rig.poseFrame(mogu.shot);
+              const wrist=rig.joints[15].r;
+              if(last)turn=Math.max(turn,last.angleTo(wrist));
+              last=wrist.clone();
+              if(mogu.shot.release<=.06)continue;
+              const axis=arm.clone().applyQuaternion(rig.joints[14].r).applyQuaternion(wrist.clone().invert());
+              returning=Math.max(returning,Math.abs(Math.asin(side.dot(axis))));
+            }
+          }
+          return [[lateral,bend,step,returning,turn].map(a=>a*180/Math.PI),curled];
+        }""")
+        for angle,limit in zip(angles,[20,37,15,22,18]):
+            self.assertLess(angle,limit)
+        self.assertTrue(closes)
+        self.js("WCFigure.close()")
+
+    def test_nocturne_stage_restores_music(self):
+        self.load_record_pack()
+        self.open_nocturne()
+        p=self.p
+        self.js("""()=>{
+          state.gramo={own:{legend:1,seven:1},intro:1};
+          __GRAMO.sync();MusicPlayer.play(9);
+        }""")
+        p.wait_for_function("MusicPlayer.state.playing&&MusicPlayer.state.el.currentTime>.05")
+        p.locator('[data-concert]').click()
+        p.wait_for_function("WCAudio.figureTime>.1&&mogu.time>.05")
+        self.assertTrue(self.js('MusicPlayer.state.requested&&MusicPlayer.state.el.paused&&!WCAudio.status.record'))
+        before=self.js('MusicPlayer.state.el.currentTime')
+        p.locator('[data-freeze]').click()
+        held=self.js('[mogu.time,WCAudio.status.position]')
+        self.assertEqual(p.locator('#figureView').get_attribute('data-stage'),'held')
+        p.wait_for_timeout(250)
+        self.assertEqual(self.js('[mogu.time,WCAudio.status.position]'),held)
+        self.js("()=>{WCAudio.toggleMute();document.querySelector('[data-freeze]').click()}")
+        p.wait_for_function("start=>mogu.time>start+.5",arg=held[0])
+        t=self.js('mogu.time')
+        self.js("WCAudio.toggleMute()")
+        p.wait_for_function('t=>WCAudio.figureTime>=t&&mogu.time>t+.05',arg=t)
+        self.assertEqual(self.js('__WC_BACK()'),'closed')
+        self.assertTrue(p.locator('.fig-live').is_hidden())
+        self.assertTrue(p.locator('[data-concert]').is_visible())
+        p.wait_for_function("MusicPlayer.state.playing&&WCAudio.status.record")
+        self.assertGreaterEqual(self.js('MusicPlayer.state.el.currentTime'),before-.05)
+        self.assertEqual(self.js('MusicPlayer.state.el.dataset.file'),'m10.ogg')
+        self.js('MusicPlayer.pause()')
+        p.wait_for_function("WCAudio.status.score==='shop'&&WCAudio.status.position>.2")
+        self.js("()=>{WCAudio.toggleMute();document.querySelector('[data-concert]').click()}")
+        self.assertIsNone(self.js('WCAudio.figureTime'))
+        self.js("mogu.advance(24000)")
+        p.wait_for_function("!document.querySelector('#figureView').dataset.stage")
+        self.assertTrue(self.js('WCAudio.muted&&!MusicPlayer.state.requested'))
+        self.js("WCAudio.toggleMute()")
+        p.wait_for_function("WCAudio.status.score==='shop'")
+        self.assertGreaterEqual(self.js('WCAudio.status.position'),.18)
+        self.js('WCFigure.close()')
 
     def test_figure_purchase_is_bound_to_original_save(self):
         self.prepare_street(7)

@@ -1,22 +1,29 @@
-// 墨桀的手办。柜台陈列静态样品，只为已购款解压模型和创建 WebGL 上下文。
+// 柜台陈列静态样品，只为已购款解压模型和创建 WebGL 上下文。
 window.WCFigure=(()=>{
   'use strict';
   let current=null;
-  const labels={pilot:'飞行夹克',lantern:'灯会裙装',vr:'VR 同游',lamp:'爪印灯'};
-  const prices={pilot:48800,lantern:88800,vr:138800,lamp:228800};
+  const seasons=['pilot','lantern','vr','lamp'];
+  const labels={pilot:'飞行夹克',lantern:'灯会裙装',vr:'VR 同游',lamp:'爪印灯',nocturne:'某菇 · 夜曲'};
+  const prices={pilot:48800,lantern:88800,vr:138800,lamp:228800,nocturne:188800};
   const sayings={
     pilot:'她说这副风镜是防风的。可她一次也没拉下来过。',
     lantern:'裙子缝了三回。头两回忘了给尾巴留洞。',
     vr:'她说只玩十分钟。天都亮了。',
-    lamp:'爪印是旺财的。我只借了个模子。'
+    lamp:'爪印是旺财的。我只借了个模子。',
+    nocturne:'这张唱片我没卖。你要是想听，来找我。'
   };
   const lamp=[-.305,1.015,.236],controller=[-.264,1.182,.209];
   const actions={hello:'招手',laugh:'偷笑',startled:'吓一跳',shy:'委屈'};
+  const groups=WCNocturneMotion.groups;
+  const listening=Object.assign({},...groups.map(g=>g.items));
+  const special=k=>k==='nocturne';
+  const character=k=>special(k)?'某菇':'墨桀';
   function available(book,k){
-    return k==='pilot'||k==='lantern'||(k==='vr'&&book.completed?.quiet)||(k==='lamp'&&book.completed?.lamp);
+    return special(k)||k==='pilot'||k==='lantern'||(k==='vr'&&book.completed?.quiet)||(k==='lamp'&&book.completed?.lamp);
   }
   const story=k=>k==='vr'||k==='lamp';
-  const still=key=>WCAssets.url('assets/mojie-'+key+'.webp');
+  const model=k=>special(k)?'nocturne':story(k)?'figure-story':'figure';
+  const still=key=>WCAssets.url(special(key)?'assets/nocturne.webp':'assets/mojie-'+key+'.webp');
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const known=s=>WCJournal.enabled(s)&&WCPeople.known(s,'mogu');
   const owns=(s,k)=>s.life?.figures?.[k]===true;
@@ -24,9 +31,9 @@ window.WCFigure=(()=>{
   function addShelf(root,s){
     if(!root||!known(s))return;
     const b=WCJournal.restore(s),visited=!!b.completed.mini;
-    const looks=Object.keys(labels).filter(k=>available(b,k));
-    const n=looks.filter(k=>owns(s,k)).length;
-    const sub=!visited?'她捎来了一个小盒子。':n===4?'全套收藏 · 四季同框':'已收藏 '+n+' / 4 款';
+    const n=seasons.filter(k=>owns(s,k)).length;
+    const sub=!visited?'她捎来了一个小盒子。':
+      (n===4?'全套收藏':'墨桀 '+n+' / 4')+(owns(s,'nocturne')?' · 夜曲已藏':' · 某菇「夜曲」');
     root.innerHTML=`<button data-figure-shop>${portrait()}<span>某菇的手办铺<small>${sub}</small></span>
       <b>${visited?'逛逛':'拆开看看'} ›</b></button>`;
     root.firstElementChild.onclick=()=>WCJournal.visitFigureShop(s);
@@ -155,7 +162,7 @@ window.WCFigure=(()=>{
     if(!s.journal?.completed?.mini||!owns(s,k)||!available(s.journal,k)||!known(s))return;
     const btn=document.createElement('button');
     btn.className='pd-figure';
-    btn.setAttribute('aria-label','墨桀的手办 · '+labels[k]);
+    btn.setAttribute('aria-label',special(k)?labels[k]:'墨桀的手办 · '+labels[k]);
     btn.innerHTML=`<img src="${still(k)}" alt="">`;
     btn.onclick=()=>open(s);
     root.appendChild(btn);
@@ -183,13 +190,23 @@ window.WCFigure=(()=>{
         <button data-family hidden>四季同框 · 查看纪念照　›</button>
         <div class="fig-receive"><button data-keep>收好</button><button data-display>摆到桌面</button></div>
       </section>
+      <div class="fig-repertoire" hidden>
+        <div role="group" aria-label="切换动作组">
+          ${groups.map(({title},i)=>`<button data-group="${i}" aria-pressed="false">${title}</button>`).join('')}
+        </div>
+        <button data-concert aria-pressed="false">♫ 夜曲 · 24 秒</button>
+      </div>
       <div class="fig-actions" role="group" aria-label="墨桀的动作" hidden>
-        ${Object.entries(actions).map(([k,text])=>`<button data-act="${k}" aria-pressed="false">${text}</button>`).join('')}
+        ${Object.entries(listening).map(([k,text])=>`<button data-act="${k}" aria-pressed="false">${text}</button>`).join('')}
         <button data-hold aria-pressed="false">定格</button>
+      </div>
+      <div class="fig-live" hidden>
+        <b>♫　夜曲</b><progress max="24" value="0" aria-label="夜曲演出进度"></progress>
+        <button data-freeze>暂停</button><button data-stop>结束</button>
       </div>
       <div class="fig-strip"><button data-spin hidden aria-pressed="false">转一圈</button>
         <span role="status">正在打开手办柜…</span><button data-light hidden>点灯</button><button data-reset hidden>回正</button></div>
-      <div class="fig-clothes${looks.length>2?' collection':''}">${looks.map(k=>`<button data-suit="${k}"><i><img src="${still(k)}" alt=""></i>${labels[k]}</button>`).join('')}</div>
+      <div class="fig-clothes collection${looks.length===5?' full':''}">${looks.map(k=>`<button ${special(k)?'data-nocturne':'data-suit="'+k+'"'} data-style="${k}"><i><img src="${still(k)}" alt=""></i>${special(k)?'某菇':labels[k]}</button>`).join('')}</div>
       <div class="fig-counter" aria-live="polite">
         <div class="fig-price"><strong></strong><small></small></div>
         <button data-card hidden>收藏卡</button>
@@ -214,6 +231,9 @@ window.WCFigure=(()=>{
     let pending='',purchased=false,receiving=false;
     let renderer,scene,paint,glow,camera,raf=0,disposed=false,playing=false,ready=false;
     const reactions=$('.fig-actions'),hold=$('[data-hold]'),buttons=el.querySelectorAll('[data-act]');
+    const repertoire=$('.fig-repertoire'),concert=$('[data-concert]'),live=$('.fig-live'),timeline=live.querySelector('progress');
+    const groupTabs=repertoire.querySelectorAll('[data-group]'),freeze=$('[data-freeze]');
+    let chapter=0,onStage=false,targetPoint;
     let portraitView=false,detail=false,lit=false,request=0,actor=null,held=false,gesture='',tapped=null,nextAction=0;
     let motionClock=0,elapsed=0;
     let last=0,turn=0,yaw=-.27,pitch=.105,scale=1,focus=.736;
@@ -224,33 +244,41 @@ window.WCFigure=(()=>{
       const width=stage.clientWidth,height=stage.clientHeight;
       if(!width||!height)return;
       const aspect=width/height;
-      const side=Math.sin(yaw),front=Math.cos(yaw);
-      const full=Math.max(.94,(story(outfit) ? .534 : .505)/aspect);
+      const isMogu=special(outfit);
+      const move=isMogu&&actor?.shot;
+      const guided=move&&!portraitView&&!detail&&scale<=1.05&&!points.size;
+      const angle=guided?yaw+move.pan:yaw;
+      const side=Math.sin(angle),front=Math.cos(angle);
+      scene.rotation.y=angle;
+      const full=Math.max(isMogu ? .907 : .94,(story(outfit) ? .534 : isMogu ? .421 : .505)/aspect);
       // 近看时也给招手的指尖和耳朵留出位置，手动双指放大不受限制。
-      const margin=outfit==='vr' ? .406 : outfit==='lamp' ? .428 : .45;
-      if(portraitView)scale=Math.min(2.33,full*aspect/margin);
-      const half=full/scale;
+      const margin=outfit==='vr' ? .406 : outfit==='lamp' ? .428 : isMogu ? .237 : .45;
+      if(portraitView)scale=Math.min(isMogu?3.06:2.33,full*aspect/margin);
+      const half=full/(guided?1+move.dolly:scale);
       const wide=half*aspect;
-      const mid=clamp(focus,Math.min(half-.165,.736),Math.max(.736,1.623-half));
+      const point=move&&detail?actor.locate('Treasure',8,-.023,.95,.139,targetPoint):
+        move&&portraitView?actor.locate('Head',2,0,1.244,.074,targetPoint):null;
+      const centerY=point?point.y+focus-(detail ? .956 : 1.252):guided?focus+move.raise:focus;
+      const mid=clamp(centerY,Math.min(half-.165,.736),Math.max(.736,1.623-half));
       // Reframe the tail on narrow screens. When inspecting a prop, track
       // that point through a full turn so it never slides out of the frame.
-      const target=outfit==='lamp'?lamp:controller;
+      const target=isMogu?[-.023,.955,.14]:outfit==='lamp'?lamp:controller;
       let tx=target[0],tz=target[2];
       if(actor&&story(outfit)){
         const p=actor.follow(outfit==='lamp'?'Lantern':'HandArcade.R',target,paint.uniforms.source.value);
         tx=p.x;tz=p.z;
         if(outfit==='lamp')glow.position.copy(p);
       }
-      const offset=story(outfit)?-.071*side:-.125*side**5;
-      const center=story(outfit)?(outfit==='lamp'?-.014:0):-.01*front+.11*clamp(side,-.3,.3);
-      const shift=detail?tx*front+tz*side:portraitView?center:
+      const offset=isMogu?0:story(outfit)?-.071*side:-.125*side**5;
+      const center=isMogu?-.012*front-.015*side:story(outfit)?(outfit==='lamp'?-.014:0):-.01*front+.11*clamp(side,-.3,.3);
+      const shift=point?point.x:guided ? .11*move.pan : detail?tx*front+tz*side:portraitView?center:
         offset*clamp((.661-wide)/.127,0,1)*clamp(3-2*scale,0,1);
-      const rise=Math.max(0,pitch-.21)*.34/scale;
+      const viewPitch=pitch+(guided?move.rollIn:0);
+      const rise=Math.max(0,viewPitch-.21)*.34/scale;
       Object.assign(camera,{top:half-rise,bottom:-half-rise,right:wide+shift,left:-wide+shift});
-      camera.position.set(0,mid+3*Math.sin(pitch),3*Math.cos(pitch));
+      camera.position.set(0,mid+3*Math.sin(viewPitch),3*Math.cos(viewPitch));
       camera.lookAt(0,mid,0);
       camera.updateProjectionMatrix();
-      scene.rotation.y=yaw;
       renderer.render(scene,camera);
     }
     function resize(){
@@ -261,7 +289,7 @@ window.WCFigure=(()=>{
     function render(){
       const near=scale>1.05;
       const lampOn=ready&&owned()&&outfit==='lamp'&&lit;
-      zoom.textContent=!near?'近看':ready&&story(outfit)&&!detail?(outfit==='lamp'?'看灯':'看手柄'):'全身';
+      zoom.textContent=!near?'近看':ready&&!detail&&special(outfit)?'看唱片':ready&&story(outfit)&&!detail?(outfit==='lamp'?'看灯':'看手柄'):'全身';
       img.style.transform=near?'scale(2.08)':'';
       stage.classList.toggle('lit',lampOn);
       light.hidden=!ready||!owned()||outfit!=='lamp';
@@ -270,52 +298,58 @@ window.WCFigure=(()=>{
       light.setAttribute('aria-pressed',String(lampOn));
       if(!ready)return;
       const which=(outfit==='lantern'||outfit==='lamp')?1:2;
-      for(const [isStory,pack] of packs){
-        pack.meshes.forEach((obj,i)=>obj.visible=isStory===story(outfit)&&(i===0||i===which));
+      for(const [name,pack] of packs){
+        const visible=name===model(outfit);
+        if(pack.animated)pack.animated.root.visible=visible;
+        pack.meshes?.forEach((obj,i)=>obj.visible=visible&&(i===0||i===which));
       }
       glow.visible=lampOn;
       paint.uniforms.night.value=lampOn?1:0;
-      note.textContent=near?'拖动查看细节':actor?'轻触互动 · 拖动旋转':'拖动旋转 · 双指缩放';
+      note.textContent=near?'拖动查看细节':special(outfit)?'轻点兜帽、耳机或唱片':actor?'轻触互动 · 拖动旋转':'拖动旋转 · 双指缩放';
       draw();
     }
     function updateShelf(){
       const price=prices[outfit],mine=owned(),placed=mine&&b.figurine===outfit;
-      for(const btn of el.querySelectorAll('[data-suit]')){
-        const k=btn.dataset.suit;
+      for(const btn of el.querySelectorAll('[data-style]')){
+        const k=btn.dataset.style;
         btn.classList.toggle('collected',owns(s,k));
         btn.setAttribute('aria-label',labels[k]+(owns(s,k)?'，已收藏':'，'+money(prices[k])));
         btn.setAttribute('aria-pressed',String(k===outfit));
       }
       room.classList.toggle('fig-sample',!mine);
       room.classList.toggle('fig-opened',receiving);
-      title.textContent=receiving?(family.hidden?'墨桀的收藏卡':'全套收藏'):'某菇的手办铺';
+      title.textContent=receiving?(family.hidden?character(outfit)+'的收藏卡':'全套收藏'):'某菇的手办铺';
+      reactions.setAttribute('aria-label',character(outfit)+'的动作');
+      selectGroup(chapter);
       ticket.hidden=!receiving;
       clothes.hidden=counter.hidden=receiving;
       reactions.hidden=!mine||!actor||receiving;
+      repertoire.hidden=!special(outfit)||reactions.hidden;
       zoom.hidden=strip.hidden=receiving||!mine;
       counter.querySelector('.fig-price').hidden=mine;
       card.hidden=!mine;
-      card.textContent=b.completed.quartet?'典藏卡':'收藏卡';
+      card.textContent=b.completed.quartet&&!special(outfit)?'典藏卡':'收藏卡';
       counter.classList.toggle('fig-paid',mine);
       buy.hidden=mine;
       place.hidden=!mine;
       place.textContent=placed?'从桌面收起':'放到电脑桌面';
       buy.disabled=!(s.cash>=price);
       buy.textContent=buy.disabled?'还差 '+money(price-s.cash):'买下 · '+money(price);
-      counter.querySelector('strong').textContent=mine?(placed?'桌面展示中':'已收藏'):buy.disabled?'售价 '+money(price):'墨桀 · 样品';
+      counter.querySelector('strong').textContent=mine?(placed?'桌面展示中':'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
       counter.querySelector('small').textContent='现金 '+money(s.cash);
     }
     function cardView(first=false){
       if(!valid()||!owned()||pending)return;
-      const keys=Object.keys(labels),n=keys.filter(k=>owns(s,k)).length;
-      const serial='0'+(keys.indexOf(outfit)+1);
+      if(onStage)endShow(true);
+      const n=seasons.filter(k=>owns(s,k)).length;
+      const serial='0'+(seasons.indexOf(outfit)+1);
       const stamp=s.life.figureDates?.[outfit];
-      family.hidden=!b.completed.quartet;
+      family.hidden=special(outfit)||!b.completed.quartet;
       family.textContent=first&&b.completed.quartet?.last===outfit?'已集齐四款 · 收到纪念照　›':'四季同框 · 查看纪念照　›';
       $('.fig-edition b').textContent=labels[outfit];
-      $('.fig-edition small').textContent='No. '+serial+'  /  04';
+      $('.fig-edition small').textContent=special(outfit)?'特别款 · 01':'No. '+serial+'  /  04';
       $('.fig-paper p').textContent=sayings[outfit];
-      $('.fig-sign span').textContent=(stamp?stamp+' 入手　':'')+'收藏 '+n+' / 4';
+      $('.fig-sign span').textContent=(stamp?stamp+' 入手　':'')+(special(outfit)?'':'收藏 '+n+' / 4');
       display.textContent=b.figurine===outfit?'从桌面收起':'摆到电脑桌面';
       keep.textContent=first?'收下':'回展柜';
       receiving=true;
@@ -323,7 +357,7 @@ window.WCFigure=(()=>{
       stage.inert=true;
       updateShelf();
       keep.focus({preventScroll:true});
-      if(!first){home(story(outfit) ? .09 : -.27);render();resize();}
+      if(!first){home(initialAngle(outfit));render();resize();}
     }
     function putAway(){
       receiving=false;
@@ -380,7 +414,7 @@ window.WCFigure=(()=>{
       s.life.figures[outfit]=true;
       s.life.figureDates=s.life.figureDates||{};
       s.life.figureDates[outfit]=s.date;
-      if(Object.keys(labels).every(k=>owns(s,k))&&!b.completed.quartet)
+      if(seasons.every(k=>owns(s,k))&&!b.completed.quartet)
         b.completed.quartet={day:s.day,date:s.date,last:outfit};
       save();
       purchased=true;
@@ -390,55 +424,64 @@ window.WCFigure=(()=>{
       cardView(true);
       dress(outfit,true);
     };
+    function initialAngle(key){return special(key) ? .04 : story(key) ? .09 : -.27;}
     function home(angle=0){
       stop();points.clear();tapped=null;
       yaw=angle;pitch=.105;scale=1;focus=.736;portraitView=detail=false;
     }
     async function dress(key,first=false){
+      if(onStage)endShow(false);
       const serial=++request;
-      home(story(key) ? .09 : -.27);
-      outfit=key;
+      home(initialAngle(key));
+      outfit=key;chapter=0;
       img.src=still(outfit);
       ready=false;lit=false;actor=null;nextAction=0;
       cancelAnimationFrame(raf);raf=motionClock=elapsed=0;
       updateShelf();
       img.hidden=false;canvas.hidden=spin.hidden=reset.hidden=true;
       note.textContent='正在打开手办柜…';
-      img.alt='墨桀 · '+labels[outfit];
+      img.alt=special(outfit)?labels[outfit]:'墨桀 · '+labels[outfit];
       render();
       // 停止上一款的动画，不为样品读取网格或动作。柜内切换时保留已创建的上下文。
       if(!owned()){note.textContent='';return;}
       try{
-        const which=story(key);
+        const which=model(key);
         if(!packs.has(which)){
-          const path=which?'assets/figure-story.bin':'assets/figure.bin';
+          const path='assets/'+which+'.bin';
           const pack=WCAssets.pack(path);
           if(!window.THREE||!pack?.stream||!window.DecompressionStream){fallback();return;}
           const bytes=await new Response(pack.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
           if(disposed||serial!==request)return;
           if(!renderer&&!init()){fallback();return;}
-          let rig;
-          if(renderer.capabilities.isWebGL2&&window.WCGestures){
-            const file=WCAssets.pack(path.replace('.bin','-rig.bin'));
-            if(file?.stream){
-              try{
-                rig=await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json();
-              }catch(e){rig=null;}
-              if(disposed||serial!==request||!renderer)return;
+          if(special(key)){
+            const animated=WCNocturne.create(bytes);
+            scene.add(animated.root);
+            packs.set(which,{animated});
+          }else{
+            let rig;
+            if(renderer.capabilities.isWebGL2&&window.WCGestures){
+              const file=WCAssets.pack(path.replace('.bin','-rig.bin'));
+              if(file?.stream){
+                try{
+                  rig=await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+                }catch(e){rig=null;}
+                if(disposed||serial!==request||!renderer)return;
+              }
             }
+            const parts=readMesh(bytes);
+            let animated;
+            if(rig)try{
+              animated=WCGestures.create(rig,parts,paint);
+            }catch(e){console.warn('手办动作加载失败',e);}
+            const meshes=animated?.meshes||parts.map(geo=>new THREE.Mesh(geo,paint));
+            if(animated)scene.add(animated.root);
+            scene.add(...meshes);
+            packs.set(which,{meshes,animated});
           }
-          const parts=readMesh(bytes);
-          let animated;
-          if(rig)try{
-            animated=WCGestures.create(rig,parts,paint);
-          }catch(e){console.warn('手办动作加载失败',e);}
-          const meshes=animated?.meshes||parts.map(geo=>new THREE.Mesh(geo,paint));
-          if(animated)scene.add(animated.root);
-          scene.add(...meshes);
-          packs.set(which,{meshes,animated});
         }
         actor=packs.get(which).animated;
         reactions.hidden=receiving||!actor;
+        repertoire.hidden=!special(key)||reactions.hidden;
         actor?.dress(outfit);
         setGesture('idle');
         setHeld(false);
@@ -449,29 +492,75 @@ window.WCFigure=(()=>{
         ready=true;
         if(first){
           lit=outfit==='lamp';
-          react({pilot:'hello',lantern:'laugh',vr:'startled',lamp:'shy'}[outfit]);
+          react({pilot:'hello',lantern:'laugh',vr:'startled',lamp:'shy',nocturne:'hide'}[outfit]);
         }
         render();resize();schedule();
       }catch(e){
         if(!disposed&&serial===request)fallback();
       }
     }
-    function setGesture(key){
-      if(gesture===key)return;
+    function selectGroup(i){
+      chapter=i;
+      for(const tab of groupTabs)tab.setAttribute('aria-pressed',String(Number(tab.dataset.group)===i));
+      const show=special(outfit)?groups[i].items:actions;
+      for(const btn of buttons){
+        const label=show[btn.dataset.act];
+        btn.hidden=!label;
+        if(label&&btn.textContent!==label)btn.textContent=label;
+      }
+    }
+    function setGesture(key,repeat=false){
+      if(gesture===key&&!repeat)return;
+      if(special(outfit)&&key!=='idle'){
+        const index=groups.findIndex(g=>g.items[key]);
+        if(index>=0&&chapter!==index)selectGroup(index);
+      }
       gesture=key;
       for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.act===key));
     }
+    function stageAudio(){
+      if(onStage)el.dataset.stage=held?'held':'play';
+      else delete el.dataset.stage;
+      WCAudio.figureStage();
+    }
+    function endShow(reset){
+      if(!onStage)return;
+      onStage=false;
+      stageAudio();
+      live.hidden=true;
+      concert.setAttribute('aria-pressed','false');
+      if(reset&&ready){
+        actor.dress(outfit);setHeld(false);setGesture('idle');
+        home(initialAngle(outfit));render();resize();
+        concert.focus({preventScroll:true});
+      }
+    }
+    concert.onclick=()=>{
+      if(!actor||!ready||!special(outfit)||!owned()||receiving||onStage)return;
+      home(initialAngle(outfit));
+      onStage=true;
+      timeline.value=0;
+      live.hidden=false;
+      concert.setAttribute('aria-pressed','true');
+      actor.dress(outfit);actor.play('concert');
+      setGesture('concert');setHeld(false);
+      resize();freeze.focus({preventScroll:true});
+    };
+    freeze.onclick=()=>{if(onStage)setHeld(!held);};
+    $('[data-stop]').onclick=()=>endShow(true);
+    for(const tab of groupTabs)tab.onclick=()=>selectGroup(Number(tab.dataset.group));
     function setHeld(flag){
       held=flag;
       hold.textContent=held?'继续':'定格';
       hold.setAttribute('aria-pressed',String(held));
+      if(onStage){freeze.textContent=held?'继续':'暂停';stageAudio();}
       motionClock=elapsed=0;
       schedule();
     }
     function react(key){
-      if(!ready||!actor||pending||!owned())return;
+      if(!ready||!actor||pending||!owned()||onStage)return;
       actor.play(key);
-      setGesture(key);
+      setGesture(key,true);
       setHeld(false);
     }
     function stop(){
@@ -496,24 +585,30 @@ window.WCFigure=(()=>{
         if(turn>=2*Math.PI-1e-6)stop();
       }
       if(actor&&!held){
-        elapsed+=motionClock?Math.min(100,time-motionClock):0;
+        elapsed+=motionClock?Math.min(onStage?1000:100,Math.max(0,time-motionClock)):0;
         motionClock=time;
         if(elapsed>=32){
-          setGesture(actor.advance(elapsed));
+          const action=actor.advance(elapsed,onStage?WCAudio.figureTime:null);
           elapsed=0;dirty=true;
+          if(onStage){
+            timeline.value=actor.time;
+            if(action==='idle')endShow(true);
+          }
+          setGesture(action);
         }
       }
       if(dirty)draw();
       schedule();
     }
     function release(){
-      stop();ready=false;actor=null;reactions.hidden=true;
+      if(onStage)endShow(false);
+      stop();ready=false;actor=null;reactions.hidden=true;repertoire.hidden=true;
       cancelAnimationFrame(raf);raf=motionClock=elapsed=0;
       canvas.removeEventListener('webglcontextlost',fallback);
       scene?.traverse(obj=>{
         obj.geometry?.dispose();obj.material?.map?.dispose();obj.material?.dispose();
       });
-      for(const {animated} of packs.values())animated?.dispose();
+      for(const {animated} of packs.values())animated?.dispose?.();
       packs.clear();
       renderer?.dispose();
       renderer?.forceContextLoss();
@@ -536,6 +631,7 @@ window.WCFigure=(()=>{
     }
     const observer=window.ResizeObserver?new ResizeObserver(resize):null;
     current=()=>{
+      if(onStage){endShow(true);return;}
       if(pending){cancelBuy();return;}
       if(receiving){putAway();return;}
       current=null;
@@ -555,10 +651,10 @@ window.WCFigure=(()=>{
       if(!owned()||receiving)return;
       stop();
       if(scale<=1.05){
-        portraitView=true;scale=2.25;focus=1.23;pitch=.035;
-      }else if(ready&&story(outfit)&&!detail){
+        portraitView=true;scale=2.25;focus=special(outfit)?1.252:1.23;pitch=.035;
+      }else if(ready&&(story(outfit)||special(outfit))&&!detail){
         portraitView=false;detail=true;scale=3.25;
-        focus=outfit==='lamp'?1.096:1.15;
+        focus=special(outfit) ? .956 : outfit==='lamp'?1.096:1.15;
         yaw=0;pitch=0;
       }else home(yaw);
       render();
@@ -583,8 +679,8 @@ window.WCFigure=(()=>{
       decorate(document.getElementById('pcDesk'),s);
       updateShelf();
     };
-    for(const btn of el.querySelectorAll('[data-suit]'))btn.onclick=()=>{
-      const key=btn.dataset.suit;
+    for(const btn of el.querySelectorAll('[data-style]'))btn.onclick=()=>{
+      const key=btn.dataset.style;
       if(!pending&&!receiving&&looks.includes(key)&&key!==outfit)dress(key);
     };
     const gap=()=>{
@@ -592,7 +688,7 @@ window.WCFigure=(()=>{
       return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;
     };
     stage.onpointerdown=e=>{
-      if(!ready||receiving||points.size>=2)return;
+      if(!ready||receiving||onStage||points.size>=2)return;
       stop();
       tapped=points.size?null:{x:e.clientX,y:e.clientY,id:e.pointerId};
       stage.setPointerCapture(e.pointerId);
@@ -620,8 +716,13 @@ window.WCFigure=(()=>{
     };
     stage.onpointerup=e=>{
       if(points.delete(e.pointerId)&&tapped?.id===e.pointerId&&actor&&!held){
-        const names=Object.keys(actions);
-        react(names[nextAction++%names.length]);
+        if(actor.hit){
+          const r=stage.getBoundingClientRect();
+          react(actor.hit(camera,(e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height));
+        }else{
+          const names=Object.keys(actions);
+          react(names[nextAction++%names.length]);
+        }
       }
       tapped=null;
     };
@@ -635,6 +736,7 @@ window.WCFigure=(()=>{
       renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
       camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,7);
       scene=new THREE.Scene();
+      targetPoint=new THREE.Vector3();
       paint=enamel();
       pedestal(scene);
       const halo=document.createElement('canvas');

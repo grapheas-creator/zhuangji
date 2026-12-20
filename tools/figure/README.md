@@ -1,4 +1,35 @@
-# 墨桀的动态手办
+# 某菇的手办铺
+
+## 某菇 · 夜曲
+
+第一次开盒后上架，售价 188,800 游戏币。购买前只显示静态的 `nocturne.webp`，购买后可以点选动作、转动底座、双指缩放、定格和摆上桌面。点「近看」依次切换表情、唱片与全身。特别款独立存为 `life.figures.nocturne`，不参与墨桀四季合照的计数。
+
+| 分组 | 动作 |
+| --- | --- |
+| 互动 | 扶耳机、递唱片、躲猫猫、打气 |
+| 舞台 | 回眸、谢幕、星轨、小舞步 |
+| 神态 | 挥手、浅笑、垂眸、听歌 |
+
+轻点兜帽、脸、耳机、封套、双手、披风或裙摆，可分别触发不同动作。点「夜曲」播放 24 秒演出。演出使用《最后一排》的十小节选段，每分钟 100 拍。暂停、退到后台和退出演出时同步处理音轨。结束后恢复原先的营业曲或留声机。
+
+源工程随 `mogu-01450-studio-r2.zip` 交付。用包内的 `Mogu-studio.blend` 在 Blender 4.3 导出。构建机需要 Embree 4、支持 OpenMP 的 C++ 编译器和 meshoptimizer 0.25.0。在装有该 npm 依赖的工作目录执行以下命令，替换工程路径。
+
+```sh
+blender -b /path/to/Mogu-studio.blend --disable-autoexec --python-exit-code 1 -P tools/figure/nocturne.py -- /tmp/wc-nocturne
+c++ -O3 -fopenmp tools/figure/occlusion.cpp -lembree4 -o /tmp/wc-occlusion
+node tools/figure/nocturne.mjs /tmp/wc-nocturne wc/assets/nocturne.bin /tmp/wc-occlusion
+node tools/prepare-boot-media.mjs
+```
+
+`nocturne.py` 采样静候、听歌两段 12 秒的动作，按 15 帧每秒保存组变换和表情曲线。它还导出右手的 15 根指骨和顶点权重。`nocturne.mjs` 在简化网格时保留袖子、手指、耳机线、封套和碟片各自的绑定。更改网格拓扑时，先检查 `control()` 的顶点分区。`MG03` 模型共 88,241 个顶点，169,279 个三角形。动画期间只有带表情的网格需要从 CPU 更新顶点。
+
+客户端使用 `nocturne-motion.js` 编排动作和演出，实时求解双臂姿势，并用 32 个变换控制骨骼。`nocturne.js` 负责双四元数蒙皮、口型和表情、动作衔接与触摸区域。`nocturne-stage.js` 绘制唱片标和星轨。角色在 Blender 中的四个场景与客户端的交互动画可分别编辑。
+
+右手从托住另一侧衣袖的姿势开始。扶耳机、挥手和打气共用 `letGo` 松手，再沿 `toCup`、`toWave`、`toFist` 三条路径移动。腕点以毫米记录，`wristGuide` 限制相对前臂的屈伸和侧弯。打气时 `handRig` 先收四指，拇指从食指外侧合拢。
+
+`nocturne.mjs` 将环境遮蔽烘焙到静态顶点，用 gzip 压缩模型。运行 `python3 tests/test_game.py ReleaseTests.test_nocturne_pack GameTests.test_nocturne_right_hand_motion` 可以核对文件结构、动作循环、腕部转角及握拳时的指节运动。
+
+## 墨桀的四季收藏
 
 遇到某菇后，从「生活 → 某菇的手办铺」进入。第一次拆盒会播放《盒子里的墨桀》，在「记录 → 人物 → 某菇」可以重温。未购买的款式只显示静态样品，不能试动作或转动。付款时首次打开带有入手日期、编号和某菇留言的收藏卡。收下后可以转动、缩放或摆上店内电脑桌面。集齐四款会收到《四季同框》，也可以在相册里把这张纪念照设成桌面。轻触已购角色依次触发四种反应，动作结束后回到待机。「定格」保留当前姿势，拖动旋转和双指缩放仍可用。
 
