@@ -2,9 +2,9 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const primary=new URL('./', location.href);
-const mirror='https://raw.githubusercontent.com/grapheas-creator/zhuangji/dd9394eee9dac9728329d2454620ca9b3903b5e9/windows/';
+const mirror='https://raw.githubusercontent.com/grapheas-creator/zhuangji/3c98ab56812632bf5b07be324466a4bcffe8dd56/windows/';
 const labels={setup:'安装版 EXE',portable:'免安装版 ZIP'};
-const hashes={setup:'829d8a84591ff890d0df5b3d6730e2dd4155d25de6033156aa508dc3b569e83b',portable:'77e38b4ecef4b792911238fd8de4d64920475a0db26ec0dbcb05a75acd2914e1'};
+const hashes={setup:'1580185aec010b8bc99a112a37c8f07dcb6ecb33392b99d56fc93ac1d02c14cb',portable:'6dbe9428acf863068650a370f0e9e3f9dc4bfee995fd2e7a14bb5dcd15ac6db5'};
 const mb=b=>(b/1048576).toFixed(1);
 let current,objectURL,copyTimer;
 $('copy').onclick=async()=>{
@@ -74,7 +74,7 @@ async function run(job){
  }
  try{
   if(!job.file){
-   const f=await read(job,id,'files.json?v=01453',async r=>{
+   const f=await read(job,id,'files.json?v=01457',async r=>{
     const data=(await r.json())[job.type];
     if(data?.sha256===hashes[job.type]&&data.parts.reduce((sum,p)=>sum+p[1],0)===data.size&&data.parts.every(p=>/^[a-f0-9]{64}$/.test(p[0])))return data;
    });

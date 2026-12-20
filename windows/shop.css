@@ -56,3 +56,4 @@ footer a{color:var(--red);text-decoration:underline;text-underline-offset:4px}
 }
 @media(max-width:355px){.copy svg,.android svg{display:none}.download{padding:10px;gap:6px;font-size:15px}.download small{font-size:11px}.specs{font-size:12px}nav{gap:10px}}
 @media(prefers-reduced-motion:reduce){.download{transition:none}}
+.specs{line-height:1.65;margin-bottom:22px}.patch{display:inline-block;color:var(--red);font-weight:700;margin-top:6px;text-decoration:underline;text-underline-offset:4px}
