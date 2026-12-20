@@ -14,12 +14,84 @@ window.WCRhythm=(()=>{
     try{localStorage.setItem(KEY,JSON.stringify({v:1,state,r}));}
     catch(e){toast('节奏进度暂时无法保存，请检查设备空间。');}
   }
-  function start(){
+  // 选择前不碰任何进度。软核模式从这里直接进入独立的故事和谱面。
+  const shortcut=document.getElementById('tRhythm');
+  function saved(){
+    try{return !!localStorage.getItem(KEY);}catch{return false;}
+  }
+  function updateTitle(){
+    if(shortcut)shortcut.hidden=!saved();
+  }
+  function closePicker(){
+    const dialog=document.getElementById('modePicker');
+    if(!dialog)return false;
+    if(dialog.open)dialog.close();
+    dialog.remove();
+    return true;
+  }
+  function chooseMode(business){
+    if(root||document.getElementById('modePicker'))return;
+    const panel=document.createElement('dialog');
+    panel.id='modePicker';
+    panel.setAttribute('aria-labelledby','modeHeading');
+    const art=id=>'style="--mode-art:url(\''+WCRhythmArt.path(id)+'\')"';
+    const card=(id,key,img,name,desc)=>`<button id="${id}" data-mode="${key}" ${art(img)}>
+      <span><b>${name}</b><small>${desc}</small></span>${ui.icon('next')}</button>`;
+    function draw(resume=false){
+      panel.innerHTML=`<h2 id="modeHeading">${resume?'软核模式':'选择玩法'}</h2>
+        <button id="modeBack" aria-label="返回">${ui.icon('back')}</button>
+        ${resume?
+          card('modeResume','resume','tractor','继续上次的故事','保留演奏记录和收藏')+
+          card('modeReset','reset','office','从第一话重新开始','会覆盖现有软核存档'):
+          card('modeRhythm','rhythm','tractor','软核模式','音游 · 剧情 · 生活收藏')+
+          card('modeBusiness','business','office','经营模式','装机 · 维修 · 小店经营')}
+        <p>${resume?'经营进度保持不变':'两种玩法分别存档，随时可以换。'}</p>`;
+      panel.dataset.page=resume?'resume':'pick';
+    }
+    draw();
+    panel.addEventListener('cancel',e=>{e.preventDefault();closePicker();});
+    panel.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b){
+        if(e.target===panel){
+          const r=panel.getBoundingClientRect();
+          if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePicker();
+        }
+        return;
+      }
+      if(b.id==='modeBack'){
+        if(panel.dataset.page==='resume')draw();
+        else closePicker();
+        return;
+      }
+      const mode=b.dataset.mode;
+      if(mode==='rhythm'&&saved()){draw(true);return;}
+      if(mode==='reset'){
+        if(!b.dataset.confirm){
+          b.dataset.confirm='yes';
+          b.querySelector('b').textContent='确认重新开始';
+          b.querySelector('small').textContent='再点一次，清空软核进度';
+          return;
+        }
+        try{
+          const old=localStorage.getItem(KEY);
+          if(old)localStorage.setItem(KEY+'.previous',old);
+        }catch{panel.querySelector('p').textContent='无法备份旧存档，请检查设备空间。';return;}
+      }
+      closePicker();
+      if(mode==='business')business();
+      else start(mode==='reset');
+    };
+    document.body.appendChild(panel);
+    panel.showModal();
+    panel.querySelector('#modeRhythm').focus({preventScroll:true});
+  }
+  function start(reset=false){
     if(root||document.getElementById('titleScr')?.classList.contains('hide'))return;
     jobs=book.jobs();
     let data;
     try{
-      const raw=localStorage.getItem(KEY);
+      const raw=reset?null:localStorage.getItem(KEY);
       if(raw){
         data=JSON.parse(raw);
         const st=data?.state,p=data?.r;
@@ -41,6 +113,8 @@ window.WCRhythm=(()=>{
       activeId:null,dayTotal:0,todayIn:0,todayOut:0,life:{},rep:0,benches:{},diag:{},
       story:{flags:{gpuWon:true,reopenDay:1},seen:{},done:{}},tut:{done:{},guideOff:true,hidden:true}
     };
+    state.life=state.life||{};
+    WCRhythmLife.reset(state);
     build=newBuild();
     r=data?.r||{cursor:0,level:0,plays:0,speed:1,offset:0,heard:{},choices:{},best:{}};
     WCJournal.restore(state);
@@ -103,11 +177,12 @@ window.WCRhythm=(()=>{
     const done=r.cursor===jobs.length;
     if(which==='orders'&&done&&!extra)extra={...jobs.at(-1),extra:true};
     const job=extra||current();
-    const shot=which!=='orders'?null:job.extra?ui.rowArt[job.song]:['cpu','screw',WCRhythmWork.plan(job,r.choices).gpu?'card':'wire'][r.cursor%3];
+    const shot=which!=='orders'?null:job.extra?ui.rowArt[job.song]:
+      state.life.car==='tractor'?'tractor':['screw','wire','office','light'][r.cursor%4];
     let body;
     if(which==='orders'){
       body=ui.details(job,r,done);
-      if(done)body=`<div class="rh-final">全部委托已交机 · 在回忆里重温故事</div>`+body;
+      if(done)body=`<div class="rh-final">故事已读完 · 去回忆重温吧</div>`+body;
     }else body=ui[which](r,jobs);
     const origin=which==='settings'?fromSettings:fromList;
     view('menu',ui.shell(which,body,r,origin?.tab),shot);
@@ -125,6 +200,7 @@ window.WCRhythm=(()=>{
       if(r.pending&&!extra)home();else goBack();
       return;
     }
+    if(tab==='life'&&WCRhythmLife.cancel()){home(tab,true);return;}
     if(tab!=='orders'||fromList){goBack();return;}
     leave();
   }
@@ -183,11 +259,11 @@ window.WCRhythm=(()=>{
         WCEconomy.post(state,result.pay);
         r.plays++;
         if(best)r.best[k]={score:result.score,grade:result.grade,combo:result.best};
-        // 结算与「待交机」记在同一个自动档。关闭应用、重看对白均不会重复领钱。
+        // 结算与「待读后续」记在同一个自动档。关闭应用、重看对白均不会重复领钱。
         if(!job.extra)r.pending={key:job.key,level:page.level};
         store();
       }
-      view('result',ui.result(job,r,result,best,job.extra),result.pass?WCRhythmWork.plan(job,r.choices).boot:'screw');
+      view('result',ui.result(job,r,result,best,job.extra),result.pass?WCRhythmArt.sequence(job.song,state.life.car).at(-1):'screw');
     }});
   }
   function remember(key,choice){
@@ -249,7 +325,9 @@ window.WCRhythm=(()=>{
     if(!btn?.isConnected||btn.disabled)return;
     const d=btn.dataset,job=extra||current(),b=state.journal;
     const old=k=>jobs.find(x=>x.key===k&&x.index<r.cursor);
+    if(d.life&&tab==='life')return WCRhythmLife.click(d,state,()=>{store();home('life',true);});
     if(d.tab){
+      if(d.tab==='life')WCRhythmLife.reset(state);
       fromSettings=fromList=extra=null;
       return home(d.tab);
     }
@@ -271,7 +349,7 @@ window.WCRhythm=(()=>{
       const song=d.song;
       if(jobs.slice(0,r.cursor).some(x=>x.song===song)){
         fromList=locationInMenu();
-        extra={extra:true,key:'song_'+song,song,from:0,bars:WCBeat.songs[song].bars,who:'街坊',rig:song==='story'?'office':'gpu'};
+        extra={extra:true,key:'song_'+song,song,from:0,bars:WCBeat.songs[song].bars,who:'街坊'};
         home();
       }
     }else if(d.letter)letter(d.letter);
@@ -318,6 +396,7 @@ window.WCRhythm=(()=>{
         home(tab);break;
     }
   }
-  document.getElementById('tRhythm')?.addEventListener('click',start);
-  return {get active(){return !!root;},store,back,refresh};
+  shortcut?.addEventListener('click',()=>start());
+  updateTitle();
+  return {get active(){return !!root;},store,back,refresh,chooseMode,closePicker,updateTitle};
 })();

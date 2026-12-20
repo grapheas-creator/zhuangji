@@ -25,7 +25,7 @@ window.WCBeat=(()=>{
     return {notes,song,level,mode,from,bars,start:from*bar,duration:bars*bar};
   }
   const goal=(n,level)=>Math.ceil(n*[.2,.3,.4,.5][level]);
-  const ceiling=page=>Math.round(1900*page.bars*page.mode.rate);
+  const ceiling=page=>Math.round(300*page.bars*page.mode.rate);
   function tally(page,stats){
     const {perfect,good,ok,best,extra}=stats, total=page.notes.length;
     const hits=perfect+good+ok;

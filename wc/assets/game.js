@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01455';
+const APP_BUILD='01456';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2946,7 +2946,8 @@ function playTempPlot(lines,onDone,options={},tries=0){
   }catch(e){return false;}
 }
 function playPlotEvent(evId,onDone,ending=[]){
-  const ev=PLOT_EVENTS[evId];if(!ev)return false;
+  const rawEvent=PLOT_EVENTS[evId];if(!rawEvent)return false;
+  const ev=window.WCRhythm?.active?WCRhythmMemories.adapt(evId,rawEvent):rawEvent;
   if(document.getElementById('plotEvent'))return false;
   if(typeof sceneBusy==='function'&&sceneBusy('plotEvent'))return false;
   const lines=(ev.lines||[]).concat(ending);
@@ -3184,7 +3185,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     scene.classList.toggle('is-photo',!!photo||WCScreening.episodes.some(ep=>ep.cover===art));
     view.hidden=!scene.classList.contains('is-photo');
     const gramophone=art===PLOT_ARTS.gramo;
-    scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list);
+    scene.classList.toggle('is-insert',art===PLOT_ARTS.chat||art===PLOT_ARTS.list||!!ev.inserts?.includes(art));
     scene.classList.toggle('is-tea',art===PLOT_ARTS.tea);
     scene.classList.toggle('is-gramo',gramophone);
     scene.classList.toggle('is-locked',art===PLOT_ARTS.locked);
@@ -3194,7 +3195,8 @@ function playPlotEvent(evId,onDone,ending=[]){
       WCAudio.checkScene();
     }
     setSpeaker(actor,line.who,pose);
-    reader.speak(ev.voiceKey||'plot:'+(ev.voiceScene||evId),line.voice,line.txt);
+    const scope=ev.voiceKey||'plot:'+(ev.voiceScene||evId);
+    reader.speak(window.WCRhythm?.active?WCRhythmBook.voice(scope,line.voice,line.txt):scope,line.voice,line.txt);
     prev.disabled=number===first;
     full=wrapDialogue(line.txt);
     textEl.dataset.line=full;
@@ -8955,6 +8957,7 @@ function failResult(box,html,msg){
 const LIFE_CARS=[
   {id:'bike', n:'电动车',price:2800, d:'先有个代步的，跑配件市场方便'},
   {id:'fit',  n:'二手飞度',price:38000, d:'能装下整台机箱和显示器，下雨不用愁'},
+  {id:'tractor',n:'红拖拉机',price:58800,d:'开到麦田边，连发动机都打着拍子'},
   {id:'suv',  n:'城市 SUV',price:168000, d:'客户的大机箱、显示器，一趟拉完'},
   {id:'coupe',n:'轿跑',price:420000, d:'纯属给自己看的'},
 ];
@@ -10307,10 +10310,11 @@ function showTitle(){
     try{
       const raw=localStorage.getItem(SAVE);
       const data=autoSaveData();
-      if(data){const d=data.state;hint.textContent=`已有存档：${d.date} · ${dayLabel(d).full}（读档可继续）`;}
-      else hint.textContent=raw?'自动存档无法读取，可选择手动存档或新开局':'还没有存档，将从第 1 天开始';
-    }catch(e){hint.textContent='还没有存档，将从第 1 天开始';}
+      if(data){const d=data.state;hint.textContent=`经营存档：${d.date} · ${dayLabel(d).full}（读档可继续）`;}
+      else hint.textContent=raw?'经营自动存档无法读取，可选择手动存档或新开局':'';
+    }catch(e){hint.textContent='';}
   }
+  WCRhythm.updateTitle();
   t.classList.remove('hide');
   WCAudio.start();
 }
@@ -10378,7 +10382,7 @@ function showTitle(){
     const no=document.getElementById('mNo');if(no){no.style.display='';no.textContent='取消';}
     const yes=document.getElementById('mYes');if(yes)yes.textContent='开始新游戏';
   };
-  if(st)st.onclick=function(){ begin('guided'); };
+  if(st)st.onclick=()=>WCRhythm.chooseMode(()=>begin('guided'));
   const ts=document.getElementById('tSet');
   if(ts)ts.onclick=(e)=>{e.stopPropagation();openSettings();};
 
@@ -10444,6 +10448,7 @@ function showTitle(){
   }
   function buy(id){
     var d=DISCS[id]; if(!d) return;
+    if(window.WCRhythm?.active)d={...d,price:WCRhythmLife.discPrices[id]};
     var g=G(); if(g.own[id]){ toast('这张碟你已经有了'); return; }
     if(!g.intro||!(id==='legend'?(g.phone||g.day3):id==='seven'&&g.shop7))return;
     var cash=state.cash||0;
@@ -10599,6 +10604,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01456':['开始新游戏时选「软核模式」，直接看剧情、玩音游，无需装机。已有节奏存档可在标题页点「继续物语」。','新增生活页，买过的车和住处可以自由更换。两种模式的生活里都能买到红拖拉机。'],
     '01455':['标题页加入「节奏物语」。用 8 首曲子、4 档谱面完成委托，打得越准报酬越高。','剧情、照片、唱片与手办跟着委托解锁。节奏进度单独保存，原来的经营存档照常使用。'],
     '01454':['剧情工单自动接取并在单据页高亮，维修单可直接查看故障线索。','CPU、主板和散热器能按插槽筛选了，新增 sTR5 散热与小机箱下压风冷。','修正部分报价、商品图和套条、硬盘位、旧机拆件的判断。'],
     '01453':['陈默带旧机回来，只要加一张能流畅玩《英雄联盟》的独显。','软件库分开列出《英雄联盟》和《CS2》。当前工单用到的档位会标出「本单」。','多项用途分别查档，各项要求取最高值。'],
@@ -11030,6 +11036,7 @@ function canAutoUpdate(){
     return false;
   }
   window.__WC_BACK=function(){
+    if(window.WCRhythm?.closePicker())return 'closed';
     const film=document.querySelector('#plotEvent.in-film .encore-cinema');
     if(film){
       film.querySelector(film.classList.contains('paused')?'.encore-leave':'.encore-toggle').click();

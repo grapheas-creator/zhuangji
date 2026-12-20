@@ -13,9 +13,7 @@ window.WCRhythmArt=(()=>{
       stars:[[759,462],[990,468]],work:[623,860],target:[637,908]},
     wire:{eye:[3,438,302],arm:[2,422,424],
       stars:[[722,460],[926,386]],work:[1020,787],target:[1016,812]},
-    ram:{work:[772,380],target:[774,438],detail:0,stars:[[432,406],[1089,408]]},
-    ssd:{work:[1061,540],detail:1,stars:[[384,455],[598,472],[1001,610]]},
-    dust:{work:[890,455],target:[922,303],detail:2,stars:[[663,407],[1030,177]]},
+    tractor:{work:[989,347],stars:[[727,355],[902,346],[706,194],[875,144]]},
     light:{eye:[4,237,309],stars:[[509,477],[736,407],[802,228],[833,266]],
       work:[1004,324],on:true},
     office:{stars:[[466,506],[766,416],[803,228]],work:[1004,324],on:true}
@@ -77,29 +75,6 @@ window.WCRhythmArt=(()=>{
     }
     return {layer,x,y};
   }
-  // 三处俯视特写。内存两侧的卡扣同时锁合；清灰时扇叶停转，只有刷子扫过。
-  function closeUp(index){
-    const source=picture('detail');
-    if(!source.naturalWidth)return;
-    const ram=!index,ssd=index===1;
-    const w=ram?1536:768,h=ram?548:512;
-    const layer=document.createElement('canvas'),ctx=layer.getContext('2d');
-    // 预先绘成与游戏叠层相同的密度，避免每帧重新缩放原图。
-    layer.width=Math.round(w/2);layer.height=Math.round(h/2);ctx.scale(.5,.5);
-    ctx.drawImage(source,768*(index%2)+1,512*Math.floor(index/2)+1,
-      766,(ram?h/2:512)-2,0,0,w,h);
-    ctx.globalCompositeOperation='destination-in';
-    const g=ctx.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,ssd||ram?'transparent':'black');
-    g.addColorStop(.14,'black');g.addColorStop(.92,'black');g.addColorStop(1,'transparent');
-    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-    const hEdge=ctx.createLinearGradient(0,0,w,0);
-    hEdge.addColorStop(ram?.055:ssd?.31:0,'transparent');
-    hEdge.addColorStop(ram?.115:ssd?.41:.10,'black');
-    if(ram){hEdge.addColorStop(.885,'black');hEdge.addColorStop(.945,'transparent');}
-    ctx.fillStyle=hEdge;ctx.fillRect(0,0,w,h);
-    return {layer,x:ram?0:768,y:ssd?310:0};
-  }
   function applyCel(c,item){
     if(item)c.drawImage(item.layer,item.x,item.y,item.layer.width*2,item.layer.height*2);
   }
@@ -148,18 +123,16 @@ window.WCRhythmArt=(()=>{
       glow(c,1001,834,63,'#ffb875',.12+.2*strength);
     }else if(key==='card'){
       star(c,x-89+163*cycle,y-31+42*cycle,13,cycle,Math.sin(cycle*Math.PI));
-    }else if(key==='ram'){
-      const p=clamp(cycle*1.5);
-      star(c,464+615*p,y-62,15,p,Math.sin(p*Math.PI));
-      for(const x of [442,1090])glow(c,x,y,58,'#fff6cb',strength*.65);
-    }else if(key==='ssd'){
-      const p=clamp((cycle-.25)*1.7);
-      star(c,498+550*p,453,11,p,Math.sin(p*Math.PI));
-      glow(c,x,y,66,'#ffb157',.1+.22*strength);
-    }else if(key==='dust'){
-      for(let i=0;i<11;i++){
-        const u=(cycle+i*.235)%1;
-        glow(c,x-147*u+i*6,y-114*u,4+i%4,'#fffcea',Math.sin(u*Math.PI)*.94);
+    }else if(key==='tractor'){
+      glow(c,x,y,91,'#ffe394',.1+.34*strength);
+      for(let j=0;j<3;j++){
+        const v=(cycle+j/3)%1;
+        c.save();c.translate(x+25+v*140,y-35-v*193);c.rotate(.28*Math.sin(7*v+j));
+        c.globalAlpha*=Math.sin(v*Math.PI)*.94;
+        c.fillStyle='#fff5cf';
+        c.beginPath();c.ellipse(0,0,13,9,-.36,0,twopi);c.fill();
+        c.fillRect(7,-42,6,42);c.fillRect(7,-42,19,8);
+        c.restore();
       }
     }else if(key==='wire'){
       const s=clamp((cycle-.2)*1.55);
@@ -185,7 +158,7 @@ window.WCRhythmArt=(()=>{
   function pose(name,k){
     const id=name+'/'+k,frame=frames[name];
     if(!cels.has(id)){
-      const sheet=typeof k==='number'?closeUp(k):cel(picture(k),frame[k==='half'||k==='blink'?'eye':'arm'],k==='half'||k==='blink');
+      const sheet=cel(picture(k),frame[k==='half'||k==='blink'?'eye':'arm'],k==='half'||k==='blink');
       if(sheet)cels.set(id,sheet);
     }
     return cels.get(id);
@@ -194,14 +167,12 @@ window.WCRhythmArt=(()=>{
     const keys=[];
     if(frame.eye)keys.push('half','blink');
     if(frame.arm)keys.push('mid','down');
-    if(frame.detail!=null)keys.push(frame.detail);
-    if(frame.detail===2)keys.push(3);
     return keys;
   }
   async function prepare(names,calm){
     const images=new Set(names);
     if(!calm)for(const name of names)for(const k of layers(frames[name])){
-      if(!cels.has(name+'/'+k))images.add(typeof k==='number'?'detail':k);
+      if(!cels.has(name+'/'+k))images.add(k);
     }
     await Promise.allSettled([...images].map(k=>picture(k).decode?.()));
     if(!calm)for(const name of names)for(const k of layers(frames[name]))pose(name,k);
@@ -214,7 +185,7 @@ window.WCRhythmArt=(()=>{
     let canvas,c;
     el.replaceChildren();
     // 菜单只取当前插图用到的素材。演奏会在数拍前把这一单的所有手绘帧准备好。
-    if(!calm)for(const k of layers(frames[initial]))picture(typeof k==='number'?'detail':k);
+    if(!calm)for(const k of layers(frames[initial]))picture(k);
     function show(name){
       if(name===desired)return;
       desired=name;
@@ -255,14 +226,10 @@ window.WCRhythmArt=(()=>{
       if(frame.on)fan(c,picture(key),t,pulse,calm);
       if(calm)return;
       const twist=(Math.sin(musicTime*twopi/1.2-1.4)+1)*.5;
-      const reach=key==='screw'||key==='dust'?twist:progress==null?
+      const reach=key==='screw'?twist:progress==null?
         (.5-.5*Math.cos(t*twopi/4.8)):clamp((progress-.5)*3.4);
       const press=reach>.77?1:reach>.2?.5:0;
       if(frame.arm&&press)applyCel(c,pose(key,press===1?'down':'mid'));
-      if(frame.detail!=null&&(key==='dust'?press:press===1)){
-        const slot=frame.detail+Number(key==='dust'&&press===1);
-        applyCel(c,pose(key,slot));
-      }
       tools(c,key,musicTime,strength,press);
       const clock=(t+1)%7.16;
       const blink=Math.max(...[2.31,5.42].map(at=>clamp(1.4-Math.abs(clock-at)*11.5)));
@@ -288,14 +255,14 @@ window.WCRhythmArt=(()=>{
     show(initial);
     return {show,draw,tap(){kick=performance.now()/1000;}};
   }
-  function sequence(song){
+  function sequence(song,car){
     const list={
       title:['screw','wire','office','light'],shop:['wire','screw','card','light'],
       cafe:['screw','office','wire','light'],story:['cpu','screw','wire','office'],
       night:['card','wire','screw','office'],report:['wire','card','screw','light'],
       ticket:['office','screw','card','light'],encore:['screw','office','card','light']
     };
-    return list[song];
+    return car==='tractor'?[...list[song].slice(0,3),'tractor']:list[song];
   }
   return {path,scene,picture,prepare,sequence,cover};
 })();

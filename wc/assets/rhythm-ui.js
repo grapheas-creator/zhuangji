@@ -1,4 +1,4 @@
-/* 两种屏幕共用同一张委托。插画、曲目和难度面板各自排版，不将竖屏等比塞进横屏。 */
+/* 两种屏幕共用同一张故事。插画、曲目和难度面板各自排版，不将竖屏等比塞进横屏。 */
 window.WCRhythmUI=(()=>{
   'use strict';
   const money=n=>'¥'+n.toLocaleString('zh-CN');
@@ -6,6 +6,7 @@ window.WCRhythmUI=(()=>{
     orders:'M5 4h4m6 0h4a2 2 0 0 1 2 2v14H3V6q0-2 2-2z M9 2h6v5H9zM7 11h10M7 15h6',
     tunes:'M9 17V6l12-3v12M9 10l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
     book:'M12 7C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-6-1-10 2v13M16 5V2',
+    life:'M2 11l10-8 10 8M5 9v12h5v-7h4v7h5V9',
     shelf:'M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8Q4 8 5 4T12 8Q20 8 19 4T12 8',
     back:'M16 4l-8 8 8 8',
     next:'M8 5l7 7-7 7',
@@ -20,7 +21,7 @@ window.WCRhythmUI=(()=>{
   };
   const icon=id=>`<svg aria-hidden="true" class="rh-icon" viewBox="0 0 24 24" fill="${id==='play'?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"><path d="${paths[id]}"/></svg>`;
   const badge=x=>String(x).padStart(2,'0');
-  const tabs={orders:'委托',tunes:'曲目',book:'回忆',shelf:'收藏'};
+  const tabs={orders:'故事',tunes:'曲目',book:'回忆',life:'生活',shelf:'收藏'};
   const divider=`<i class="rh-star">✦</i>`;
   const track=k=>WCAudio.tracks[k];
   const storageKey=(job,level)=>job.key+'_'+level;
@@ -31,7 +32,7 @@ window.WCRhythmUI=(()=>{
       return fresh?'<em class="rh-dot" aria-label="有新内容"></em>':'';
     };
     return `<div class="rh-bg"></div><div class="rh-pic"></div>
-      <div class="rh-head"><button data-act="back" aria-label="返回${tabs[origin]||(tab==='orders'?'标题':'委托')}">${icon('back')}</button>
+      <div class="rh-head"><button data-act="back" aria-label="返回${tabs[origin]||(tab==='orders'?'标题':'故事')}">${icon('back')}</button>
         <div class="rh-brand"><small>旺财装机店</small><b>节奏物语</b></div>
         <div class="rh-purse"><i>¥</i>${money(state.cash).slice(1)}</div>
         <button data-act="settings" aria-label="节奏设置">${icon('adjust')}</button>
@@ -49,7 +50,7 @@ window.WCRhythmUI=(()=>{
     const best=r.best[storageKey(job,level)];
     const disc=track(job.song), ready=job.extra||r.heard[job.key];
     const full=job.key.startsWith('song_');
-    const kind=job.extra?'返场委托':done?'已完成':`第 ${badge(i+1)} 单`;
+    const kind=job.extra?'自由演奏':done?'已完成':`第 ${badge(i+1)} 话`;
     const title=full?disc:job.title;
     const arc=r.pending&&!job.extra;
     const hard=level===0?'音符碰到亮线，轻点任意一边':page.mode.help;
@@ -69,7 +70,7 @@ window.WCRhythmUI=(()=>{
       <div class="rh-modes" role="group" aria-label="演奏难度">${WCBeat.levels.map((m,j)=>`<button data-level="${j}" aria-pressed="${j===level}" ${arc?'disabled':''}><span>${m.name}</span><i>${'◆'.repeat(j+1)}</i></button>`).join('')}</div>
       <div class="rh-advice">${arc?'奖励已到账，去看后续吧。':hard}</div>
       <div class="rh-actions">
-        ${!arc&&!job.extra?`<button class="rh-read" data-act="before">${icon('book')}${ready?'重听委托':'先看剧情'}</button>`:
+        ${!arc&&!job.extra?`<button class="rh-read" data-act="before">${icon('book')}${ready?'重温开场':'先看剧情'}</button>`:
           job.extra?`<button class="rh-read" data-tab="tunes">${icon('tunes')}换曲</button>`:''}
         <button class="rh-go" data-act="${arc?'continue':'start'}">${icon('play')}${arc?'继续故事':ready?'开始演奏':'直接演奏'}</button>
       </div>
@@ -89,23 +90,23 @@ window.WCRhythmUI=(()=>{
       return row(rowArt[song],track(song),`整曲 · ${Math.round(WCBeat.bar*WCBeat.songs[song].bars)} 秒　${best?best.score.toLocaleString('zh-CN'):'尚未挑战'}`,
         'data-song="'+song+'"','',best?.grade||'');
     }).join('');
-    return panel('返场委托',unique.length+' / 8 首',`<p>过关后解锁整曲。每次通关都能赚取报酬。</p>
+    return panel('自由演奏',unique.length+' / 8 首',`<p>过关后解锁整曲。每次通关都能赚取报酬。</p>
       <div class="rh-badges">${WCBeat.levels.map((m,i)=>`<button data-level="${i}" aria-pressed="${i===r.level}">${m.name}</button>`).join('')}</div>
-      ${list||empty('先去接第一张委托吧。')}`);
+      ${list||empty('先去看第一话吧。')}`);
   }
-  const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">查看委托</button></div>`;
+  const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">前往故事</button></div>`;
   function book(r,jobs){
     const items=[], b=state.journal.completed;
     const entry=(t,s,act,k='book',unread=false)=>`<button class="rh-entry${unread?' rh-unread':''}" ${act}>${icon(k)}<span>${t}<small>${s}</small></span>${icon('next')}</button>`;
     for(const job of jobs.slice(0,r.cursor)){
-      const {ep,index,key}=job, route=(ep?.routes||ep?.choices)?.[b[key]?.choice];
+      const {ep,index,key}=job, route=WCRhythmBook.prompt(ep)?.labels[b[key]?.choice];
       const flags=WCBeat.levels.map((m,i)=>{
         const best=r.best[storageKey(job,i)];
         return best?m.name+' '+best.grade:'';
       }).filter(Boolean).join(' · ');
       items.push(`<div class="rh-page-entry">
         <div class="rh-label"><b>${badge(index+1)}　${job.title}</b><span>${job.who}</span></div>
-        ${entry('回看剧情',route?route.label:'演奏前后的对白','data-replay="'+key+'"')}
+        ${entry('回看剧情',route||'演奏前后的对白','data-replay="'+key+'"')}
         ${entry(track(job.song),flags,'data-repeat="'+key+'"','replay')}
         ${job.letter&&b[job.letter]?entry(WCPeople.find(job.letter).title,'来信 · '+WCPeople.find(job.letter).who,'data-letter="'+job.letter+'"'):''}
         ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,id==='firstshot'?'小店手记 · 短片':'小店手记','data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
@@ -114,23 +115,23 @@ window.WCRhythmUI=(()=>{
     if(!items.length)items.push(entry('开门之前','序章','data-side="opening"'));
     if(b.encore)items.push(entry('再来两遍','某菇 · 动画短片','data-act="film"','film'));
     if(b.mini)items.push(entry('盒子里的墨桀','某菇 · 手办铺初见','data-letter="mini"'));
-    return panel('小店手记',r.cursor+' / '+jobs.length+' 单',items.reverse().join(''));
+    return panel('小店手记',r.cursor+' / '+jobs.length+' 话',items.reverse().join(''));
   }
   function shelf(r,jobs){
     const b=state.journal, photos=WCPeople.unlocked(b),known=!!state.story.done.g5, gram=__GRAMO.G();
     const owned=Object.values(state.life.figures||{}).filter(Boolean).length;
     const next=jobs.slice(r.cursor).find(j=>[j.ep,WCPeople.find(j.letter)].some(ep=>ep&&WCPeople.photoKeys(ep).length));
-    const target=next?'完成第 '+(next.index+1)+' 单，收下下一张纪念照。':
+    const target=next?'完成第 '+(next.index+1)+' 话，收下下一张纪念照。':
       !b.completed.mini?'去某菇的手办铺，听她说说那个小盒子。':
       !b.completed.quartet?'集齐墨桀的四款手办，留下一张合照。':'相册已经集齐。';
     return panel('我的收藏',photos.length+' / 12 张纪念照',`
       <div class="rh-collect">
-        <button data-act="figure" ${known?'':'disabled'}><img src="${WCPeople.picture('mogu')}" alt=""><span><b>手办铺</b><small>${known?'已收藏 '+owned+' / 5':'完成第 7 单后开放'}</small></span></button>
+        <button data-act="figure" ${known?'':'disabled'}><img src="${WCPeople.picture('mogu')}" alt=""><span><b>手办铺</b><small>${known?'已收藏 '+owned+' / 5':'完成第 7 话后开放'}</small></span></button>
         <button data-act="player" ${gram.intro?'':'disabled'}><img src="${WCAssets.url('assets/gramo.webp')}" alt=""><span><b>留声机</b><small>${gram.intro?'唱片 '+__GRAMO.owned().length+' / 2':'首次过关后开放'}</small></span></button>
       </div>
       ${b.completed.encore?row('record','再来两遍','某菇 · 动画短片','data-act="film"',''):''}
-      ${Object.entries(__GRAMO.DISCS).filter(([k])=>k==='legend'?gram.phone:gram.shop7).map(([k,x])=>`<button class="rh-disc" data-disc="${k}" ${gram.own[k]?'disabled':''}>${icon('tunes')}<span>${x.name}</span><b>${gram.own[k]?'已收入':money(x.price)}</b></button>`).join('')}
-      <div class="rh-label"><b>纪念照</b><span>跟着委托收集</span></div>
+      ${Object.entries(__GRAMO.DISCS).filter(([k])=>k==='legend'?gram.phone:gram.shop7).map(([k,x])=>`<button class="rh-disc" data-disc="${k}" ${gram.own[k]?'disabled':''}>${icon('tunes')}<span>${x.name}</span><b>${gram.own[k]?'已收入':money(WCRhythmLife.discPrices[k])}</b></button>`).join('')}
+      <div class="rh-label"><b>纪念照</b><span>跟着故事收集</span></div>
       <p class="rh-goal">${icon(photos.length===12?'done':'book')}${target}</p>
       <div class="rh-photos">${photos.map(k=>`<button data-photo="${k}"><img alt="" loading="lazy" src="${WCPeople.picture(k)}"><span>${WCPeople.photos[k]}</span></button>`).join('')}</div>`);
   }
@@ -139,7 +140,7 @@ window.WCRhythmUI=(()=>{
     return panel('演奏设置','独立自动存档',`
       <div class="rh-options"><b>操作方式</b>
         <p>音符落到亮线时，点按对应一侧。电脑用 D 和 K，旺财档也可以只按空格。长音按住到尾，金线相连的两个音符一起按。</p>
-        <p>每拍越准、连击越长，报酬越高。四档都能看到全部剧情。演奏前可以在委托页更换难度。</p>
+        <p>每拍越准、连击越长，报酬越高。四档都能看到全部剧情。演奏前可以在故事页更换难度。</p>
         <label>落下速度</label><div class="rh-badges">${[.8,1,1.2,1.4].map(v=>`<button data-speed="${v}" aria-pressed="${r.speed===v}">${v}×</button>`).join('')}</div>
         <label>音画校准</label><div class="rh-shift"><button data-offset="-10" aria-label="提前 10 毫秒">${icon('minus')}</button>
           <button data-offset="0" title="恢复默认">${off>0?'+':''}${off} ms</button>
@@ -173,11 +174,13 @@ window.WCRhythmUI=(()=>{
       </section>`;
   }
   function choose(ep){
+    const {question,labels}=WCRhythmBook.prompt(ep);
     return `<div class="rh-bg"></div><div class="rh-pic"></div><section class="rh-ticket rh-choice">
-      <span>${ep.who}　·　${ep.title}</span><h2>${ep.question||'银幕刚挂好。先给街坊们放哪段？'}</h2>
-      ${(ep.routes||ep.choices).map((x,i)=>`<button data-choice="${i}">${x.label}${icon('next')}</button>`).join('')}
+      <span>${ep.who}　·　${ep.title}</span><h2>${question}</h2>
+      ${labels.map((label,i)=>`<button data-choice="${i}">${label}${icon('next')}</button>`).join('')}
       <button class="rh-later" data-act="later">等会儿再选</button>
     </section>`;
   }
-  return {shell,details,tunes,book,shelf,settings,result,choose,storageKey,rowArt,icon};
+  const life=()=>WCRhythmLife.render(state,panel,money);
+  return {shell,details,tunes,book,life,shelf,settings,result,choose,storageKey,rowArt,icon};
 })();

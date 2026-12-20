@@ -55,41 +55,31 @@ async ({route=0,caseName='journey'})=>{
   if(!WCAudio.muted)WCAudio.toggleMute();
   document.body.classList.add('no-motion');
   const old=biz();
-  click('#tRhythm');
+  if(caseName==='resume')click('#tRhythm');
+  else{
+    click('#tStart');
+    ensure(!WCRhythm.active&&!$('#startLoad')&&biz()===old,'选择玩法前改动了游戏');
+    need('#modeBusiness');
+    click('#modeRhythm');
+  }
+  const isolated=()=>{
+    ensure(WCRhythm.active&&state.tut.guideOff&&state.tut.hidden&&!state.jobs.length&&!state.activeId,'装机流程串入软核模式');
+    ensure(!document.querySelector('#startLoad,#diffPick,#storyPop,#hoOverlay,#chatPop.on,.mask.on,[data-piece]'),'意外打开引导');
+    ensure(biz()===old,'经营存档被改写');
+  };
+  isolated();
   if(caseName==='steps'){
-    function steps(key,choice=route){
-      const mapping={pencil:choice,drawer:choice,[key]:choice};
-      return WCRhythmWork.sequence(jobs.find(j=>j.key===key),mapping);
-    }
     const all=new Set();
     for(const job of jobs){
-      for(const choice of [0,1]){
-        const parts=steps(job.key,choice);
-        ensure(!parts[0].at&&parts.at(-1).end===1,'镜头长度 '+job.key);
-        ensure(['light','office'].includes(parts.at(-1).art),'未点亮 '+job.key);
-        let time=-1;
-        for(const p of parts){
-          ensure(p.at>time&&p.at>=p.begin&&p.at<p.end,'时序 '+job.key);
-          ensure(!/undefined|NaN|Infinity/.test(p.markup),'空资源 '+job.key);
-          ensure(WCAssets.url('assets/rhythm/'+p.art+'.webp').startsWith('blob:'),p.art);
-          time=p.at;all.add(p.art);
-        }
+      const shots=WCRhythmArt.sequence(job.song);
+      ensure(shots.length===4&&WCRhythmArt.sequence(job.song,'tractor').at(-1)==='tractor','背景切换');
+      shots.forEach(id=>all.add(id));
+      for(const choice of [0,1])for(const which of ['before','after']){
+        const story=job.ep?WCRhythmBook.page(job.ep,which,choice).lines:job.main[which];
+        ensure(story.length&&!/点击.{0,5}装|显卡|散热器|内存条|主板|处理器|硅脂|交机|工作台|装机引导/.test(story.join(' ')),'装机文本 '+job.key);
       }
     }
-    const shots=(key,choice)=>[...new Set(steps(key,choice).map(p=>p.art))];
-    for(const key of ['c1d1','c1d3','g5','c2d2','poster','studio','seat','pencil','drawer','lesson'])
-      ensure(!shots(key,0).includes('card'),key+' 核显出现独显');
-    for(const key of ['c1d2','c2d3','c3d3','sheet']){
-      const path=shots(key);
-      ensure(path.includes('card')&&!path.includes('cpu')&&!path.includes('ram'),key+' 换卡流程不符');
-      ensure(steps(key)[0].markup.includes('data-piece="mb"'),key+' 丢失旧电脑');
-    }
-    ensure(steps('c1d7').at(-1).markup.match(/data-piece="gpu"/g)?.length===2,'双卡渲染');
-    ensure(shots('g5').includes('cpu')&&!shots('g5').includes('ssd'),'某菇的旧盘');
-    ensure(shots('c2d4').includes('dust')&&shots('lesson',1).includes('dust'),'清灰');
-    ensure(shots('pencil',1).includes('card')&&shots('proof',0).includes('ram'),'灯牌样稿');
-    ensure(shots('tape',0).includes('card')&&!shots('tape',0).includes('ssd'),'爸爸要加显卡');
-    ensure(shots('tape',1).includes('ssd')&&!shots('tape',1).includes('card'),'爸爸只加盘');
+    ensure(typeof window.WCRhythmWork==='undefined','旧装机步骤脚本仍在加载');
     return [jobs.length,all.size];
   }
   if(caseName==='payment'){
@@ -139,6 +129,7 @@ async ({route=0,caseName='journey'})=>{
     ensure(state.cash===total&&!save().r.pending,'重复领款 '+key);
     ensure(biz()===old,'经营存档被覆盖');
     ensure(!$('#rhStage'),'残留舞台');
+    isolated();
   }
   click('[data-tab=book]');
   ensure(document.querySelectorAll('[data-replay]').length===jobs.length,'回忆数');

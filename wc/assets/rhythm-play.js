@@ -72,7 +72,7 @@ window.WCBeatStage=(()=>{
   const keys={KeyD:0,KeyF:0,ArrowLeft:0,KeyK:1,KeyJ:1,ArrowRight:1};
   function start(host,job,page,prefs,handlers){
     const calm=reducedMotion(), level=page.level, mode=page.mode;
-    const frames=WCRhythmArt.sequence(page.song);
+    const frames=WCRhythmArt.sequence(page.song,state.life.car);
     const root=document.createElement('div');
     root.id='rhStage';root.dataset.level=level;
     const pc=document.body.classList.contains('desktop');

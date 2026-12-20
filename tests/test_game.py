@@ -311,20 +311,21 @@ class GameTests(unittest.TestCase):
         return self.js(source, {"caseName": case, "route": route})
 
     def test_rhythm_job_scenes_and_routes(self):
-        self.assertEqual(self.rhythm_run("steps"), [38, 9])
+        self.assertEqual(self.rhythm_run("steps"), [38, 6])
 
     def test_rhythm_rewards_resume_and_business_save(self):
         self.p.set_viewport_size({"width": 390, "height": 844})
         self.js("localStorage.pcbs2_biz_v17=JSON.stringify({day:8,cash:123456})")
-        self.assertEqual(self.rhythm_run("payment"), 15200)
+        self.assertEqual(self.rhythm_run("payment"), 2400)
         self.p.reload()
         self.wait_ready()
-        self.assertGreater(self.rhythm_run("resume"), 15200)
+        self.assertGreater(self.rhythm_run("resume"), 2400)
         self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_biz_v17).cash"), 123456)
 
     def test_rhythm_calibration_and_pause_with_held_note(self):
-        self.p.click("#tRhythm")
-        self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 22800)
+        self.p.click("#tStart")
+        self.p.click("#modeRhythm")
+        self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 3600)
 
     def test_rhythm_entire_story_unlocks(self):
         self.p.set_viewport_size({"width": 1366, "height": 768})
@@ -432,6 +433,7 @@ class GameTests(unittest.TestCase):
         self.p.set_viewport_size({"width": 360, "height": 800})
         self.track_effects()
         self.p.locator("#tStart").click()
+        self.p.locator("#modeBusiness").click()
         self.p.locator("#plotEvent").wait_for()
         self.js("""()=>{
           const plot=document.getElementById('plotEvent');
@@ -900,6 +902,7 @@ class GameTests(unittest.TestCase):
           };
         }""")
         self.p.locator("#tStart").click()
+        self.p.locator("#modeBusiness").click()
         self.p.locator("#plotEvent.on").wait_for()
         self.assertTrue(self.js("galText.textContent.startsWith('红布')&&!spoken.length&&!WCAudio.status.voice"))
         self.p.locator("#plotEvent .story-auto").click()
@@ -1073,6 +1076,7 @@ class GameTests(unittest.TestCase):
           CHAT_SCENES.chat_chenmo_d1.lines=[['them','开门了吗？'],['nar','收到一段视频。'],['me','进来吧。']];
         }""")
         self.p.locator("#tStart").click()
+        self.p.locator("#modeBusiness").click()
         self.p.locator("#plotEvent.on .story-auto").click()
         self.p.locator("#chatPop.on .story-auto[aria-pressed=true]").wait_for(timeout=5000)
         self.assertTrue(self.js("""()=>{

@@ -4,7 +4,7 @@ window.WCFigure=(()=>{
   let current=null;
   const seasons=['pilot','lantern','vr','lamp'];
   const labels={pilot:'飞行夹克',lantern:'灯会裙装',vr:'VR 同游',lamp:'爪印灯',nocturne:'某菇 · 夜曲'};
-  const prices={pilot:48800,lantern:88800,vr:138800,lamp:228800,nocturne:188800};
+  const businessPrices={pilot:48800,lantern:88800,vr:138800,lamp:228800,nocturne:188800};
   const sayings={
     pilot:'她说这副风镜是防风的。可她一次也没拉下来过。',
     lantern:'裙子缝了三回。头两回忘了给尾巴留洞。',
@@ -173,7 +173,8 @@ window.WCFigure=(()=>{
     if(current||s!==state||!s?.journal?.completed?.mini||!known(s))return;
     const b=s.journal;
     const rhythm=!!window.WCRhythm?.active;
-    const spot=rhythm?'委托页':'电脑桌面',remove=rhythm?'从委托页收起':'从桌面收起';
+    const prices=rhythm?WCRhythmLife.figurePrices:businessPrices;
+    const spot=rhythm?'故事页':'电脑桌面',remove=rhythm?'从故事页收起':'从桌面收起';
     const looks=Object.keys(labels).filter(k=>available(b,k));
     let outfit=[pick,owns(s,b.figurine)&&b.figurine,looks.find(k=>owns(s,k)),'pilot'].find(k=>looks.includes(k));
     const el=document.createElement('div');
@@ -338,7 +339,7 @@ window.WCFigure=(()=>{
       place.textContent=placed?remove:'放到'+spot;
       buy.disabled=!(s.cash>=price);
       buy.textContent=buy.disabled?'还差 '+money(price-s.cash):'买下 · '+money(price);
-      counter.querySelector('strong').textContent=mine?(placed?(rhythm?'委托页展示中':'桌面展示中'):'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
+      counter.querySelector('strong').textContent=mine?(placed?(rhythm?'故事页展示中':'桌面展示中'):'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
       counter.querySelector('small').textContent='现金 '+money(s.cash);
     }
     function cardView(first=false){

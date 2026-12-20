@@ -1,4 +1,4 @@
-/* 节奏装机 · 奶油色撕口工单、珊瑚红拍键、夜间工位。 */
+/* 节奏物语 · 故事票根、珊瑚红拍键、夜间工位。 */
 body.rhythm-mode{overflow:hidden!important}
 body.rhythm-mode>:is(main,header,#actionBar,#mobileBar,#mNav,#coach,#tbMini,#verMark){visibility:hidden!important;pointer-events:none!important}
 body.rhythm-mode #postFilm.post-replay{position:fixed;z-index:510;inset:0}
@@ -275,3 +275,54 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
   #rhStage .rh-grade{font-size:min(6.2vw,1.54em)}
 #rhHome .rh-keys{padding-bottom:env(safe-area-inset-bottom,0px)}
 body.rhythm-mode #toast{z-index:13000!important}
+/* 新游戏与两份独立进度 */
+#titleScr .tBtns>button#tRhythm.tBtn[hidden]{display:none!important}
+#modePicker{position:fixed;inset:0;width:min(90vw,460px);max-width:none;max-height:92vh;box-sizing:border-box;
+  padding:1.2em;margin:auto;border:2px solid #fffefa;border-radius:1.7em;overflow:auto;
+  background:linear-gradient(155deg,#fffdf5,#fff0f1 74%,#ffe0ec);box-shadow:0 18px 60px #2d0d36a6;
+  color:#542039;font:600 clamp(14px,4.2vw,18px)/1.4 WCCute,"Microsoft YaHei",sans-serif;text-align:center}
+#modePicker::backdrop{background:#210f2c8f;backdrop-filter:blur(6px)}
+#modePicker h2{font-weight:800;line-height:1.5;font-family:inherit;font-size:1.32em;color:#843356;margin:0 0 .84em;text-shadow:none}
+#modePicker button{border:none;margin:0;padding:0;color:inherit;font:inherit;box-shadow:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:transform .18s,box-shadow .18s}
+#modePicker button:focus-visible{outline:3px solid #cb4070;outline-offset:3px}
+#modePicker button:active{transform:scale(.98)}
+#modePicker .rh-icon{width:1.28em;height:1.28em}
+#modePicker #modeBack{position:absolute;top:1em;left:1.1em;height:2.3em;width:2.3em;border-radius:50%!important;background:white;color:#9d3a62}
+#modePicker [data-mode]{width:100%;min-height:clamp(6em,17vh,8.3em);justify-content:space-between;padding:0 .6em 0 1.1em;
+  text-align:left;margin-top:.93em;border-radius:1.08em!important;overflow:hidden;isolation:isolate;position:relative;
+  color:#77204a;background:linear-gradient(106deg,#ffecda,#ffdae2 49%,transparent 68%),var(--mode-art) right 40%/69% auto no-repeat,#ffd8e7;
+  box-shadow:0 .22em .6em #b55f8a26,inset 0 0 0 2px #fff8}
+#modePicker :is(#modeBusiness,#modeReset){background:linear-gradient(106deg,#eeeaff,#e4e4ff 49%,transparent 68%),
+  var(--mode-art) right center/69% auto no-repeat,#edeaff;color:#473a78}
+#modePicker [data-mode]:hover{box-shadow:0 .18em .75em #b7507225,inset 0 0 0 2px #fff}
+#modePicker [data-mode] b{display:block;font:800 1.31em/1.35 WCCute,"Microsoft YaHei",sans-serif;color:inherit}
+#modePicker #modeReset b{font-size:1.04em}
+#modePicker [data-mode] small{display:block;font:600 .79em/1.6 WCCute,"Microsoft YaHei",sans-serif;color:inherit;margin-top:.5em}
+#modePicker [data-mode] svg{color:#fff8ea;filter:drop-shadow(0 1px 3px #480e29)}
+#modePicker p{color:#8b5c70;font:inherit;font-size:.84em;margin:1.3em 0 0}
+/* 生活明信片 */
+#rhHome .rh-life .rh-badges{display:flex;margin:0 0 .72em}
+#rhHome .rh-life .rh-badges button{flex:1}
+#rhHome .rh-album{border-radius:1.08em;background:#fffefa;padding:.36em;box-shadow:0 .14em .55em #85283e18}
+#rhHome .rh-postcard,#rhHome .rh-album img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:.8em}
+#rhHome .rh-postcard{background-image:var(--album);background-size:302% 302%;background-repeat:no-repeat}
+#rhHome .rh-album>span{display:flex;align-items:center;justify-content:space-between;margin:.58em .4em .27em}
+#rhHome .rh-album b{font-size:1.12em}
+#rhHome .rh-album em{color:#a73055;font-weight:bold;background:#ffe1e4;border-radius:.64em;padding:.18em .6em}
+#rhHome .rh-mini{display:flex;gap:.28em;margin:.8em 0}
+#rhHome .rh-mini button{flex:1;flex-direction:column;font-size:.74em;gap:.4em;--rad:.9em;
+  padding:.22em .22em .45em;white-space:nowrap;color:#7f5463;border:2px solid transparent}
+#rhHome .rh-mini button[aria-pressed=true]{border-color:#e9718b;background:#fff6ed;color:#9a2346}
+#rhHome .rh-mini em{position:absolute;right:0;top:0;background:#ae3a5d;color:white;border-radius:50%;width:1.36em}
+#rhHome .rh-life-note{color:#855063;text-align:center}
+#rhHome .rh-life-note p{text-align:left;margin:.66em .25em}
+#rhHome .rh-life-note .rh-go{width:100%;min-height:2.98em;margin-top:.62em}
+#rhHome .rh-life-note .rh-actions{display:flex;align-items:baseline;gap:.6em}
+#rhHome .rh-life-note .rh-actions button{flex:1;min-height:3em}
+#rhHome .rh-life .rh-life-more{width:100%;font-size:.84em;color:#9d425b;min-height:3.2em}
+@media(prefers-reduced-motion:no-preference){
+ #rhHome .rh-album.unsealed{animation:rh-unseal .55s both}
+ @keyframes rh-unseal{from{opacity:.42;transform:rotate(-3deg) scale(.94)}70%{transform:rotate(1deg)}to{opacity:1;transform:none}}
+}
+#modePicker :is(#modeRhythm,#modeResume){background-position:center,right 32%;background-size:auto,64% auto}
