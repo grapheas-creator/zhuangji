@@ -29,6 +29,10 @@ class ReleaseTests(unittest.TestCase):
             subprocess.run([sys.executable, "-B", *command],
                            cwd=ROOT / "tools/audio", check=True)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for dialogue route checks")
+    def test_story_flow_combinations_and_continuous_reading(self):
+        subprocess.run(["node", ROOT / "tests/story-flow.mjs"], cwd=ROOT, check=True)
+
     def test_client_release(self):
         build = json.loads((ROOT / "apk/version.json").read_text())["content"]
         wc = ROOT / "wc"
@@ -445,6 +449,28 @@ class GameTests(unittest.TestCase):
         }""")
         reload()
         self.assertTrue(self.rhythm_run('returning'))
+
+    def test_rhythm_continuous_reading_and_old_first_night(self):
+        self.assertEqual(self.rhythm_run("steps"), [42,6])
+        for mode in ("lead", "fill", "serial"):
+            with self.subTest(mode=mode):
+                self.js("""mode=>{
+                  if(WCRhythm.active){
+                    document.querySelector('#rhHome [data-tab=orders]')?.click();
+                    WCRhythm.back();
+                  }
+                  if(WCRhythm.active)throw Error('未返回标题');
+                  const s=JSON.parse(localStorage.pcbs2_rhythm_v1);
+                  s.r.cursor=1;s.state.cash=1234;s.state.journal.total=1;
+                  s.r.read=mode==='lead'?{opening:1,chat_chenmo_d1:1}:{};
+                  if(mode!=='lead')s.r.heard.c1d2=1;
+                  localStorage.pcbs2_rhythm_v1=JSON.stringify(s);
+                }""",mode)
+                self.p.reload()
+                self.wait_ready()
+                scenes=self.rhythm_run(mode)
+                self.assertIn('robberyCase',scenes)
+                self.assertIn('reopen',scenes)
 
     def test_rhythm_calibration_and_pause_with_held_note(self):
         self.assertTrue(self.rhythm_run('clock'))

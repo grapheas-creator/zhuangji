@@ -1,5 +1,6 @@
 // 导出节奏物语两种选择的实际对白。使用游戏的章节、分支和配音复用规则。
 import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import {createContext,runInContext} from 'node:vm';
 import assert from 'node:assert/strict';
 const read=f=>readFileSync(new URL('../wc/assets/'+f,import.meta.url),'utf8');
@@ -90,4 +91,8 @@ for(const [,key,title] of book.extras){
 assert.equal(book.jobs().length,42);
 assert.equal(new Set(scenes.filter(e=>e.phase==='message').map(e=>e.key)).size,5);
 assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
-console.log(JSON.stringify(process.argv.includes('--scenes')?scenes:rows,null,2));
+// 在测试里重用与导出台本相同的剧本和临时舞台，避免手抄出第三份剧情。
+export {ctx,read,rows,book,people,shorts,run,state};
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  console.log(JSON.stringify(process.argv.includes('--scenes')?scenes:rows,null,2));
+}

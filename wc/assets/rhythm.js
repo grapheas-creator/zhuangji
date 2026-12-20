@@ -200,7 +200,7 @@ window.WCRhythm=(()=>{
     if(screen==='menu'&&root&&!stage&&!Scene.busy())home(tab,true);
   }
   function back(){
-    if(screen==='reading'||screen==='catchup'){
+    if(screen==='reading'||screen==='catchup'||screen==='serial'){
       const art=document.querySelector('#plotEvent.view-art');
       if(art)art.classList.remove('view-art');
       else document.querySelector('[data-story-back]')?.click();
@@ -252,7 +252,7 @@ window.WCRhythm=(()=>{
   }
   function bookmark(){
     if(!root)return null;
-    const slot=screen==='reading'?'reading':screen==='catchup'?'catchup':null;
+    const slot=['reading','catchup','serial'].includes(screen)?screen:null;
     const mark=slot&&r[slot];
     if(!mark)return null;
     return {
@@ -280,7 +280,7 @@ window.WCRhythm=(()=>{
             Scene.end();
             if(slot==='reading')leave();else home('book',true);
           });
-          if(slot==='catchup'){exit();return;}
+          if(slot!=='reading'){exit();return;}
           modal('先读到这里？','已记下这一页。下次点「继续物语」就能接着看。',exit);
           document.getElementById('mYes').textContent='返回标题';
           document.getElementById('mNo').textContent='接着看';
@@ -295,28 +295,58 @@ window.WCRhythm=(()=>{
     };
   }
   function interludes(job,phase,done){
-    const currentSide=book.extras.find(([key,id,,when='after'])=>
+    // 旧版刚通过第 1 话，可能直接从退款开始。只接回缺失的前情，不抢已经在读的第 2 话。
+    const lead=job.index===1&&phase==='before'&&!r.heard[job.key]&&!r.read?.reopen&&
+      !r.catchup&&(!r.reading||r.reading.phase?.startsWith('lead:'));
+    const currentSide=lead?book.unread(jobs,r)[0]:book.extras.find(([key,id,,when='after'])=>
       job.key===key&&when===phase&&!r.read?.[id]);
     if(!currentSide){done();return;}
     const id=currentSide[1];
-    reading(job,'side:'+id);
+    reading(job,(lead?'lead:':'side:')+id);
     book.side(id,()=>{
       (r.read||={})[id]=1;
       store();interludes(job,phase,done);
     });
   }
-  function catchup(id){
+  function markRead(id){
+    (r.read||={})[id]=1;
+    if(r.catchup?.key===id)delete r.catchup;
+  }
+  // 补看按钮连播漏掉的手记。单独点选某篇仍只看这一篇。
+  function catchup(id,chain=false){
     const row=book.extras.find(([key,k])=>k===id&&jobs.slice(0,r.cursor).some(j=>j.key===key));
     if(!row&&!(id==='opening'&&r.cursor===0))return;
-    // 手记补读有自己的书签，读完一段回手记，不连播整本、不结算。
-    if(r.catchup?.key!==id){r.catchup={key:id,line:0};store();}
+    if(r.catchup?.key!==id)r.catchup={key:id,line:0};
+    r.catchup.chain=chain;store();
     screen='catchup';root.dataset.screen=screen;
     Scene.begin();
     book.side(id,()=>{
-      (r.read||={})[id]=1;
-      delete r.catchup;
-      store();Scene.end();home('book',true);
+      markRead(id);store();
+      const next=chain&&book.unread(jobs,r)[0];
+      if(next)catchup(next[1],true);
+      else{Scene.end();home('book',true);}
     });
+  }
+  // 连读不经过打歌、交单、发奖或选项逻辑。书签和正常游玩的进度分开。
+  function serial(){
+    const list=book.sequence(jobs,r,state.journal.completed);
+    if(!list.length)return;
+    let i=Math.max(0,list.findIndex(step=>step.key===r.serial?.key));
+    screen='serial';root.dataset.screen=screen;Scene.begin();
+    function advance(){
+      const step=list[i++];
+      if(!step){
+        delete r.serial;store();Scene.end();home('book',true);
+        return;
+      }
+      if(r.serial?.key!==step.key)r.serial={key:step.key,line:0};
+      store();
+      step.play(()=>{
+        if(step.mark)markRead(step.mark);
+        advance();
+      });
+    }
+    advance();
   }
   function preview(job){
     if(!job||job.extra||r.pending)return;
@@ -459,6 +489,8 @@ window.WCRhythm=(()=>{
       store();home(tab,true);
     }else if(d.choice)choiceHandler?.(Number(d.choice));
     else if(d.side&&tab==='book')catchup(d.side);
+    else if(d.fill&&tab==='book')catchup(d.fill,true);
+    else if(d.serial&&tab==='book')serial();
     else if(d.song){
       const song=d.song;
       if(jobs.slice(0,r.cursor).some(x=>x.song===song)){

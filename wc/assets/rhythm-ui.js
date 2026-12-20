@@ -28,7 +28,7 @@ window.WCRhythmUI=(()=>{
   function shell(tab,body,r,origin){
     const bell=key=>{
       const seen=r.seen?.[key]||0;
-      const fresh=key==='book'&&seen<r.cursor||key==='shelf'&&r.freshShelf;
+      const fresh=key==='book'&&(seen<r.cursor||r.cursor>0&&!r.read?.reopen)||key==='shelf'&&r.freshShelf;
       return fresh?'<em class="rh-dot" aria-label="有新内容"></em>':'';
     };
     return `<div class="rh-bg"></div><div class="rh-pic"></div>
@@ -135,9 +135,14 @@ window.WCRhythmUI=(()=>{
         ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,id==='firstshot'?'小店手记 · 短片':'小店手记','data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
       </div>`);
     }
-    const missing=WCRhythmBook.extras.filter(([job,id])=>!r.read?.[id]&&jobs.slice(0,r.cursor).some(x=>x.key===job));
-    const resume=missing.find(x=>x[1]===r.catchup?.key)||missing[0];
-    if(resume)items.push(entry('按顺序补看 · '+resume[2],'还有 '+missing.length+' 段小店手记未读','data-side="'+resume[1]+'"','book',true));
+    if(r.cursor>0){
+      const saved=r.serial&&jobs.slice(0,r.cursor).find(job=>r.serial.key?.split?.('/')[0]===job.key);
+      const sub=saved?'第 '+(saved.index+1)+' 话 · '+saved.title:'按原来的选择读完前 '+r.cursor+' 话，含手记和来信';
+      items.push(entry(saved?'继续连读':'从头连读',sub,'data-serial="resume"','book'));
+    }
+    const missing=WCRhythmBook.unread(jobs,r);
+    const resume=missing.find(x=>x[1]===r.catchup?.key&&r.catchup.chain)||missing[0];
+    if(resume)items.push(entry('按顺序补看 · '+resume[2],'还有 '+missing.length+' 段小店手记未读','data-fill="'+resume[1]+'"','book',true));
     if(!items.length)items.push(entry('开门之前','序章','data-side="opening"'));
     if(b.encore)items.push(entry('再来两遍','某菇 · 动画短片','data-act="film"','film'));
     if(b.mini)items.push(entry('盒子里的墨桀','某菇 · 手办铺初见','data-letter="mini"'));

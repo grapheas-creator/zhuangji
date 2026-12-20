@@ -1521,13 +1521,13 @@
   },
   {
     "path": "assets/rhythm-stories.js",
-    "size": 24360,
-    "sha256": "fd31d47dcef5a5ed596a569db72fc42c2527d3b9c585d8d0e7e2fc42c0c39fea"
+    "size": 24666,
+    "sha256": "e520faaf8623cd2348f62048870bde7853250c34c56d2b51143c6b915a6b6111"
   },
   {
     "path": "assets/rhythm-shorts.js",
-    "size": 17288,
-    "sha256": "f7e8c9b9605ad38280feee3a84643d3bab7987e41c2774cd4d63d2c199b8a402"
+    "size": 17402,
+    "sha256": "6634936f345de5abab340a08d5f71b383acb9af56d10250227b792de97d1b946"
   },
   {
     "path": "assets/rhythm-letters.js",
@@ -1536,13 +1536,13 @@
   },
   {
     "path": "assets/rhythm-memories.js",
-    "size": 12272,
-    "sha256": "5458280dde63e0f975a6309387daed769ce6274c6ee3c4c5c6be22252cf684ac"
+    "size": 12565,
+    "sha256": "eb48da36d43eee044b78266a9c5503708866343acabc174a3b00901b1eb88ea1"
   },
   {
     "path": "assets/rhythm-book.js",
-    "size": 8953,
-    "sha256": "d79024b33b56f7a9ee5ea9229797347863049913b92073dffb375ef474a93d99"
+    "size": 10671,
+    "sha256": "179765e97ff535d8c0a315ae4ff01839f25df7e4a4fc23d28aa9cebfeaa2530b"
   },
   {
     "path": "assets/rhythm-life.js",
@@ -1551,18 +1551,18 @@
   },
   {
     "path": "assets/rhythm-ui.js",
-    "size": 15616,
-    "sha256": "ae70c83e591b7e2314b2160c0bbdb3b9e634c1208ed348cb87700ae30d22bd78"
+    "size": 15955,
+    "sha256": "ef46aa1360b54cd9958a7cc132bbadadb840c8a3e1ca49ad7f3b7462420143d4"
   },
   {
     "path": "assets/rhythm.js",
-    "size": 21839,
-    "sha256": "e8e7d73118075644d4b31b93ce77a1c086d373fd7787cbc8bcfd2cd0548e4ea4"
+    "size": 23160,
+    "sha256": "14ac6fddac7ff7af8454ea0e2ca0f9e7d35118a827b8ccf469a3d6eb6e758b09"
   },
   {
     "path": "assets/game.js",
-    "size": 664905,
-    "sha256": "d74949fbf5c38b98ff6aeaea64fe8492c82c3955943774ba866967a780b9d21b"
+    "size": 665196,
+    "sha256": "f33e3b0932ed1257dcf57b50c72a491824adae673426233a22360b60a36eb5d5"
   },
   {
     "path": "assets/misc-stats.js",

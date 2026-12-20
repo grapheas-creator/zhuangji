@@ -144,6 +144,35 @@ window.WCRhythmBook=(()=>{
     ]},
     chat_zhouqin:{date:'2027-01-31'}
   };
+  function unread(jobs,r){
+    const passed=new Set(jobs.slice(0,r.cursor).map(j=>j.key));
+    return extras.filter(([job,id])=>passed.has(job)&&!r.read?.[id]);
+  }
+  // 只读已完成的话。按稳定场次保存书签，插入新手记也不会把旧书签错移一幕。
+  function sequence(jobs,r,completed){
+    const list=[];
+    for(const job of jobs.slice(0,r.cursor)){
+      const {key,index,letter}=job;
+      const choice=completed[key]?.choice??r.choices[key]??0;
+      const extra=extras.filter(x=>x[0]===key);
+      const add=(part,play,mark)=>list.push({key:key+'/'+part,index,play,mark});
+      const interlude=phase=>{
+        for(const [,id,,at='after'] of extra){
+          if(at===phase)add(id,next=>side(id,next),id);
+        }
+      };
+      interlude('before');
+      // 第 1 话来信已经带了微信。重复播放会响两次提示音。
+      add('before',next=>script(job,'before',choice,next),extra.find(x=>x[3]==='embedded')?.[1]);
+      add('after',next=>script(job,'after',choice,next));
+      if(letter&&completed[letter]){
+        const ep=WCPeople.find(letter);
+        if(ep)add('letter',next=>part(ep,'after',completed[letter].choice||0,next));
+      }
+      interlude('after');
+    }
+    return list;
+  }
   function side(key,next){
     // 主线存场次和页码，手动重看不挪动主线书签。
     const mark=window.WCRhythm?.bookmark?.();
@@ -159,7 +188,14 @@ window.WCRhythmBook=(()=>{
       i=Math.max(0,i);
       play();
     }
-    const chat=(id,done)=>playChatScene(id,done,messages[id]);
+    function chat(id,done){
+      const options=messages[id];
+      if(id!=='chat_zhouqin')return playChatScene(id,done,options);
+      // 周姨和墨桀发来的消息有先后。原微信仍占前五行，旧书签和语音编号保持原位。
+      const lines=[...CHAT_SCENES[id].lines,
+        ['nar','刚放下手机，墨桀也发来一张照片。楼梯口，周姨怀里的鞋盒换成了台旧电脑。我赶紧把凳子上的书挪开。']];
+      return playChatScene(id,done,{...options,lines});
+    }
     if(key==='reopen'){
       sequence({
         robbery:done=>playPlotEvent('robberyCase',done),
@@ -213,5 +249,5 @@ window.WCRhythmBook=(()=>{
     playTempPlot(s[which],next,{voiceScene:'rhythm_'+job.key+'_'+which,
       shots:s[which+'Shots'],musicAt:[[0,job.key==='g5'?'night':'story']]});
   }
-  return {jobs,side,part,script,extras,history,page,prompt,voice};
+  return {jobs,side,part,script,extras,history,page,prompt,voice,unread,sequence};
 })();

@@ -67,7 +67,7 @@ async ({route=0,caseName='journey'})=>{
   if(caseName!=='clock'&&!WCAudio.muted)WCAudio.toggleMute();
   document.body.classList.add('no-motion');
   const old=biz();
-  if(['resume','recover','reload','returning','chatSave','complete','replay','old'].includes(caseName))click('#tRhythm');
+  if(['resume','recover','reload','returning','chatSave','complete','replay','old','lead','serial','fill'].includes(caseName))click('#tRhythm');
   else{
     click('#tStart');
     ensure(!WCRhythm.active&&!$('#startLoad')&&biz()===old,'选择玩法前改动了游戏');
@@ -99,6 +99,43 @@ async ({route=0,caseName='journey'})=>{
     for(let i=0;i<14&&save().r.reading.line<4;i++){click('#plotEvent');await wait(11);}
     ensure(save().r.reading.line===4,'奶茶剧情');
     ensure(pay===state.cash&&save().r.pending.after,'零元购扣钱');
+    return scenes;
+  }
+  if(caseName==='lead'){
+    const cash=state.cash;
+    ensure(!$('.rh-ticket')&&save().r.reading.phase==='lead:reopen','第二话跳过第一晚');
+    await read('policeCaseVisit');
+    click('[data-story-back]');click('#mYes');
+    for(let i=0;i<30&&WCRhythm.active;i++)await wait(60);
+    ensure(!WCRhythm.active&&save().r.reading.part==='visit','补读中断丢书签');
+    click('#tRhythm');await read();
+    ensure(scenes.filter(k=>k==='robberyCase').length===1&&scenes.includes('reopen')&&
+      scenes.indexOf('mojie2')>scenes.indexOf('reopen')&&$('.rh-ticket'),'重开和退款顺序');
+    ensure(save().r.read.reopen&&save().r.cursor===1&&state.cash===cash&&biz()===old,'旧档补读改了结算');
+    return scenes;
+  }
+  if(caseName==='serial'||caseName==='fill'){
+    const snapshot=()=>{
+      const {state:s,r}=save();
+      return JSON.stringify([s.cash,s.journal,s.life,s.story,r.cursor,r.best,r.heard,r.choices,r.pending,r.plays,biz()]);
+    };
+    const before=snapshot(),serial=caseName==='serial',btn=serial?'[data-serial]':'[data-fill]';
+    click('[data-tab=book]');click(btn);
+    await read('policeCaseVisit');
+    const mark=serial?'serial':'catchup';
+    ensure(save().r[mark].part==='visit'&&!$('.rh-ticket'),'手记书签错误');
+    click('[data-story-back]');
+    for(let i=0;i<40&&!$('#rhHome[data-screen=menu]');i++)await wait(60);
+    need('#rhHome[data-screen=menu]');
+    ensure(save().r[mark].part==='visit','退出丢书签');
+    click(btn);
+    ensure($('#plotEvent[data-story=policeCaseVisit]'),'回看重新从头开始');
+    await read();
+    ensure(!save().r[mark]&&before===snapshot()&&save().r.read.reopen,'回看不应结算或改主线');
+    ensure(scenes.includes('rhythm_c1d1_after')===serial,'补看与连读混淆');
+    ensure(scenes.filter(x=>x==='chat_chenmo_d1').length===1,'重复出现陈默第一条微信');
+    ensure(!scenes.includes('mojie2')&&!scenes.includes('rhythm_c1d2_before'),'回看偷跑下一话');
+    ensure(!$('[data-fill]'),'补看入口未更新');
     return scenes;
   }
   if(caseName==='old'){
