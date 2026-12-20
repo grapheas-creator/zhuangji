@@ -97,7 +97,7 @@
   }
   function usableMusic(){
     const frozen=theme==='nocturne'&&byId('figureView')?.dataset.stage==='held';
-    return enabled()&&levels.music>0&&!frozen&&!record&&activePreview!=='music';
+    return enabled()&&levels.music>0&&theme!=='film'&&!frozen&&!record&&activePreview!=='music';
   }
   function alignShow(el){
     // Keep the sound with the animation if a muted or buffering player
@@ -508,7 +508,44 @@
   window.addEventListener('pagehide',()=>visibility(true));
   window.addEventListener('pageshow',()=>visibility(document.hidden));
   for(const type of ['pointerdown','touchend','keydown'])document.addEventListener(type,gesture,{passive:true,capture:true});
+  // 与本地视频共用时间轴，音乐、对白、环境声仍走各自的音量和总静音。
+  // 只在短片播放期间持有 PCM。暂停或解码停顿时丢弃播放头，恢复时从画面位置重建。
+  async function filmMix(){
+    wake();
+    if(!ctx){
+      if(!enabled())return null;
+      throw new Error('无法启用短片音频');
+    }
+    const buses=[musicGain,voiceGain,effectsGain];
+    const tracks=await Promise.all(['music','voice','sfx'].map(async key=>{
+      const res=await fetch(asset('duet-'+key));
+      return ctx.decodeAudioData(await res.arrayBuffer());
+    }));
+    let nodes=[],origin=0;
+    function stop(){
+      for(const n of nodes){n.stop();n.disconnect();}
+      nodes=[];
+    }
+    function sync(time){
+      const now=ctx.currentTime;
+      if(nodes.length&&Math.abs(now-origin-time)<.1)return;
+      stop();
+      if(!enabled())return;
+      origin=now-time;
+      tracks.forEach((track,i)=>{
+        if(time>=track.duration)return;
+        const n=ctx.createBufferSource();
+        n.buffer=track;
+        n.connect(buses[i]);
+        n.start(now,time);
+        nodes.push(n);
+      });
+    }
+    return {sync,stop};
+  }
+
   window.WCAudio={
+    filmMix,
     // 只在玩家点播「夜曲」时短暂接管音乐。保留原来的曲目、唱片播放意图与音量。
     figureStage(){
       const last=theme;

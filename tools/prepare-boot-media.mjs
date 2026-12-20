@@ -114,6 +114,7 @@ const assets = [
   'mojie-vr.webp','mojie-lamp.webp','figure.bin','figure-story.bin',
   'figure-rig.bin','figure-story-rig.bin','gestures.js','nocturne.webp','nocturne.bin',
   'audio/nocturne.ogg','nocturne-motion.js','nocturne-stage.js','nocturne.js','figure.js',
+  'encore.mp4','audio/duet-music.ogg','audio/duet-voice.ogg','audio/duet-sfx.ogg','encore.js',
   'order-brief.js','product-lines.js','economy.js','screening.js','return-jobs.js','people.js','people-book.js','journal.js',
   ...readdirSync(new URL('assets/bench/',root)).filter(name=>name.endsWith('.webp')).sort().map(name=>'bench/'+name),
   'assembly.js','game.js','misc-stats.js','lib-live2d.js',

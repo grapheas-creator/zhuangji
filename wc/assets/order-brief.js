@@ -90,15 +90,23 @@ window.WCOrders=(()=>{
     if(j.level==='r')return j.cat==='游戏机'?'流畅游玩':'流畅使用';
     return j.cat==='游戏机'?'基础画质':'日常使用';
   }
-  // 返修、保养、回访、集团采购都有自己的验收约定。不要给它们拼上新机的画质/配置档位。
+  // 只为按软件库档位验收的机器标注档位。维修、回访等单子的 level 常是占位值。
+  function softwareLevel(j){
+    if(j.repair||j.visit||j.carry||j.bulkQty||!j.level||j.story&&!j.use)return '';
+    return levelName(j);
+  }
+  function brief(j){
+    const level=softwareLevel(j);
+    return (j.repair?j.name:j.sw)+(level?' · '+level:'');
+  }
   function task(j){
     if(j.repair)return j.visitMode==='coupon'?'兑现清灰券':'排查故障，恢复正常使用';
     if(j.bulkQty)return '批量采购 · '+j.bulkQty+' 台';
     if(j.carry)return '原机升级';
-    if(j.sampleQty)return '共 '+j.sampleQty+' 台，先验一台样机';
+    const level=softwareLevel(j);
+    if(j.sampleQty)return '共 '+j.sampleQty+' 台，先验一台样机'+(level?' · '+level:'');
     if(j.visit)return j.vrHeadset?'头显多人房':'街坊委托';
-    if(j.story)return '按用途装机';
-    return levelName(j);
+    return level||'按用途装机';
   }
   function purpose(j){
     if(j.repair)return j.repair.clues?.[0]||'排查故障';
@@ -148,5 +156,5 @@ window.WCOrders=(()=>{
     }
     for(const k of ['dualGpu','hddCount','sampleQty'])if(def[k])j[k]=def[k];
   }
-  return {pairs,customer,requirements,decode4k,equipment,performanceIssues,levelName,purpose,summary,trial,task,water,restore};
+  return {pairs,customer,requirements,decode4k,equipment,performanceIssues,levelName,softwareLevel,brief,purpose,summary,trial,task,water,restore};
 })();

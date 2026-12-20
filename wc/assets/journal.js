@@ -187,11 +187,27 @@ window.WCJournal=(()=>{
     const offer=ep.choices?null:WCReturnJobs.plan(s,ep);
     return offer||ep.choices?{ep,key:ep.who,offer}:null;
   }
-  function play(ep,side,choice,done,mode){
+  function play(ep,side,choice,done,mode,filmOnly=false){
     const owner=state;
     const start=()=>{
       if(owner!==state||!enabled(state)||!window.__inGame||sceneBusy())return;
       const cut=ep.person?WCPeople.scene(ep,side,choice,mode):scene(ep,side,choice);
+      if(cut.options.filmAt!=null){
+        const pending=owner.journal.pending;
+        const firstRun=!filmOnly&&pending?.id===ep.key;
+        if(filmOnly||firstRun&&pending.filmStarted){
+          cut.options.startAt=cut.options.filmAt;
+          cut.options.filmOnly=filmOnly;
+          delete cut.options.listen;
+        }else if(firstRun){
+          cut.options.onFilm=()=>{
+            if(state===owner&&owner.journal.pending===pending){
+              pending.filmStarted=true;
+              save();
+            }
+          };
+        }
+      }
       playTempPlot(cut.lines,()=>{if(owner===state)done();},cut.options);
     };
     const mask=$('mask');
@@ -296,6 +312,7 @@ window.WCJournal=(()=>{
         b.regular=[p,...b.regular].slice(0,5);
       }else{
         if(!ep.person)b.lastStreet=s.day;
+        delete p.filmStarted;
         b.completed[p.id]=p;
       }
       delete b.pending;
@@ -318,11 +335,11 @@ window.WCJournal=(()=>{
       WCFigure.open(s);
     });
   }
-  function replay(key,tab){
+  function replay(key,tab,filmOnly=false){
     if($('mask').__closing)return;
     const ep=key==='mini'?WCPeople.figureIntro:epByKey(key),p=state.journal.completed[key];
     if(!p||!ep)return;
-    const after=()=>play(ep,'after',p.choice,()=>openHistory(tab),p.mode);
+    const after=()=>play(ep,'after',p.choice,()=>openHistory(tab),p.mode,filmOnly);
     if(ep.before)play(ep,'before',p.choice,after,p.mode);
     else after();
   }
@@ -433,6 +450,8 @@ window.WCJournal=(()=>{
       root.scrollTop=0;
       bind(root);
       for(const x of root.querySelectorAll('[data-memory]'))x.onclick=()=>replay(x.dataset.memory,k);
+      const film=root.querySelector('[data-encore]');
+      if(film)film.onclick=()=>replay('encore',k,true);
       for(const x of root.querySelectorAll('[data-working]'))x.onclick=()=>{
         const j=s.jobs.find(j=>j.id===x.dataset.working&&accepted(j));
         if(!j||s!==state)return;

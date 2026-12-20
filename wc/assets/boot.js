@@ -109,7 +109,7 @@
       }
     }
     const ext=file.path.split('.').pop();
-    const type={js:'application/javascript',webp:'image/webp',png:'image/png',jpeg:'image/jpeg',webm:'video/webm',ogg:'audio/ogg'}[ext];
+    const type={js:'application/javascript',webp:'image/webp',png:'image/png',jpeg:'image/jpeg',webm:'video/webm',mp4:'video/mp4',ogg:'audio/ogg'}[ext];
     // 配音包按句切片，只解码正在播放的那一句。
     if(ext==='bin')packs.set(file.path,new Blob([bytes]));
     else urls.set(file.path,URL.createObjectURL(new Blob([bytes],{type})));

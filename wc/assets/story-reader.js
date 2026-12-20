@@ -93,7 +93,7 @@ window.StoryReader=(()=>{
       root.removeEventListener('touchmove',stop);
       root.removeEventListener('wheel',stop);
     }
-    const session=current={refresh,speak,wait,close};
+    const session=current={refresh,speak,wait,reset,close};
     button.onclick=event=>{
       event.stopPropagation();
       if(current!==session||document.hidden)return;

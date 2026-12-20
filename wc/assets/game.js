@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01451';
+const APP_BUILD='01452';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2953,6 +2953,8 @@ function playPlotEvent(evId,onDone,ending=[]){
   document.body.appendChild(ov);Scene.enter('plot');
   try{ if(!_storyChain)storyCurtain(true); }catch(e){}
   requestAnimationFrame(()=>ov.classList.add('on'));
+  const first=ev.startAt??0;
+  let filmAttempted=false;
   let closed=false,idx=0,typing=false,full='',timer=0;
   let soundTimer=0,sound='',furthest=-1;
   function stopLineSound(){
@@ -3106,6 +3108,18 @@ function playPlotEvent(evId,onDone,ending=[]){
     clearTimeout(timer);
     if(closed||number<0||number>=lines.length)return;
     stopLineSound();
+    if(!filmAttempted&&number===ev.filmAt&&!instant&&(!reducedMotion()||ev.filmOnly)){
+      filmAttempted=true;
+      reader.reset();
+      if(window.WCEncore?.play(ov,{
+        finish:close,only:!!ev.filmOnly,
+        // 若设备中途解码失败，只补上尚未读完的台词。
+        fallback:time=>time>=7.55?close():displayLine(number+(time>=4.65?1:0))
+      })){
+        ev.onFilm?.();
+        return;
+      }
+    }
     idx=number+1;
     const {line,art,actor,pose}=frames[number];
     if(cg.getAttribute('src')!==art)cg.src=art;
@@ -3125,7 +3139,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     }
     setSpeaker(actor,line.who,pose);
     reader.speak('plot:'+(ev.voiceScene||evId),line.voice,line.txt);
-    prev.disabled=number===0;
+    prev.disabled=number===first;
     full=wrapDialogue(line.txt);
     textEl.dataset.line=full;
     words.textContent='';
@@ -3164,12 +3178,13 @@ function playPlotEvent(evId,onDone,ending=[]){
   }
   prev.onclick=e=>{
     e.stopPropagation();
+    if(ov.classList.contains('in-film'))return;
     StoryReader.stop();
-    if(idx>1)displayLine(idx-2,true);
+    if(idx>first+1)displayLine(idx-2,true);
   };
   textEl.onscroll=updateHint;
   function advance(){
-    if(closed)return;
+    if(closed||ov.classList.contains('in-film'))return;
     if(typing){
       clearTimeout(timer);
       typing=false;words.textContent=full;
@@ -3185,10 +3200,11 @@ function playPlotEvent(evId,onDone,ending=[]){
     }
   }
   ov.onclick=()=>{
+    if(ov.classList.contains('in-film'))return;
     if(ov.classList.contains('view-art')){ov.classList.remove('view-art');return;}
     if(!StoryReader.stop())advance();
   };
-  displayLine(0);
+  displayLine(first);
   return true;
 }
 
@@ -5170,7 +5186,8 @@ function targetBits(j){
   if(j.sampleQty)out.push('先做一台样机');
   if(j.grade==='high')out.push('旗舰单');
   if(j.linePlan==='value')out.push('性价比单');
-  if(!j.story&&!j.visit)out.push(WCOrders.levelName(j));
+  const level=WCOrders.softwareLevel(j);
+  if(level)out.push(level);
   if(t.igpText&&!j.igOnly)out.push(t.igpText);
   if(t.ram)out.push('内存 '+t.ram+'G');
   if(j.minMhz)out.push('频率 '+j.minMhz+'MHz');
@@ -6801,6 +6818,7 @@ function jobsHTML(){
     const labor=jobLabor(j);
     const cls=(j.cat==='办公机'?'':j.cat==='游戏机'?' game':' work')+(j.story?' story':'');
     const tag=j.story?'t3':(j.cat==='办公机'?'t0':j.cat==='游戏机'?'t1':'t2');
+    const level=WCOrders.softwareLevel(j);
     const tagText=j.visit?'街坊回访':j===openingOrder()?'主线 · '+(state.day===1?'首台装机':'显卡升级'):
       j.bulkQty?'批量采购':j.repair?'维修':j.sampleQty?'样机':j.carry?'升级':j.story?'剧情 · '+j.cat:j.cat;
     const resume=WCEconomy.accepted(state,j);
@@ -6813,7 +6831,7 @@ function jobsHTML(){
       <div class="top"><div><span class="tag ${tag}">${tagText}</span><span class="nm">${j.name}</span></div>
       <div class="money">${money(j.partBudget)}<small>${partsLabel(j)}</small></div></div>
       <div class="who">客户：${j.client}${j.clientRole?'（'+j.clientRole+'）':''}</div>
-      ${j.repair?'':`<div class="softline">用途 · <b>${WCOrders.purpose(j)}</b>${j.story||j.visit||j.bulkQty?'':' · '+WCOrders.levelName(j)}</div>`}
+      ${j.repair?'':`<div class="softline">用途 · <b>${WCOrders.purpose(j)}</b>${level?' · '+level:''}</div>`}
       <ul>${lines.map(r=>`<li>${r}</li>`).join('')}</ul>
       <div class="pay">${j.atCost&&j.visitMode!=='coupon'?'配件按实收 · ':''}${workLabel(j)} ${money(labor)}${j.carry?'　·　旧机自动装到工作台':''}</div>
       <div class="acts">${acts}</div></div>`;
@@ -6929,28 +6947,23 @@ function acceptJob(jid){
   save();renderAll();
   if(jj.repair)toast('客户机器已在工作台，先做检测找出坏件');
 }
-// 只估算玩家展开的用途。CPU 和显卡取自同一套装得上的机器，避免软件库单独挑出不适用的旧卡。
+// 只列各档用途的性能门槛和硬性需求，具体配件由玩家选。
 function softwareRows(s){
   const cat={办公:'办公机',游戏:'游戏机',工作站:'工作机'}[s.g];
   return ['m','r','k'].map((lv,index)=>{
     const q=s[lv];if(!q)return '';
     const spec=WCOrders.requirements([s],lv),vr=s===WCEconomy.vr;
-    const ref=vr?null:WCEconomy.quote(spec);
-    const cpu=ref?.items.find(x=>x.cat==='cpu')?.part;
-    const gpu=ref?.items.find(x=>x.cat==='gpu')?.part;
     const label=vr?'多人房':WCOrders.levelName({cat,use:s.use,level:lv,sw:s.n});
     const hints=vr?['单卡显存 '+s.vram+'G','内存 '+s.mhz+'MHz 起','1TB 固态','额定 '+s.psu+'W 电源']:WCOrders.equipment(spec);
-    const example=vr?s.cpu+' · '+s.gpu:ref?cpu.n+' · '+(gpu?gpu.n+(spec.dualGpu?' ×2':''):'使用核显'):'';
     return `<div class="reqrow"><div class="lv ${['min','rec','k4'][index]}">${label}</div><div class="val">
       内存 <b>${q.ram}G</b>${hints.length?' · '+hints.join(' · '):''}
-      ${example?'<div class="ref">参考搭配 · '+example+'</div>':''}
-      <div class="ref">店内参考 · ${fmtTarget({...q,ram:0})}</div></div></div>`;
+      <div class="ref">性能要求 · ${fmtTarget({...q,ram:0})}</div></div></div>`;
   }).join('');
 }
 function softHTML(){
   const groups=['办公','游戏','工作站'];
   const gc={'办公':'var(--office)','游戏':'var(--game)','工作站':'var(--work)'};
-  let html=`<h3>软件配置查询</h3><div class="job-terms">点开软件查看参考搭配。店内用 Time Spy 图形分和 Cinebench R23 多核分估算性能。</div>`;
+  let html=`<h3>软件需求查询</h3><div class="job-terms">点开软件查看各档需求。图形性能看 Time Spy，处理器性能看 Cinebench R23 多核。</div>`;
   groups.forEach(g=>{
     const list=SOFTWARE.map((s,i)=>({s,i})).filter(o=>o.s.g===g);
     html+=`<div style="font-size:10.5px;color:${gc[g]};letter-spacing:1px;margin:10px 0 5px">${g}（${list.length}）</div>`;
@@ -8052,7 +8065,7 @@ function idleTipsHTML(){
     '不能开机就没法交付：先看「兼容性检查」，红色的必须全部消掉。',
     '客户只要全新件时，二手件会被当场挑出来，别赌。',
     '标了「配件按实收」的工单只赚手工费，超出预算要自己补。普通单可以赚差价。',
-    '先看客人要跑什么软件，再去软件库查适合的搭配。',
+    '先看工单上的用途和档位，再去软件库查性能要求。',
     '机箱限长、电源功率、散热高度——这三样最容易在最后翻车。',
     '普通询价每天换一批。接下来的订单才要赶交期，逾期会赔钱。'
   ];
@@ -8654,7 +8667,7 @@ function confirmDeliver(){
   const cost=totalCost();
   const bill=WCEconomy.settlement(j,cost,jobLabor(j)),tip=settlementTip(j,bill);
   modal('确认交付？',
-    `<b>${j.client}</b> · ${j.repair?j.name:j.sw}<br>
+    `<b>${j.client}</b> · ${WCOrders.brief(j)}<br>
      <span style="font-size:12px;color:#794764">本单成本 ${money(cost)}　${workLabel(j)} ${money(bill.labor)}</span><br>
      配件实收 ${money(bill.parts)}　预计利润 ${money(bill.income)}<br>
      ${tip?'<div class="bill-note">'+tip+'</div>':''}
@@ -8935,7 +8948,7 @@ function playStory(sd,j,onDone){
     <div class="sp-message"><div class="sp-lines">${lines.map((x,i)=>`<div class="sp-line" style="animation-delay:${(0.04+i*0.09).toFixed(2)}s">${x}</div>`).join('')}</div>
     ${sd.tip?`<div class="sp-tip">${sd.tip}</div>`:''}
     </div>
-    <div class="sp-job"><span>${j.repair?j.name:j.sw}</span><b>${partsLabel(j)} ${money(j.partBudget)}</b><b>${workLabel(j)} ${money(jobLabor(j))}</b></div>
+    <div class="sp-job"><span>${WCOrders.brief(j)}</span><b>${partsLabel(j)} ${money(j.partBudget)}</b><b>${workLabel(j)} ${money(jobLabor(j))}</b></div>
     <div class="sp-acts">
       <button class="mini" id="spLater">${j===openingOrder()?'查看工单':'稍后再说'}</button>
       <button class="primary" id="spTake">接这单</button>
@@ -10177,6 +10190,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01452':['某菇《只招待两位》的结尾加入了短片《再来两遍》。','读过这封信后，打开「记录 → 人物」就能找某菇重看。旧存档也可以。','工单写明使用档位，软件库只列需求，配件自己挑。'],
     '01451':['客人按实际用途提需求，交机也按用途试机。','新剧情单的配件按成本收，只赚手工费。普通单的差价和工费也收窄了一些。','底栏商店按产品线筛选，旗舰单和性价比单会标出指定档位。','对白换成了整张樱花信纸，轻触「回看」可重读上一句。'],
     '01450':['自由装机也有俯视特写了。每装一件，工作台就跟着变。轻触可以收起特写。','某菇的手办铺上新了「夜曲」。收藏后有 12 个动作和一段小演出。试着碰一下她的耳机。'],
     '01449':['《盒子里的墨桀》有配音了。认识某菇后，从「生活」去她的手办铺。','看过开盒剧情的，可以点「记录 → 人物 → 某菇」重温。'],
@@ -10604,6 +10618,11 @@ function canAutoUpdate(){
     return false;
   }
   window.__WC_BACK=function(){
+    const film=document.querySelector('#plotEvent.in-film .encore-cinema');
+    if(film){
+      film.querySelector(film.classList.contains('paused')?'.encore-leave':'.encore-toggle').click();
+      return 'closed';
+    }
     const wake=document.getElementById('wxWake');
     if(wake){wake.click();return 'closed';}
     if(StoryReader.stop())return 'closed';

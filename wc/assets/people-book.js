@@ -57,6 +57,10 @@ window.PeopleBook=(()=>{
           </details>`:''}
           ${p.key==='mojie'?vrJob(s,vrAvailable):''}
           ${p.key==='mogu'&&!locked&&b.completed.mini?'<button class="friend-figure" data-memory="mini">重温 · 盒子里的墨桀　›</button>':''}
+          ${p.key==='mogu'&&b.completed.encore?`<button class="friend-reel" data-encore>
+            <img src="${picture('record')}" alt=""><span><b>再来两遍</b><small>重看短片 · 00:13</small></span>
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor"/><path d="M13 10L22 16L13 22Z" fill="currentColor"/></svg>
+          </button>`:''}
         </section>`;
       }).join('')+`<div class="book-label">我的照片<small>${all.length} / ${Object.keys(photos).length}</small></div>
       ${all.length?`<small>轻触看原图，也可以换成店里电脑的桌面。</small><div class="friend-photos">${all.map(thumb).join('')}</div>`:
@@ -117,7 +121,7 @@ window.PeopleBook=(()=>{
   function reward(ep){
     const keys=photoKeys(ep);
     const figure=window.WCFigure?.releaseNote(state,ep.key);
-    const note=ep.key==='encore'?'店内配乐收录了《最后一排》。':figure||'';
+    const note=ep.key==='encore'?'店内配乐收录了《最后一排》。在「记录 → 人物 → 某菇」可以重看短片《再来两遍》。':figure||'';
     modal('照片已收好',`<div class="friend-kept"><div class="friend-photos">${keys.map(thumb).join('')}</div>
       <p>${note}在「记录 · 人物」里可以重温剧情、换电脑桌面。</p></div>`);
     bind(document.getElementById('mBody'),state);

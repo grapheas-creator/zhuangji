@@ -951,8 +951,8 @@
   },
   {
     "path": "assets/story-reader.js",
-    "size": 4232,
-    "sha256": "9146c9da5aaf947542775e55f2ec0986c6a586b2b0d0d4c9ba5c6c199fb213e3"
+    "size": 4238,
+    "sha256": "81855f28c7cb32baa48f5fa74fce46a3a0a423e1cd5e15cf84c71bb963e4977b"
   },
   {
     "path": "assets/audio/title.ogg",
@@ -1096,8 +1096,8 @@
   },
   {
     "path": "assets/audio.js",
-    "size": 21207,
-    "sha256": "95b67d7335fafdda2f77f0de4b30e5fc98a5a845be8f7bee879974545c7210da"
+    "size": 22415,
+    "sha256": "f6a046e0be51f45d9b8b4cd533ec5b3ee138b6148f1c04bc8f62a37dd61f5f7c"
   },
   {
     "path": "assets/media-index.js",
@@ -1210,9 +1210,34 @@
     "sha256": "c4acf3c62229c02c4f7e913437ae4047efe4455aa560ff21680f40d2145bc076"
   },
   {
+    "path": "assets/encore.mp4",
+    "size": 3066457,
+    "sha256": "e32d1c8e610cfcc8773f3db0e4c9e90e67e457dde8523aa62f27679187b76421"
+  },
+  {
+    "path": "assets/audio/duet-music.ogg",
+    "size": 121791,
+    "sha256": "498ac3d86be298a7277a3c0e8dcf39075b24f860175f033c9f34132dc3d9e9ca"
+  },
+  {
+    "path": "assets/audio/duet-voice.ogg",
+    "size": 55319,
+    "sha256": "68251cbc2179b63e9fffc4b3c2d4502a232b1ad1140167648b0e88438f907c8a"
+  },
+  {
+    "path": "assets/audio/duet-sfx.ogg",
+    "size": 157089,
+    "sha256": "8fc8da0b69f8eb73c84c11bec75b010612d198e852eecb301bc019c1bdde79d0"
+  },
+  {
+    "path": "assets/encore.js",
+    "size": 3471,
+    "sha256": "153e0a5434c9cf9ae993bb4f8c5665a70cace076d3572a226ddfc47bf8891c57"
+  },
+  {
     "path": "assets/order-brief.js",
-    "size": 9652,
-    "sha256": "590c54dbba588f2c65f18863d46e9775a68c37db3782cafcc44e09f3c78dc3d6"
+    "size": 9945,
+    "sha256": "b1539ab88e8ca6dd057d24ba5e4d766741550e13523ede2536ccaca04159e751"
   },
   {
     "path": "assets/product-lines.js",
@@ -1236,18 +1261,18 @@
   },
   {
     "path": "assets/people.js",
-    "size": 24027,
-    "sha256": "b5091f2e300bf29275a8f5aac1e9d45996eda986fca5c094c4556894b9f7dfe8"
+    "size": 24194,
+    "sha256": "3dc487299f61bb34f54ddd0451a10ae93da002b53c5652366bae2b17926889bc"
   },
   {
     "path": "assets/people-book.js",
-    "size": 7589,
-    "sha256": "f2e8f5f58ce45c93e4944b90cba1a78f423450790157e6b1bd48bd77998aa017"
+    "size": 8102,
+    "sha256": "95f03212229e4d82df71ecfda7bdf5a3b9a52d49a66bf97179634851b4838bac"
   },
   {
     "path": "assets/journal.js",
-    "size": 22785,
-    "sha256": "87484dc32b594d71eb9320cf97691cd00c0098decdd67c86a7668ebb7141254f"
+    "size": 23516,
+    "sha256": "e2a5ed4f747d1fc634648739bd6945e9686b8825b5d6416e249834de4e3e91cb"
   },
   {
     "path": "assets/bench/chassis.webp",
@@ -1361,8 +1386,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 635295,
-    "sha256": "ac7c31d6d164802d8604b2de8fbe2ac7e80b74e153f99594f6f1fcf371381e95"
+    "size": 636023,
+    "sha256": "5c6671a9dc46b37969e63f6464aff3a7cd42ab2437fcfee9208fa4af674b8616"
   },
   {
     "path": "assets/misc-stats.js",

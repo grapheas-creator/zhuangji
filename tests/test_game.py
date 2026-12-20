@@ -2950,6 +2950,25 @@ class GameTests(unittest.TestCase):
         self.assertIn('试机通过',receipt)
         self.assertNotRegex(receipt,r'Cinebench|3DMark|\b(?:TS|CB)\b')
 
+    def test_software_lists_needs_without_suggesting_parts(self):
+        self.prepare_street(33)
+        rows=self.js("""()=>{
+          const div=document.createElement('div');
+          return SOFTWARE.map(s=>{
+            div.innerHTML=softwareRows(s);
+            return [s.n,div.textContent.trim(),div.querySelectorAll('.reqrow').length,
+                    ['m','r','k'].filter(key=>s[key]).length];
+          })
+        }""")
+        self.assertGreater(len(rows),30)
+        self.assertTrue(any('VRChat' in name for name,*_ in rows))
+        for name,text,count,levels in rows:
+            with self.subTest(app=name):
+                self.assertEqual(count,levels)
+                self.assertIn('内存',text)
+                self.assertIn('性能要求',text)
+                self.assertNotRegex(text,r'参考搭配|参考配置|使用核显|Intel|AMD|Ryzen|GeForce|Radeon|RTX|GTX')
+
     def test_fault_replacement_and_order_software_switches(self):
         self.prepare_street(33)
         self.assertTrue(self.js("""()=>{
@@ -2966,7 +2985,10 @@ class GameTests(unittest.TestCase):
           return true;
         }"""))
         self.p.locator('.sw[data-app="38"]').click()
-        self.assertIn('使用核显',self.p.locator('.sw.open .rows').inner_text())
+        rows=self.p.locator('.sw.open .rows').inner_text()
+        self.assertIn('内存',rows)
+        self.assertIn('Cinebench',rows)
+        self.assertNotRegex(rows,r'参考搭配|使用核显|Intel|Ryzen|GeForce|Radeon')
         self.p.locator('#mobileBar [data-sw="1"]').click()
         self.assertEqual(self.js("state.activeId"),'S3')
 
@@ -3830,6 +3852,114 @@ class GameTests(unittest.TestCase):
         }"""))
         self.assertEqual(self.js('__WC_BACK()'), 'closed')
         self.assertTrue(self.js('cast.every(x=>x.released)'))
+
+    def test_story_software_levels_visible_across_views(self):
+        self.prepare_street(2)
+        self.js('''()=>{
+          const first=buildStoryJob(STORY[3]);
+          first.status='taken';state.jobs=[first];state.activeId=first.id;
+          state.benches[first.id]=build=newBuild();renderAll();
+        }''')
+        for selector in ['#mobileBar .mbTgt','#leftBody .softline','#jobInfo']:
+            self.assertIn('日常使用',self.p.locator(selector).first.text_content())
+        self.assertEqual(self.js('WCOrders.brief(job())'),'WPS 表格 / 开票打印 · 日常使用')
+        self.assertEqual(self.js('''()=>{
+          const app=STORY.find(x=>x?.job?.sw==='Chrome 同时 30 标签'&&x.job.level==='r').job;
+          const j={...app,story:true};
+          return [WCOrders.task(j),targetBits(j).includes('流畅使用'),
+            WCOrders.brief(j).endsWith('流畅使用'),WCOrders.levelName(j),
+            ...[{visit:'quiet'},{repair:{}},{bulkQty:6},{carry:{}}].map(extra=>WCOrders.softwareLevel({...j,...extra}))];
+        }'''),['流畅使用',True,True,'流畅使用','','','',''])
+
+    def open_encore(self, complete=False):
+        self.prepare_street(43)
+        self.js("""complete=>{
+          const b=state.journal;
+          state.story.done.g5=true;
+          b.completed.needle={day:state.day-9};
+          b.completed.studio={day:state.day-4,choice:1};
+          if(complete)b.completed.encore={day:state.day,choice:1};
+          renderAll();save();openHistory('people');
+        }""",complete)
+        if complete:
+            self.p.locator('#bookPage [data-encore]').click()
+            return
+        self.assertEqual(self.p.locator('[data-encore]').count(),0)
+        self.p.locator('#bookPage [data-letter=encore]').click()
+        self.p.locator('#plotEvent').wait_for()
+        self.assertEqual(self.js('plotEvent.dataset.listen'),'clap')
+        self.js("()=>{for(let i=0;i<7;i++)plotEvent.click()}")
+        self.assertIn('曲子放完了',self.js('galText.dataset.line'))
+        self.js("document.body.classList.remove('no-motion');plotEvent.click()")
+
+    def test_encore_film_and_replay(self):
+        self.js("""()=>{
+          window.duet=[];
+          const start=AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start=function(...args){
+            if(Math.abs(this.buffer.duration-12.8)<.002)duet.push(args);
+            return start.apply(this,args);
+          }
+        }""")
+        self.open_encore()
+        self.p.wait_for_function("document.querySelector('.encore-cinema video')?.currentTime>.38")
+        self.assertEqual(self.js("""[!!state.journal.pending?.filmStarted,!!state.journal.completed.encore,
+          WCAudio.status.theme,WCAudio.status.score,WCAudio.status.voice,duet.length>=3,
+          duet.slice(0,3).every(x=>x[0]===duet[0][0]),getComputedStyle(galText.closest('.scene-stage')).display]"""),
+          [True,False,'film',None,None,True,True,'none'])
+        self.js("window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow'))")
+        self.p.locator('.encore-cinema.paused').wait_for()
+        self.p.locator('.encore-toggle').click()
+        self.p.wait_for_function("document.querySelector('.encore-cinema video')?.currentTime>1")
+        self.p.locator('.encore-toggle').click()
+        self.assertTrue(self.js("document.querySelector('.encore-cinema video').paused"))
+        self.p.locator('.encore-toggle').click()
+        self.p.locator('.friend-kept').wait_for(timeout=23000)
+        self.assertEqual(self.js("""[!!state.journal.pending,state.journal.completed.encore.choice,
+          !!state.journal.completed.encore.filmStarted,state.cash,WCAudio.status.theme]"""),
+          [False,1,False,18841,'shop'])
+        self.p.locator('#mYes').click()
+        self.p.locator('#mask.on').wait_for(state='detached')
+        self.js("document.body.classList.add('no-motion'); WCAudio.toggleMute(); openHistory('people')")
+        self.p.locator('#bookPage [data-encore]').click()
+        self.p.wait_for_function("document.querySelector('.encore-cinema video')?.currentTime>.2")
+        self.assertTrue(self.js('WCAudio.muted'))
+        self.assertEqual(self.p.locator('.encore-leave').inner_text(),'返回')
+        self.p.locator('.encore-leave').click()
+        self.p.locator('#bookPage [data-encore]').wait_for()
+        self.assertEqual(self.js('[state.cash,WCAudio.muted,!!state.journal.pending,!!document.querySelector(".friend-kept")]'),
+                         [18841,True,False,False])
+
+    def test_encore_film_checkpoint(self):
+        self.open_encore()
+        self.p.locator('.encore-cinema').wait_for()
+        self.assertTrue(self.js("JSON.parse(localStorage.getItem('pcbs2_biz_v17')).state.journal.pending.filmStarted"))
+        self.p.reload()
+        self.wait_ready()
+        self.p.locator('#tLoad').click()
+        self.p.locator('[data-load-auto]').click()
+        self.p.locator('#mYes').click()
+        self.p.locator('.encore-cinema').wait_for()
+        self.assertTrue(self.js('!state.journal.completed.encore&&!plotEvent.dataset.listen'))
+        self.assertEqual(self.p.locator('.encore-leave').inner_text(),'跳过')
+        self.js("()=>{const skip=document.querySelector('.encore-leave');skip.click();skip.click()}")
+        self.p.locator('.friend-kept').wait_for()
+        self.assertEqual(self.js('[state.cash,!!state.journal.pending,state.journal.completed.encore.choice]'),[18841,False,1])
+
+    def test_encore_film_unavailable(self):
+        self.js("""()=>{
+          const original=WCAssets.url;
+          const bad=URL.createObjectURL(new Blob(['test'],{type:'video/mp4'}));
+          WCAssets.url=k=>k==='assets/encore.mp4'?bad:original(k);
+        }""")
+        self.open_encore(complete=True)
+        self.p.wait_for_function("document.getElementById('galText')?.dataset.line==='再来一遍？'")
+        self.assertEqual(self.js("[galPrev.disabled,WCAudio.status.theme,!!document.querySelector('.encore-cinema')]"),
+                         [True,'encore',False])
+        self.js('plotEvent.click()')
+        self.assertEqual(self.js('galText.dataset.line'),'……再来两遍。')
+        self.js('plotEvent.click()')
+        self.p.locator('#bookPage [data-encore]').wait_for()
 
     def test_people_encore_audition_does_not_leak_into_shop(self):
         self.prepare_street(45)

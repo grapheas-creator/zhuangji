@@ -63,7 +63,11 @@
     for(const l of ['m','r','k'])if(a[l]){
       const j={...useSoftware(a.n,l),id:'sample',cat:categories[a.g],partBudget:1e6};
       assemble(j);stats.software++;
-      check(rows.includes(part('cpu').n)&&(!build.gpu1||rows.includes(part('gpu1').n)),'reference',[a.n,l,rows]);
+      // A valid build must exist, but the software library should leave the choice of parts to the player.
+      check(!rows.includes(part('cpu').n)&&(!build.gpu1||!rows.includes(part('gpu1').n)),
+        'library gives away a model',[a.n,l,rows]);
+      check(rows.includes(fmtTarget({...a[l],ram:0}))&&rows.includes('<b>'+a[l].ram+'G</b>'),
+        'missing performance requirement',[a.n,l,rows]);
     }
   }
   for(const s of STORY.filter(s=>s&&!s.job.repair&&!s.carry)){

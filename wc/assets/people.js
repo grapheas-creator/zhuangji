@@ -425,7 +425,11 @@ window.WCPeople=(()=>{
     }
     const voiceScene='people_'+ep.key+'_'+side;
     const options={shots,voiceScene,musicAt:[[0,ep.music]]};
-    if(ep.key==='encore')options.listen=choice?'clap':'rain';
+    if(ep.key==='encore'&&side==='after'){
+      options.listen=choice?'clap':'rain';
+      // 短片已经包含最后一问一答。保留原台词供不播放动画的设备使用。
+      options.filmAt=lines.length-2;
+    }
     return {lines,options};
   }
   function photoKeys(ep){
