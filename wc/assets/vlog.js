@@ -101,7 +101,7 @@ window.WCVideoPost=(()=>{
 
   function play(replayHost,onFinish){
     const mask=document.getElementById('mask');
-    if(!Element.prototype.animate||!HTMLImageElement.prototype.decode||document.hidden||document.getElementById('postFilm')){onFinish?.();return;}
+    if(!Element.prototype.animate||!HTMLImageElement.prototype.decode||(!replayHost&&document.hidden)||document.getElementById('postFilm')){onFinish?.();return;}
     const result=replayHost||mask.querySelector('.modal');
     const confirm=document.getElementById('mYes'),disabled=confirm.disabled;
     const film=document.createElement('div');
@@ -122,22 +122,56 @@ window.WCVideoPost=(()=>{
 
     const get=s=>film.querySelector(s);
     const shots=Array.from(film.querySelectorAll('.post-shot'));
-    let closed=false,watchdog,tick,boot,booted=false;
-    function end(){
-      if(closed)return;
-      closed=true;
+    const cut=1290,power=1930,reveal=2770,finish=4280;
+    const tracks=[];
+    let clock,watchdog,tick,boot,booted=false,closed=false;
+    let paused=document.hidden,away=false,finished=false;
+    function stopTimers(){
       clearTimeout(watchdog);clearTimeout(boot);clearInterval(tick);
       if(booted)WCAudio.fx.stop('boot');
+    }
+    function arm(){
+      if(paused||closed)return;
+      if(!clock){watchdog=setTimeout(end,1000);return;}
+      const elapsed=clock.currentTime||0;
+      watchdog=setTimeout(end,finish-elapsed+400);
+      tick=setInterval(()=>{get('.post-rec span').textContent='00:0'+Math.floor(clock.currentTime/1000);},250);
+      if(!booted)boot=setTimeout(()=>{booted=true;WCAudio.fx.boot();},Math.max(0,power-elapsed));
+    }
+    function visibility(e){
+      // 经营结算已经入账，可直接收起。故事的下一句只能由播完或主动跳过触发。
+      if(!replayHost){end();return;}
+      if(e.type==='pagehide')away=true;
+      if(e.type==='pageshow')away=false;
+      const hidden=away||document.hidden;
+      if(hidden===paused)return;
+      paused=hidden;
+      if(paused){
+        stopTimers();
+        for(const track of tracks)if(track.playState!=='finished')track.pause();
+      }else if(finished)end();
+      else{
+        for(const track of tracks)if(track.playState==='paused')track.play();
+        arm();
+      }
+    }
+    function end(){
+      if(closed)return;
+      if(paused){finished=true;return;}
+      closed=true;
+      stopTimers();
       result.inert=false;
       confirm.disabled=disabled;
-      document.removeEventListener('visibilitychange',end);
-      window.removeEventListener('pagehide',end);
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('pagehide',visibility);
+      window.removeEventListener('pageshow',visibility);
       film.remove();
       onFinish?.();
     }
     get('#postSkip').onclick=end;
-    document.addEventListener('visibilitychange',end);
-    window.addEventListener('pagehide',end);
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',visibility);
+    if(replayHost)window.addEventListener('pageshow',visibility);
     result.inert=true;
     confirm.disabled=true;
     // 确认框刚切换到结算框时，不让遮罩的淡入透出店铺。
@@ -146,17 +180,19 @@ window.WCVideoPost=(()=>{
       film.classList.add('post-replay');
       document.body.append(film);
     }else mask.prepend(film);
-    // 结果弹窗已经就绪。旧 WebView 解码失败、页面切出或动画丢回调时直接显示它。
-    watchdog=setTimeout(end,1000);
+    // 解码或动画回调超时仍可继续，切回前台再计时。
+    arm();
     Promise.all(shots.map(async s=>s.firstChild.decode())).then(()=>{
       if(closed)return;
       clearTimeout(watchdog);
       // 短片始终播放。系统要求减少动态效果时使用固定机位、柔和切镜。
       const steady=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const cut=1290,power=1930,reveal=2770,finish=4280;
-      watchdog=setTimeout(end,finish+400);
-      const animate=(el,frames,delay,duration,easing='linear')=>
-        el.animate(frames,{delay,duration,easing,fill:'both'});
+      const animate=(el,frames,delay,duration,easing='linear')=>{
+        const track=el.animate(frames,{delay,duration,easing,fill:'both'});
+        tracks.push(track);
+        if(paused)track.pause();
+        return track;
+      };
       const ease='cubic-bezier(.19,.73,.31,1)';
       function camera(el,start,length,from,to){
         if(start)animate(el,[{opacity:0},{opacity:1}],start,steady?210:95);
@@ -185,10 +221,9 @@ window.WCVideoPost=(()=>{
       film.querySelectorAll('.post-timeline i').forEach((bar,i)=>{
         animate(bar,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],at[i],at[i+1]-at[i]);
       });
-      const start=performance.now();
-      tick=setInterval(()=>{get('.post-rec span').textContent='00:0'+Math.floor((performance.now()-start)/1000);},250);
-      boot=setTimeout(()=>{booted=true;WCAudio.fx.boot();},power);
-      animate(film,[{opacity:1},{opacity:0}],finish-245,245).onfinish=end;
+      clock=animate(film,[{opacity:1},{opacity:0}],finish-245,245);
+      clock.onfinish=end;
+      arm();
     }).catch(end);
   }
   return {card,play,orderBonus,showFan,daysLeft,publish,nextDay};

@@ -61,10 +61,45 @@ async function simulate(build,damage){
     assert.equal(installed.bytes,n)
   }
 }
+async function delayedMirror(build,stale,mode='healthy'){
+  const origin='https://grapheas-creator.github.io/zhuangji/windows/updates/'
+  const initial=manifest(fs.readFileSync(join(work,build+'.json'))).files
+  const old=fs.readFileSync(join(work,stale+'.json'))
+  const dir=join(work,[build,'delayed',stale,mode].join('-'))
+  const visits=[]
+  const fetcher=async (url,opts)=>{
+    visits.push(url)
+    assert.equal(opts.redirect,'error')
+    assert.equal(opts.credentials,'omit')
+    if(url===primary+'stable.json')return new Response(old)
+    if(mode==='offline')throw Error('unavailable')
+    if(mode==='unsigned')return new Response(unsigned)
+    if(url.startsWith(origin))return new Response(fs.readFileSync(join(site,url.slice(origin.length))))
+    throw Error('unexpected source')
+  }
+  const store=await createStore({dir,base:dir,initial,build,fetcher})
+  const result=await store.update('check')
+  assert.deepEqual(visits.slice(0,2),[primary+'stable.json',origin+'stable.json'])
+  if(mode!=='healthy'){
+    assert.deepEqual(result,{state:'latest',version:build})
+    assert.equal(store.current.version,build)
+    return
+  }
+  assert.equal(result.version,target.version)
+  assert.equal(result.state,'available')
+  assert.equal((await store.update('download')).state,'ready')
+  assert.equal((await store.update('activate')).version,target.version)
+  assert.ok(visits.slice(2).every(url=>url.startsWith(origin+'parts/')))
+}
 async function main(){
   const older=builds.filter(b=>b<target.version)
   assert.ok(older.length)
   for(const build of older)await simulate(build,null)
   await simulate(older[0],'signature')
+  const build=older.at(-1)
+  await delayedMirror(build,build)
+  await delayedMirror(build,older[0])
+  await delayedMirror(build,older[0],'offline')
+  await delayedMirror(build,build,'unsigned')
 }
 main().catch(err=>{console.error(err);process.exitCode=1})

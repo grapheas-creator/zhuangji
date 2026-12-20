@@ -472,6 +472,44 @@ class GameTests(unittest.TestCase):
                 self.assertIn('robberyCase',scenes)
                 self.assertIn('reopen',scenes)
 
+    def test_rhythm_story_video_pause_reload_and_skip(self):
+        self.rhythm_run('steps')
+        self.js("""()=>{
+          WCRhythm.back();
+          if(WCRhythm.active)throw Error('正在游戏中，旧档不能写入');
+          const s=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          Object.assign(s.r,{cursor:1,heard:{c1d1:true,c1d2:true},
+            pending:{key:'c1d2',level:0,after:true},
+            reading:{key:'c1d2',phase:'side:firstshot',part:'capture',line:0}});
+          s.state.journal.total=2;s.state.cash=6000;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(s);
+        }""")
+        self.p.reload()
+        self.wait_ready()
+        business=self.js("localStorage.pcbs2_biz_v17")
+        for again in (False, True):
+            self.p.click('#tRhythm')
+            self.p.wait_for_function("document.querySelector('#postFilm')?.getAnimations().length>0")
+            self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading.part"),'capture')
+            if not again:
+                self.js("window.dispatchEvent(new Event('pagehide'))")
+                self.p.wait_for_timeout(200)
+                self.assertTrue(self.js("""()=>{
+                  const f=document.querySelector('#postFilm');
+                  return f&&f.getAnimations({subtree:true}).every(a=>a.playState==='paused'||a.playState==='finished');
+                }"""))
+                self.js("window.dispatchEvent(new Event('pageshow'))")
+                self.p.wait_for_function("document.querySelector('#postFilm')?.getAnimations()[0]?.playState==='running'")
+                self.p.reload()
+                self.wait_ready()
+        self.p.click('#postSkip')
+        self.p.locator('#plotEvent[data-story=lockShop]').wait_for()
+        self.assertEqual(self.js("""()=>{
+          const s=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          return [s.r.reading.part,s.state.journal.total,s.state.cash,s.r.cursor];
+        }"""), ['lock',2,6000,1])
+        self.assertEqual(business,self.js("localStorage.pcbs2_biz_v17"))
+
     def test_rhythm_calibration_and_pause_with_held_note(self):
         self.assertTrue(self.rhythm_run('clock'))
         self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 3600)

@@ -95,6 +95,12 @@ window.WCRhythmUI=(()=>{
       ${list||empty('先去看第一话吧。')}`);
   }
   const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">前往故事</button></div>`;
+  function memoryLabel(id,seen){
+    if(id==='reopen')return seen?'零元购 · 从失窃到重开':'小店手记 · 开业第一晚';
+    if(id==='firstshot')return '小店手记 · 拍短片';
+    if(id.startsWith('chat_'))return '微信 · '+({chat_hanjingli:'韩经理',chat_zhouqin:'周芹'}[id]||'陈默');
+    return '小店手记';
+  }
   function book(r,jobs,showShorts){
     const open=WCRhythmShorts.unlocked(r,jobs,state);
     const unread=s=>!r.read?.['short_'+s.key];
@@ -132,7 +138,7 @@ window.WCRhythmUI=(()=>{
         ${entry('回看剧情',route||(key==='quiet'?'纸条背面，还有一行小字。':ep?.note)||'演奏前后的对白','data-replay="'+key+'"')}
         ${entry(track(job.song),flags,'data-repeat="'+key+'"','replay')}
         ${job.letter&&b[job.letter]?entry(WCPeople.find(job.letter).title,'来信 · '+WCPeople.find(job.letter).who,'data-letter="'+job.letter+'"'):''}
-        ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,id==='firstshot'?'小店手记 · 短片':'小店手记','data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
+        ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,memoryLabel(id,r.read?.[id]),'data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
       </div>`);
     }
     if(r.cursor>0){

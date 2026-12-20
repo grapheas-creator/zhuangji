@@ -73,10 +73,11 @@ async function createStore({dir,base,initial,build,fetcher}){
     }
   }catch{/* 没有完整更新时，始终可以从安装包离线启动。 */}
 
-  async function receive(file,limit,validate){
-    for(const url of sources){
+  async function receive(file,limit,validate,order=sources){
+    let verified
+    for(const url of order){
       const ctl=new AbortController()
-      const timeout=setTimeout(()=>ctl.abort(),file==='stable.json'?8500:65000)
+      const timeout=setTimeout(()=>ctl.abort(),verified?2500:file==='stable.json'?8500:65000)
       try{
         const res=await fetcher(url+file,{method:'GET',cache:'no-store',redirect:'error',
           credentials:'omit',signal:ctl.signal})
@@ -89,9 +90,13 @@ async function createStore({dir,base,initial,build,fetcher}){
           chunks.push(buf)
         }
         const data=Buffer.concat(chunks)
-        return validate(data)
+        const result=validate(data,url)
+        // 国内站可能比已安装版本旧。其他线路也没新版时，保留已验签的答复。
+        if(file!=='stable.json'||result.release.version>current.version)return result
+        if(!verified||result.release.version>verified.release.version)verified=result
       }catch{ctl.abort()}finally{clearTimeout(timeout)}
     }
+    if(verified)return verified
     throw Error('no verified response')
   }
   function view(){
@@ -101,10 +106,11 @@ async function createStore({dir,base,initial,build,fetcher}){
   }
   async function work(action){
     if(action==='check'&&!prepared){
-      const {release,data}=await receive('stable.json',MiB,data=>({data,release:manifest(data)}))
+      const {release,data,origin}=await receive('stable.json',MiB,(data,origin)=>({data,origin,release:manifest(data)}))
       if(release.version>current.version){
         const next=plan(release)
-        candidate={...next,data}
+        // 清单来自备用站时，先向它取本版分块，避免对尚未同步的站点逐块重试。
+        candidate={...next,data,order:[origin,...sources.filter(url=>url!==origin)]}
         candidate.bytes=0
         for(const part of next.parts.values())
           if(!await validFile(part))candidate.bytes+=part.bytes
@@ -119,7 +125,7 @@ async function createStore({dir,base,initial,build,fetcher}){
           const bytes=await receive('parts/'+part.digest+'.bin',part.bytes,data=>{
             if(data.length!==part.bytes||hash(data)!==part.digest)throw Error('different file')
             return data
-          })
+          },candidate.order)
           await put(part.path,bytes)
         }
       }

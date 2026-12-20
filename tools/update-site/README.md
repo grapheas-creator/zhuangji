@@ -59,6 +59,10 @@ Windows 01455 至 01457 的 Electron 主进程使用同一版 `updates.cjs`。�
 
 仓库中 01238 的包名为 `com.wangcai.zhuangji`。用 `apksigner verify --print-certs` 检查新 APK 的签名证书。原版证书的 SHA-256 为 `60B6A5B0D9116BAA4EE2F1BB60CDF7BA5C267CB3200C8543B66F6A5A60E3FE8F`。证书指纹仅供核对，签名仍须在持有原密钥的构建环境完成。
 
+### Windows 01460 及以上版本的备用线路
+
+国内站仍是首选。其清单通过签名校验但版本不高于已安装版本时，客户端会短暂查询备用站。找到已签名的新版本后，优先从提供该清单的站点取分块，每个分块继续核对长度和 SHA-256。备用站不可用时保留已验证的结果，不回退游戏版本。旧版 Electron 主进程的升级需要安装累计补丁一次。
+
 ## 上线核对
 
 1. 确认游戏目录以外的原站保持不变。用 HTTPS 获取 `/zhuangji/windows/updates/stable.json`，对比校验值，再逐个核对分块。Windows 客户端会拒绝重定向。

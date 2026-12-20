@@ -921,8 +921,8 @@
   },
   {
     "path": "assets/vlog.js",
-    "size": 10428,
-    "sha256": "33f5f3c5a84b44047846c9c5ac5e7dacb5e7db1e01774ba194f3f207676d6b49"
+    "size": 11619,
+    "sha256": "32ceb6838e6d2efd1438fe3b8ef18244f05a1f181690c848b647a8a2b4778e8f"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -1551,8 +1551,8 @@
   },
   {
     "path": "assets/rhythm-ui.js",
-    "size": 15955,
-    "sha256": "ef46aa1360b54cd9958a7cc132bbadadb840c8a3e1ca49ad7f3b7462420143d4"
+    "size": 16271,
+    "sha256": "1d5d742113469e73b194d16a949e4552586dc337159bdebe11c91a6b55b67bba"
   },
   {
     "path": "assets/rhythm.js",
@@ -1561,8 +1561,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 665196,
-    "sha256": "f33e3b0932ed1257dcf57b50c72a491824adae673426233a22360b60a36eb5d5"
+    "size": 665490,
+    "sha256": "d68d97da7fb0db99d7ce9f5421542c53a5c7659f2d30276d498440ea06aff3a5"
   },
   {
     "path": "assets/misc-stats.js",
