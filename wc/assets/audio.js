@@ -97,7 +97,7 @@
   }
   function usableMusic(){
     const frozen=theme==='nocturne'&&byId('figureView')?.dataset.stage==='held';
-    return enabled()&&levels.music>0&&theme!=='film'&&!frozen&&!record&&activePreview!=='music';
+    return enabled()&&levels.music>0&&theme!=='film'&&theme!=='rhythm'&&!frozen&&!record&&activePreview!=='music';
   }
   function alignShow(el){
     // Keep the sound with the animation if a muted or buffering player
@@ -398,6 +398,7 @@
 
   // 在一串对白、微信和选择卡之间保留当前配乐，不短暂切回营业曲。
   function scene(){
+    if(byId('rhStage'))return 'rhythm';
     const plot=byId('plotEvent');
     if(plot){
       if(plot.dataset.music)return plot.dataset.music;
@@ -546,6 +547,11 @@
 
   window.WCAudio={
     filmMix,
+    tracks:allTracks,
+    beatBus(){
+      stopVoice();checkScene();wake();
+      return ctx&&enabled()?{ctx,music:musicGain,fx:effectsGain}:null;
+    },
     // 只在玩家点播「夜曲」时短暂接管音乐。保留原来的曲目、唱片播放意图与音量。
     figureStage(){
       const last=theme;

@@ -921,8 +921,8 @@
   },
   {
     "path": "assets/vlog.js",
-    "size": 10261,
-    "sha256": "968955b141375583bc16ccfe2d91e76bfffa8428bbb9ea8b12dcb6c46e736a95"
+    "size": 10384,
+    "sha256": "9279c3028b0c8255f5af7c9e4b4e8fbb1f8d775ae86d3c927ba002acfe24c930"
   },
   {
     "path": "assets/ama-avatar.webp",
@@ -1091,13 +1091,13 @@
   },
   {
     "path": "assets/score.js",
-    "size": 3994,
-    "sha256": "f26b1e82f09093432fa74f41f19f8176f64610e16a4801954739fe4a6b140328"
+    "size": 5377,
+    "sha256": "0035446c613be48a8edc70b132560ab48f5e44a5090b3a11b4518d3354c77f34"
   },
   {
     "path": "assets/audio.js",
-    "size": 22415,
-    "sha256": "f6a046e0be51f45d9b8b4cd533ec5b3ee138b6148f1c04bc8f62a37dd61f5f7c"
+    "size": 22627,
+    "sha256": "a9297d7cc265f7d3492af6ec135add687ecdd2b009395d0e060a4b13e91f3fec"
   },
   {
     "path": "assets/media-index.js",
@@ -1206,8 +1206,8 @@
   },
   {
     "path": "assets/figure.js",
-    "size": 34664,
-    "sha256": "c4acf3c62229c02c4f7e913437ae4047efe4455aa560ff21680f40d2145bc076"
+    "size": 34926,
+    "sha256": "22bae93ece950c478fb041d9e79f83fce318df6bbccf2f270b0e0b8f539f617c"
   },
   {
     "path": "assets/encore.mp4",
@@ -1390,9 +1390,129 @@
     "sha256": "c2788acb2763bba3727025f83670982c582bb5e6d28dd3fe88173362d8d154e6"
   },
   {
+    "path": "assets/rhythm/cpu.webp",
+    "size": 308934,
+    "sha256": "048056fa4dea2ca188f41b4bc10e79dddaf48c24dbfb5c3e9e8b6df872762734"
+  },
+  {
+    "path": "assets/rhythm/screw.webp",
+    "size": 324982,
+    "sha256": "a5a7de16236e901e75642d9c7cab6ec584bd9ca733f3f2f614a7e751b6de3f01"
+  },
+  {
+    "path": "assets/rhythm/wire.webp",
+    "size": 379538,
+    "sha256": "fae212d662b083db9a4701bcaa9266dc6fbecb295705ca99ceb83f0cf792352d"
+  },
+  {
+    "path": "assets/rhythm/card.webp",
+    "size": 323134,
+    "sha256": "403349d1b7ff2bdcb26e9cd1524c45982788237ec5a9dfc40106e44c399996da"
+  },
+  {
+    "path": "assets/rhythm/office.webp",
+    "size": 326170,
+    "sha256": "ad5c1d3915204b1b2fd1e02abd180b8d0cbfe3f4deb9b6435adb0e3422210a18"
+  },
+  {
+    "path": "assets/rhythm/light.webp",
+    "size": 310180,
+    "sha256": "a95b7124b1a01bede4652ceaa5aad410c0fbbce99e22d70abc34fc4d6fadd0f6"
+  },
+  {
+    "path": "assets/rhythm/half.webp",
+    "size": 345950,
+    "sha256": "4638a733fcd27976650e22a1827f59ee7fbc8e66ef089447c1936672210fedbf"
+  },
+  {
+    "path": "assets/rhythm/blink.webp",
+    "size": 331208,
+    "sha256": "f554698f5bb32b156cd0aee1244ba8c9c6f0858c914bdbb0f5cefc4f50d76e0e"
+  },
+  {
+    "path": "assets/rhythm/mid.webp",
+    "size": 436056,
+    "sha256": "d784c6c8231cfa22b86fd8b3631d94b4f96986c3b85789113b5546248b851fd0"
+  },
+  {
+    "path": "assets/rhythm/down.webp",
+    "size": 450880,
+    "sha256": "e4d8a362eae4e6e3cb1159c5d74b899077b7f9f1e41b5ac51e24bf284d033d7d"
+  },
+  {
+    "path": "assets/rhythm/ram.webp",
+    "size": 460702,
+    "sha256": "674c7db56ce790b2745aad4a50ebfc11d97b7cce047134bba480599cfdf1eb2f"
+  },
+  {
+    "path": "assets/rhythm/ssd.webp",
+    "size": 433532,
+    "sha256": "3d218abbc595f56bd6bd99dab8081381875bec54dd4d449a1e20274b9daf27d8"
+  },
+  {
+    "path": "assets/rhythm/dust.webp",
+    "size": 363452,
+    "sha256": "4225f0d288812a878b36d0c39a83a83486af59117afc19ec46bda49fc3772260"
+  },
+  {
+    "path": "assets/rhythm/detail.webp",
+    "size": 403892,
+    "sha256": "df74376a5762de8f9f45db1f86fcae17720f39a978f511112ca18004ae7f1ec5"
+  },
+  {
+    "path": "assets/rhythm.css",
+    "size": 24315,
+    "sha256": "ee267a3ff2d1ffee13ca5627de6f036e544f1d6d0367ca5bece26371c9336df2"
+  },
+  {
+    "path": "assets/rhythm-maps.js",
+    "size": 17990,
+    "sha256": "05af20ec24adf670012bf401cd01571b48ec71c84bae5cf58c32824fc9c24cff"
+  },
+  {
+    "path": "assets/rhythm-score.js",
+    "size": 5329,
+    "sha256": "2fe5c3fec8db8ba15bc5347db0bcf14636fb97bf88ca322299d2ab86bc025966"
+  },
+  {
+    "path": "assets/rhythm-art.js",
+    "size": 13408,
+    "sha256": "be00aa3e2b5bbe8f9280c9056f6d0b841510cb3eaeb524ae858f79f35b76f4a0"
+  },
+  {
+    "path": "assets/rhythm-field.js",
+    "size": 6703,
+    "sha256": "57cfdd6d28779eb8907b27ed7d1cb5cc9aa1008ddca679b82975a72f271df389"
+  },
+  {
+    "path": "assets/rhythm-work.js",
+    "size": 5801,
+    "sha256": "1e41f413bbc27cb3c7e57e0e8b02481b7458681c89a112ef247963bf1a05c97d"
+  },
+  {
+    "path": "assets/rhythm-play.js",
+    "size": 17159,
+    "sha256": "e6ec784d65871bbd4fd2e663be6cf206d5f21c7b060030540957813788f9276a"
+  },
+  {
+    "path": "assets/rhythm-book.js",
+    "size": 4528,
+    "sha256": "a91e655af56ead0365f2aa73d32e5ecb0d821063a3c1ed4083b5b33bae1075cf"
+  },
+  {
+    "path": "assets/rhythm-ui.js",
+    "size": 13546,
+    "sha256": "677ded6b4ca7021ddb6ad5dbc9bb3e640094415d669265deb52fe1241a1f3d7a"
+  },
+  {
+    "path": "assets/rhythm.js",
+    "size": 13391,
+    "sha256": "e8f9be9d9c2393061d7abd07cd16aec6c6a1cab6d69be613345c540a8477f3a3"
+  },
+  {
     "path": "assets/game.js",
-    "size": 661588,
-    "sha256": "524b3532a575c0811958b89e27ab817de43e27d3c6e37f47b9cd69d9c98653e1"
+    "size": 662372,
+    "sha256": "bc2f71192d11743bb728487da48b53dc56b456c33d1b2b7e7f6b6706facd7450"
   },
   {
     "path": "assets/misc-stats.js",

@@ -99,10 +99,10 @@ window.WCVideoPost=(()=>{
       </div></div>`);
   }
 
-  function play(){
+  function play(replayHost){
     const mask=document.getElementById('mask');
     if(!Element.prototype.animate||!HTMLImageElement.prototype.decode||document.hidden||document.getElementById('postFilm'))return;
-    const result=mask.querySelector('.modal');
+    const result=replayHost||mask.querySelector('.modal');
     const confirm=document.getElementById('mYes'),disabled=confirm.disabled;
     const film=document.createElement('div');
     film.id='postFilm';
@@ -141,7 +141,10 @@ window.WCVideoPost=(()=>{
     confirm.disabled=true;
     // 确认框刚切换到结算框时，不让遮罩的淡入透出店铺。
     mask.getAnimations?.().find(a=>a.animationName==='maskIn')?.finish();
-    mask.prepend(film);
+    if(replayHost){
+      film.classList.add('post-replay');
+      document.body.append(film);
+    }else mask.prepend(film);
     // 结果弹窗已经就绪。旧 WebView 解码失败、页面切出或动画丢回调时直接显示它。
     watchdog=setTimeout(end,1000);
     Promise.all(shots.map(async s=>s.firstChild.decode())).then(()=>{

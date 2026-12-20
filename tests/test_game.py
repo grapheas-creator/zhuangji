@@ -1,9 +1,11 @@
 """Run with python tests/test_game.py (Playwright for Python and Chromium)."""
 import hashlib
+import importlib.util
 import json
 import runpy
 import shutil
 import subprocess
+import sys
 import threading
 import unittest
 from functools import partial
@@ -16,6 +18,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for chart validation")
+    def test_rhythm_charts_and_grading(self):
+        subprocess.run(["node", ROOT / "tests/rhythm-score.js"], cwd=ROOT, check=True)
+
+    @unittest.skipUnless(all(importlib.util.find_spec(name) for name in ("numpy", "scipy", "soundfile")),
+                         "Install tools/audio dependencies to match notes against instruments")
+    def test_rhythm_source_instruments(self):
+        for command in (["charts.py", "--check"], ["check_charts.py"]):
+            subprocess.run([sys.executable, "-B", *command],
+                           cwd=ROOT / "tools/audio", check=True)
+
     def test_client_release(self):
         build = json.loads((ROOT / "apk/version.json").read_text())["content"]
         wc = ROOT / "wc"
@@ -292,6 +305,30 @@ class GameTests(unittest.TestCase):
         self.assertEqual(page.locator("#btnPlay").count(),0)
         self.assertEqual(page.locator("#saves a").count(),1)
         self.assertEqual(page.evaluate("typeof APP_BUILD"),"undefined")
+
+    def rhythm_run(self, case, route=0):
+        source = (ROOT / "tests/rhythm-client.js").read_text()
+        return self.js(source, {"caseName": case, "route": route})
+
+    def test_rhythm_job_scenes_and_routes(self):
+        self.assertEqual(self.rhythm_run("steps"), [38, 9])
+
+    def test_rhythm_rewards_resume_and_business_save(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.js("localStorage.pcbs2_biz_v17=JSON.stringify({day:8,cash:123456})")
+        self.assertEqual(self.rhythm_run("payment"), 15200)
+        self.p.reload()
+        self.wait_ready()
+        self.assertGreater(self.rhythm_run("resume"), 15200)
+        self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_biz_v17).cash"), 123456)
+
+    def test_rhythm_calibration_and_pause_with_held_note(self):
+        self.p.click("#tRhythm")
+        self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 22800)
+
+    def test_rhythm_entire_story_unlocks(self):
+        self.p.set_viewport_size({"width": 1366, "height": 768})
+        self.assertEqual(self.rhythm_run("journey", 1), [38, 38, 10, 6])
 
     def test_cached_boot_does_not_redownload_resources(self):
         requests=[]

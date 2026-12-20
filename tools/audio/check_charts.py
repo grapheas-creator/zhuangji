@@ -1,0 +1,54 @@
+"""Check note attacks against every instrument without loading the sample library."""
+from unittest.mock import patch
+
+import numpy as np
+
+import charts
+import render
+
+
+def timing(name):
+    attacks = set()
+    bars = [
+        (tag, i, chords.split('/'), melody)
+        for tag, section in render.PIECES[name]
+        for i, (chords, melody) in enumerate(section)
+    ]
+
+    def onset(bus, sound, t, *args):
+        tick = t / render.STEP
+        # Preserve the small expressive offsets in the original performance.
+        if abs(round(tick) - tick) < .17:
+            attacks.add(round(tick))
+
+    def blank(*args, **kwargs):
+        return np.zeros(4)
+
+    # Let the original arranger schedule bass, percussion, lead and accompaniment.
+    # Only the sample readers and the destination mixer are replaced.
+    with patch.multiple(render, mix=onset, drum=blank, played=blank, chime=blank,
+                        noise=blank, time=blank):
+        for bar, (section, i, chords, melody) in enumerate(bars):
+            t = bar * 16 * render.STEP
+            if section in render.SPARSE:
+                render.underscore(None, None, None, t, section, i, chords)
+            else:
+                render.kit(None, t, section, i)
+                following = bars[(bar + 1) % len(bars)][2][0]
+                render.bass(None, t, section, i, chords, following)
+                render.backing(None, None, t, section, i, chords)
+            render.melody(None, None, t, section, i, melody, chords)
+    return attacks
+
+
+if __name__ == '__main__':
+    total = 0
+    for name, sections in render.PIECES.items():
+        onsets = timing(name)
+        track = charts.build(name, sections)
+        for tier, chart in enumerate(track['notes']):
+            missed = [divmod(value // 32, 16) for value in chart if value // 32 not in onsets]
+            if missed:
+                raise ValueError((name, tier, missed))
+            total += len(chart)
+    print(total, '个落点均与原曲声部对应')

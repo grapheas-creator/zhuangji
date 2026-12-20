@@ -22,6 +22,23 @@ python tests/test_game.py -v
 - `chunks.mjs` 由资源构建脚本调用，读取完整的 Ogg 文件并生成 `parts.js` 中的页偏移、采样位置和校验和。客户端提前解码下一段，用音频时钟衔接。旧 WebView 如果无法单独解码这些片段，会使用原文件播放。
 - `check.py` 逐项检查成品声道、时长、峰值、循环接缝和音效边界，核对分段解码波形，并从有鼓的成品音频反测拍速。任何资源改动后都需要先重新生成 `wc/assets/resources.json`。
 
+## 节奏物语
+
+01455 的 8 首曲子沿用上面的总谱和 Ogg 音频。每首有旺财、墨桀、某菇、486 四张谱。制作和校验谱面只需要前面列出的 Python 音频依赖和 Node.js，无需下载采样。
+
+```sh
+python3 -B tools/audio/charts.py
+python3 -B tools/audio/charts.py --check
+python3 -B tools/audio/check_charts.py
+node tests/rhythm-score.js
+node tools/prepare-boot-media.mjs
+```
+
+- 在 `charts.py` 的 `PHRASES` 中按乐句写节奏。每个十六分音符占 150 毫秒，`0`、`4`、`8`、`c` 是每小节的四个正拍。`build` 合并旋律、伴奏、长音和双押，检查同手间距与小节边界。`rhythm-maps.js` 由脚本生成，`--check` 只比对生成结果。
+- `check_charts.py` 让原编曲程序记录各声部的发声时间，逐个检查落点。`tests/rhythm-score.js` 校验判定、分段、报酬和校准。`tests/rhythm-clock.js` 验证长音中途暂停、校音值和接续播放位置。
+- `wc/assets/rhythm-book.js` 按委托指定乐曲、起始小节和长度。`WCScore.excerpt` 只解码所需片段。音频时钟、下落速度和输入校准各自独立，调整速度只改变音符在画面中停留的时间。
+- 在仓库根目录运行 `python3 -B tests/test_game.py -v -k rhythm`，可用 Chromium 验证演奏、装配镜头、分支、交机和自动存档。节奏模式读写 `pcbs2_rhythm_v1`，经营模式读写 `pcbs2_biz_v17`。
+
 ## 某菇的试听室
 
 《最后一排》用 `encore.ogg` 作为 24 小节的母带。`listening.py` 合成三小节的雨声和掌声，分别保存在 `encore-rain.ogg`、`encore-clap.ogg` 里。两条支线各用一段，开头叠入 7.2 秒。重听故事仍保留当时选择，切到店内配乐后只循环母带。

@@ -117,7 +117,10 @@ const assets = [
   'encore.mp4','audio/duet-music.ogg','audio/duet-voice.ogg','audio/duet-sfx.ogg','encore.js',
   'order-brief.js','product-lines.js','economy.js','screening.js','return-jobs.js','people.js','people-book.js','journal.js',
   ...readdirSync(new URL('assets/bench/',root)).filter(name=>name.endsWith('.webp')).sort().map(name=>'bench/'+name),
-  'assembly.js','catalog-art.js','game.js','misc-stats.js','lib-live2d.js',
+  'assembly.js','catalog-art.js',
+  ...['cpu','screw','wire','card','office','light','half','blink','mid','down','ram','ssd','dust','detail'].map(key=>'rhythm/'+key+'.webp'),
+  'rhythm.css','rhythm-maps.js','rhythm-score.js','rhythm-art.js','rhythm-field.js',
+  'rhythm-work.js','rhythm-play.js','rhythm-book.js','rhythm-ui.js','rhythm.js','game.js','misc-stats.js','lib-live2d.js',
   'misc-mobile-dialog.js','art-sprites.js','misc-version-check.js',
   'misc-debug-panel.js','misc-context-menu.js'
 ];

@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01454';
+const APP_BUILD='01455';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -3032,6 +3032,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     },260);
   };
   const parse=raw=>{
+    if(ev.speaker)return {who:ev.speaker,voice:ev.speaker,txt:raw};
     const prefix=raw.match(/^([^：]{1,5})：/);
     const voice=prefix?.[1]||null;
     // 纸条是爸爸的画外音，保留留声机插画，不挂角色名和头像。
@@ -3193,7 +3194,7 @@ function playPlotEvent(evId,onDone,ending=[]){
       WCAudio.checkScene();
     }
     setSpeaker(actor,line.who,pose);
-    reader.speak('plot:'+(ev.voiceScene||evId),line.voice,line.txt);
+    reader.speak(ev.voiceKey||'plot:'+(ev.voiceScene||evId),line.voice,line.txt);
     prev.disabled=number===first;
     full=wrapDialogue(line.txt);
     textEl.dataset.line=full;
@@ -3622,6 +3623,7 @@ let swOpen={};
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 let restoringSave=false,restarting=false;
 function save(){
+  if(window.WCRhythm?.active)return WCRhythm.store();
   /* 渲染章节卡也会触发存档，读档成功前不能覆盖原进度。 */
   if(restoringSave||restarting)return;
   try{localStorage.setItem(SAVE,JSON.stringify({v:3,ts:Date.now(),state,build}));}catch(e){}
@@ -4015,6 +4017,7 @@ function giftStarterStock(){
     }
   }
   A.resume=function(){
+    if(window.WCRhythm?.active)return false;
     const step=pendingStep();
     if(!step)return false;
     if(g().robbery&&!g().reopen){
@@ -4163,6 +4166,7 @@ function giftStarterStock(){
     ],done,{voiceScene:'videoRetry',shots:{1:{actor:'我',pose:'awkward'},
       2:{actor:'',art:WCAssets.url('assets/vlog/setup.webp')}}});
   }
+  A.readFirstVideo=next=>playVideoStory(true,next);
   function openVideoStory(replay){
     const owner=state;
     const mask=document.getElementById('mask');
@@ -4253,7 +4257,8 @@ function giftStarterStock(){
     advance('reopen');
   };
 
-  A.playReopen=function(after){
+  A.readReopening=after=>showCase(()=>showCaseResult(after));
+  A.playReopen=function(after,replayGift=false){
     const diff=state.diff||'mogu';
     const TEXT={
       wangcai:['我照着照片把追回的配件放回原位。最后一箱推上去，刚好挡住墙上那道划痕。'],
@@ -4266,7 +4271,7 @@ function giftStarterStock(){
     const lines=['店关了半个月。新卷帘门装好的那天，我试着拉了三回。','第三回拉上去，我就让它敞着了。'].concat(TEXT[diff]||TEXT.mogu);
     const owner=state;
     const giftAt=lines.length;
-    if(!window.__GRAMO.G().intro)lines.push(
+    if(replayGift||!window.__GRAMO.G().intro)lines.push(
       '修门那几天，爸寄了两个箱子来。大的装着他的旧电脑，小的倒裹了三层泡沫。',
       '是台留声机。我把铜喇叭安上，才发现唱针底下压了张纸条。',
       '父亲的便笺：「店里就你一个人，嫌静了就放点歌。」',
@@ -8820,7 +8825,9 @@ function tutAutoNav(){
     try{coachGo(st);}finally{_tutNavBusy=false;}
   }catch(e){}
 }
-function renderAll(){try{updateDebtUI();}catch(e){}
+function renderAll(){
+  if(window.WCRhythm?.active)return WCRhythm.refresh();
+  try{updateDebtUI();}catch(e){}
   /* 换页 / 换分类之前先把旧引导收掉：不然会出现「商店/仓库已经切过去了，
      上一件货的框还亮着」，等 0.3~1 秒才消失的错位。 */
   try{
@@ -9551,6 +9558,7 @@ async function runBootIntro(){
 }
 
 function maybeStoryPopup(){
+  if(window.WCRhythm?.active)return;
   /* 第一天：先看微信，再弹接单卡，别反过来 */
   try{
     if(state.day===1&&state.story&&state.story.seen&&!state.story.seen['chat_chat_chenmo_d1']&&
@@ -10201,6 +10209,7 @@ window.addEventListener('orientationchange',onViewportChange);
    这里在页面真正离开前再兜一次：先把当前工作台存进 benches，再整体写一次档。 */
 let _lastLeaveSave=0;
 function saveOnLeave(){
+  if(window.WCRhythm?.active)return WCRhythm.store();
   try{
     if(restarting||!state)return;        /* 还没开档（停在标题页）就别写 */
     if(document.getElementById('titleScr')&&!document.getElementById('titleScr').classList.contains('hide'))return;
@@ -10590,6 +10599,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01455':['标题页加入「节奏物语」。用 8 首曲子、4 档谱面完成委托，打得越准报酬越高。','剧情、照片、唱片与手办跟着委托解锁。节奏进度单独保存，原来的经营存档照常使用。'],
     '01454':['剧情工单自动接取并在单据页高亮，维修单可直接查看故障线索。','CPU、主板和散热器能按插槽筛选了，新增 sTR5 散热与小机箱下压风冷。','修正部分报价、商品图和套条、硬盘位、旧机拆件的判断。'],
     '01453':['陈默带旧机回来，只要加一张能流畅玩《英雄联盟》的独显。','软件库分开列出《英雄联盟》和《CS2》。当前工单用到的档位会标出「本单」。','多项用途分别查档，各项要求取最高值。'],
     '01452':['某菇《只招待两位》的结尾加入了短片《再来两遍》。','读过这封信后，打开「记录 → 人物」就能找某菇重看。旧存档也可以。','工单写明使用档位，软件库只列需求，配件自己挑。'],
@@ -11030,6 +11040,7 @@ function canAutoUpdate(){
     if(StoryReader.stop())return 'closed';
     /* 有弹窗/面板开着：先收掉，不退出 */
     if(closeTopLayer()) return 'closed';
+    if(window.WCRhythm?.active){WCRhythm.back();return 'closed';}
     /* 只有在标题（开始）页面才弹退出确认；游戏内返回键不退出 */
     var t=document.getElementById('titleScr');
     var onTitle=!!t && !t.classList.contains('hide');

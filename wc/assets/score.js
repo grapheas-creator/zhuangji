@@ -104,4 +104,31 @@
     const player={play,pause,get paused(){return paused;},get currentTime(){return currentTime();}};
     return player;
   };
+  // 有限谱面需要提前知道第一个采样帧落下的时间。仅准备这段委托用到的音频页，
+  // 已有段落在暂停恢复、重试时复用。页面两端的编码预卷不计入谱面的时间。
+  window.WCScore.excerpt=async(ctx,name,start,duration,alive)=>{
+    const track=WC_SCORE[name],url=WCAssets.url('assets/audio/'+name+'.ogg');
+    const bytes=new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const clips=[];
+    try{
+      for(let i=0;i<track.parts.length&&alive();i++){
+        const part=track.parts[i];
+        const from=Math.max(start,part.at);
+        const to=Math.min(start+duration,track.parts[i+1]?.at??track.duration);
+        if(to-from<.0001)continue;
+        const buffer=await decode(ctx,bytes,track.head,part);
+        const offset=part.skip+from-part.at;
+        if(buffer.duration+.0001<offset+to-from)throw new Error('片段不完整');
+        clips.push({at:from-start,buffer,offset,length:to-from});
+      }
+      if(Math.abs(clips.reduce((s,p)=>s+p.length,0)-duration)>.001)throw new Error('超出谱面长度');
+      return clips;
+    }catch(e){
+      if(!alive())return [];
+      // 部分 WebView 只能解码完整 Ogg。
+      const buffer=await ctx.decodeAudioData(bytes.buffer);
+      if(buffer.duration+.001<start+duration)throw e;
+      return [{at:0,buffer,offset:start,length:duration}];
+    }
+  };
 })();

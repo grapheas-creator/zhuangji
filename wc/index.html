@@ -4319,13 +4319,13 @@ body.story-curtain #mask .post-card{line-height:1.65}
 .post-focus i:nth-child(2){right:0;transform:rotate(90deg)}
 .post-focus i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
 .post-focus i:nth-child(4){bottom:0;transform:rotate(270deg)}
-.post-rec,#mask #postSkip{position:absolute;top:var(--post-top);display:flex;align-items:center;gap:6px;
+.post-rec,#postFilm #postSkip{position:absolute;top:var(--post-top);display:flex;align-items:center;gap:6px;
   line-height:1;color:#fff!important;border:1px solid #ffffff78!important;border-radius:30px!important;
   background:#35152c87!important;padding:0 13px!important;height:40px;font-size:14px;box-shadow:0 1px 12px #44233629!important}
 .post-rec{left:var(--post-edge);font:600 12px system-ui,sans-serif;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .post-rec span{opacity:.95;font-weight:500;letter-spacing:normal}
 .post-rec i{width:9px;height:9px;border-radius:50%;background:#ff5379;box-shadow:0 0 0 2px #fff4}
-#mask #postSkip{right:var(--post-edge);min-width:78px;justify-content:center}
+#postFilm #postSkip{right:var(--post-edge);min-width:78px;justify-content:center}
 .post-timeline{display:flex;gap:5px;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));
   left:var(--post-edge);right:var(--post-edge);height:3px;background:#fff5;border-radius:4px}
 .post-timeline i{flex:1;transform-origin:left;background:white;border-radius:4px}
@@ -4587,6 +4587,7 @@ document.getElementById('bootRetry').onclick=function(){
     <div class="tDesc">电脑带来吧，我先看看。</div>
     <div class="tBtns">
       <button class="tBtn" id="tStart">开始新游戏</button>
+      <button class="tBtn" id="tRhythm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3M9 18a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/></svg>节奏物语<small>软核模式</small></button>
       <button class="tBtn" id="tLoad">读档</button>
       <button class="tBtn tSetBtn" id="tSet">⚙ 设置</button>
     </div>
@@ -5163,6 +5164,6 @@ body:has(#photoView) #toast{z-index:12310!important}
   #figureView .fig-clothes button{min-height:43px;padding:3px!important}
 }
 </style>
-<script src="assets/boot.js?v=01454" data-build="01454"></script>
+<script src="assets/boot.js?v=01455" data-build="01455"></script>
 </body>
 </html>

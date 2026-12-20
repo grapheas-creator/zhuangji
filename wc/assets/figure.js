@@ -155,13 +155,14 @@ window.WCFigure=(()=>{
   }
 
   function decorate(desk,s){
-    const root=desk?.querySelector('.pd-screen');
+    const rhythm=desk?.id==='rhHome';
+    const root=desk?.querySelector(rhythm?'.rh-ticket':'.pd-screen');
     if(!root||desk.classList.contains('film-guide'))return;
-    root.querySelector('.pd-figure')?.remove();
+    root.querySelector(rhythm?'.rh-figure':'.pd-figure')?.remove();
     const k=s.journal?.figurine;
     if(!s.journal?.completed?.mini||!owns(s,k)||!available(s.journal,k)||!known(s))return;
     const btn=document.createElement('button');
-    btn.className='pd-figure';
+    btn.className=rhythm?'rh-figure':'pd-figure';
     btn.setAttribute('aria-label',special(k)?labels[k]:'墨桀的手办 · '+labels[k]);
     btn.innerHTML=`<img src="${still(k)}" alt="">`;
     btn.onclick=()=>open(s);
@@ -171,6 +172,8 @@ window.WCFigure=(()=>{
   function open(s,pick){
     if(current||s!==state||!s?.journal?.completed?.mini||!known(s))return;
     const b=s.journal;
+    const rhythm=!!window.WCRhythm?.active;
+    const spot=rhythm?'委托页':'电脑桌面',remove=rhythm?'从委托页收起':'从桌面收起';
     const looks=Object.keys(labels).filter(k=>available(b,k));
     let outfit=[pick,owns(s,b.figurine)&&b.figurine,looks.find(k=>owns(s,k)),'pilot'].find(k=>looks.includes(k));
     const el=document.createElement('div');
@@ -332,10 +335,10 @@ window.WCFigure=(()=>{
       counter.classList.toggle('fig-paid',mine);
       buy.hidden=mine;
       place.hidden=!mine;
-      place.textContent=placed?'从桌面收起':'放到电脑桌面';
+      place.textContent=placed?remove:'放到'+spot;
       buy.disabled=!(s.cash>=price);
       buy.textContent=buy.disabled?'还差 '+money(price-s.cash):'买下 · '+money(price);
-      counter.querySelector('strong').textContent=mine?(placed?'桌面展示中':'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
+      counter.querySelector('strong').textContent=mine?(placed?(rhythm?'委托页展示中':'桌面展示中'):'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
       counter.querySelector('small').textContent='现金 '+money(s.cash);
     }
     function cardView(first=false){
@@ -350,7 +353,7 @@ window.WCFigure=(()=>{
       $('.fig-edition small').textContent=special(outfit)?'特别款 · 01':'No. '+serial+'  /  04';
       $('.fig-paper p').textContent=sayings[outfit];
       $('.fig-sign span').textContent=(stamp?stamp+' 入手　':'')+(special(outfit)?'':'收藏 '+n+' / 4');
-      display.textContent=b.figurine===outfit?'从桌面收起':'摆到电脑桌面';
+      display.textContent=b.figurine===outfit?remove:'摆到'+spot;
       keep.textContent=first?'收下':'回展柜';
       receiving=true;
       if(first)room.classList.add('fig-fresh');
@@ -389,13 +392,13 @@ window.WCFigure=(()=>{
       const price=prices[pending];
       confirm.querySelector('img').src=still(pending);
       $('#figQuestion').textContent='买下「'+labels[pending]+'」？';
-      const left=yuan(s.cash-price),bill=WCEconomy.bill(s);
+      const left=yuan(s.cash-price);
       confirm.querySelector('p').textContent='支出 '+money(price)+'，还剩 '+money(left)+'。';
       const caution=confirm.querySelector('aside');
-      const need=yuan(bill.total+(s.arrears||0)-left);
+      const need=rhythm?0:yuan(WCEconomy.bill(s).total+(s.arrears||0)-left);
       caution.hidden=false;
       if(need>0)caution.textContent='买完后，现有现金离付清下次月账和欠款还差 '+money(need)+'。';
-      else if(left<WCEconomy.reserve)caution.textContent='买完后，店里的周转金就不到 '+money(WCEconomy.reserve)+' 了。';
+      else if(!rhythm&&left<WCEconomy.reserve)caution.textContent='买完后，店里的周转金就不到 '+money(WCEconomy.reserve)+' 了。';
       else caution.hidden=true;
       room.inert=true;
       confirm.hidden=false;
@@ -676,7 +679,7 @@ window.WCFigure=(()=>{
       if(b.figurine===outfit)delete b.figurine;
       else b.figurine=outfit;
       save();
-      decorate(document.getElementById('pcDesk'),s);
+      decorate(document.getElementById(rhythm?'rhHome':'pcDesk'),s);
       updateShelf();
     };
     for(const btn of el.querySelectorAll('[data-style]'))btn.onclick=()=>{
