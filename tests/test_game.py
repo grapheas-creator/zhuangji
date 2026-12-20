@@ -2794,6 +2794,26 @@ class GameTests(unittest.TestCase):
           return [ids,total,remaining,state.inv[0].paid,n,failed.fail,state.inv.length,machinesInInv().length];
         }"""), [2, 32, 16, 220, 1, 1, 3, 0])
 
+    def test_reopen_day_consistent_in_save_list_and_workbench(self):
+        self.prepare_street(3)
+        self.assertEqual(self.js("""()=>{
+          state.day=19;
+          Object.assign(state.story.flags,{reopen:1,reopenDay:17});
+          state.cash=state.dayStartCash=10000000;
+          save();
+          const copy=autoSaveData();
+          copy.state.day=1;
+          copy.state.story.flags={opening:1};
+          localStorage.setItem(SLOT_KEY(1),JSON.stringify(copy));
+          openSave('title');
+          const slots=[...document.querySelectorAll('#slotList .slotrow .meta')];
+          return [dayLabel().full,gday(),slotMeta(autoSaveData()).label,
+            slots[0].textContent.includes('重开第 3 天'),slots[0].textContent.includes('10,000,000'),
+            slots[1].textContent.includes('第 1 天')&&!slots[1].textContent.includes('重开'),
+            idleHTML().includes('重开第 3 天'),idleTipsHTML().includes('重开第 3 天'),
+            dayLabel(state,1).full,dayLabel(state,17).full,dayLabel(state,18).full];
+        }"""),['重开第 3 天',3,'重开第 3 天',True,True,True,True,True,'第 1 天','重开第 1 天','重开第 2 天'])
+
     def test_restart_keeps_only_manual_save(self):
         self.js("""()=>{
           hideTitle();save();localStorage.setItem(SLOT_KEY(1),localStorage.getItem(SAVE));

@@ -1386,8 +1386,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 638403,
-    "sha256": "aeb272e69fbc4b294bdffcf31246721b4944bef38fc325b276dcb8d2c6f3e552"
+    "size": 638375,
+    "sha256": "69538951e88cb0eeb092697394df845c9fe11932df0835e68bb1480dcff6109a"
   },
   {
     "path": "assets/misc-stats.js",

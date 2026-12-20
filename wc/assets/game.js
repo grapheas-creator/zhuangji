@@ -4626,7 +4626,7 @@ function slotMeta(d){
   const done=(st.dayTotal||st.jobs.length)-st.jobs.filter(j=>j.status==='open'||j.status==='taken').length;
   const d2=new Date(d.ts||Date.now());
   const ts=`${d2.getMonth()+1}/${d2.getDate()} ${String(d2.getHours()).padStart(2,'0')}:${String(d2.getMinutes()).padStart(2,'0')}`;
-  return {done,total:st.dayTotal||st.jobs.length,ts,date:st.date,day:st.day,cash:st.cash};
+  return {done,total:st.dayTotal||st.jobs.length,ts,date:st.date,day:st.day,label:dayLabel(st).full,cash:st.cash};
 }
 function renderSlots(){
   const box=document.getElementById('slotList');if(!box)return;
@@ -4638,7 +4638,7 @@ function renderSlots(){
     const m=slotMeta(a);
     html+=`<div class="slotrow auto"><div class="h"><div class="nm">自动存档<span class="autotag">切到后台也会保存</span></div>
       <div style="font-size:10.5px;color:var(--dim)">${m.ts}</div></div>
-      <div class="meta">日期 ${m.date}（第 ${m.day} 天）　现金 ${money(m.cash)}<br>
+      <div class="meta">日期 ${m.date}（${m.label}）　现金 ${money(m.cash)}<br>
         当日进度 ${m.done}/${m.total}</div>
       <div class="btns"><button class="primary" data-load-auto="1">读取自动存档</button></div></div>`;
   }else{
@@ -4652,7 +4652,7 @@ function renderSlots(){
       const m=slotMeta(d);
       html+=`<div class="slotrow"><div class="h"><div class="nm">存档位 ${i}</div>
         <div style="font-size:10.5px;color:var(--dim)">${m.ts}</div></div>
-        <div class="meta">日期 ${m.date}（第 ${m.day} 天）　现金 ${money(m.cash)}<br>
+      <div class="meta">日期 ${m.date}（${m.label}）　现金 ${money(m.cash)}<br>
           当日进度 ${m.done}/${m.total}</div>
         <div class="btns">${readonly?'':`<button data-save="${i}">覆盖存档</button>`}
           <button class="primary" data-load="${i}">读取</button>
@@ -4706,7 +4706,7 @@ function exportSave(){
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download=`旺财装机店-${state.date}-第${state.day}天.json`;
+  a.download=`旺财装机店-${state.date}-${dayLabel().full.replace(/ /g,'')}.json`;
   document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
   toast('已导出存档文件');
@@ -5458,16 +5458,12 @@ function setCash(v){
   };
   _cashRAF=requestAnimationFrame(step);
 }
-/* 天数标签：重开张之后不再从开业第一天数，改成「重开第 N 天」 */
-function dayLabel(){
-  try{
-    const f=(state.story&&state.story.flags)||{};
-    if(f.reopen&&f.reopenDay){
-      const n=Math.max(1,(state.day||1)-(f.reopenDay-1));
-      return {full:'重开第 '+n+' 天', short:String(n)};
-    }
-  }catch(e){}
-  return {full:'第 '+(state.day||1)+' 天', short:String(state.day||1)};
+/* 手动槽各自有重开日期。历史交付中开业当天的记录仍按原来的日期显示。 */
+function dayLabel(st=state,day=st.day||1){
+  const f=st.story?.flags;
+  const reopened=f?.reopen&&f.reopenDay&&day>=f.reopenDay;
+  const n=reopened?day-f.reopenDay+1:day;
+  return {full:(reopened?'重开第 ':'第 ')+n+' 天',short:String(n)};
 }
 let _lastDaySeen=null;
 function renderHeader(){
@@ -8081,7 +8077,7 @@ function idleHTML(){
   const storyOpen=state.jobs.filter(j=>j.story&&j.status==='open').length;
   return `<div class="idle">
     <div class="idle-hero">
-      <div class="k">现金 · 第 ${state.day} 天</div>
+      <div class="k">现金 · ${dayLabel().full}</div>
       <div class="v">${money(state.cash)}</div>
       <div class="sub">${state.date}　今日 ${done}/${total} 单已完成</div>
     </div>
@@ -8105,7 +8101,7 @@ function idleTipsHTML(){
   ];
   const pick=tips[state.day%tips.length];
   return `<div class="tipcard"><div class="t">今日提示</div>${pick}</div>
-    <div class="tipcard"><div class="t">进度</div>第 ${state.day} 天 · 已交付 ${closedCount()} / ${state.dayTotal||state.jobs.length} 单</div>`;
+    <div class="tipcard"><div class="t">进度</div>${dayLabel().full} · 已交付 ${closedCount()} / ${state.dayTotal||state.jobs.length} 单</div>`;
 }
 function renderIdle(){
   document.getElementById('panelRight').classList.add('idle');
@@ -8655,7 +8651,7 @@ function openHistory(tab){
   const list=(state.done||[]).slice().reverse();
   const body=list.length?`<div style="max-height:58vh;overflow:auto;padding-right:2px">
     ${list.map(d=>`<div class="slotrow" style="margin-bottom:7px">
-      <div class="h"><div class="nm">第 ${d.day} 天 · ${d.client}</div>
+      <div class="h"><div class="nm">${dayLabel(state,d.day).full} · ${d.client}</div>
         <div style="font-size:11.5px;color:${d.income>=0?'#196b54':'#a22255'}">利润 ${money(d.income)}</div></div>
       ${d.rewardMoney?`<div class="meta">剧情奖励 +${money(d.rewardMoney)}</div>`:''}
       <div class="meta">${d.cat} · ${d.name||''}<br>${d.work||d.sw}</div>
@@ -8682,7 +8678,7 @@ function gameOver(){
     <div style="font-size:11px;letter-spacing:4px;color:#794764">口碑 ${repLabel()}</div>
     <div style="font-size:24px;font-weight:800;color:#fa8fb6;margin:10px 0 6px">店，开不下去了</div>
     <div style="font-size:12.5px;color:#794764;line-height:1.9">
-      第 ${state.day} 天，街坊之间已经传开了：这家店的机器不太行。<br>
+      ${dayLabel().full}，街坊之间已经传开了：这家店的机器不太行。<br>
       门口那张「装机」的牌子，你摘下来的时候是下午。
     </div>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
@@ -9936,7 +9932,7 @@ function showTitle(){
     try{
       const raw=localStorage.getItem(SAVE);
       const data=autoSaveData();
-      if(data){const d=data.state;hint.textContent=`已有存档：${d.date} · 第 ${d.day} 天（读档可继续）`;}
+      if(data){const d=data.state;hint.textContent=`已有存档：${d.date} · ${dayLabel(d).full}（读档可继续）`;}
       else hint.textContent=raw?'自动存档无法读取，可选择手动存档或新开局':'还没有存档，将从第 1 天开始';
     }catch(e){hint.textContent='还没有存档，将从第 1 天开始';}
   }
