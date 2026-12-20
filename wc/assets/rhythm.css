@@ -26,7 +26,7 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
   --rl:#fff7ed;--ink:#41283f;--muted:#865f72;--berry:#ad3155;--red:#e94361;--gold:#ffe3a0;
   --pad:max(env(safe-area-inset-top,0px),12px);--bottom:max(env(safe-area-inset-bottom,0px),10px);
   --ui:WCCute,'Microsoft YaHei',system-ui,sans-serif;--num:'Trebuchet MS',Arial,sans-serif;
-  position:fixed;inset:0;z-index:140;overflow:hidden;isolation:isolate;
+  position:fixed;inset:0;z-index:140;overflow:hidden;overflow:clip;isolation:isolate;
   background:#251e3d;color:var(--ink);font:500 clamp(13px,min(4.12vw,2.02vh),18px)/1.4 var(--ui);
   user-select:none;touch-action:manipulation;overscroll-behavior:none;letter-spacing:.02em;text-align:left
 }
@@ -326,3 +326,12 @@ body.rhythm-mode #toast{z-index:13000!important}
  @keyframes rh-unseal{from{opacity:.42;transform:rotate(-3deg) scale(.94)}70%{transform:rotate(1deg)}to{opacity:1;transform:none}}
 }
 #modePicker :is(#modeRhythm,#modeResume){background-position:center,right 32%;background-size:auto,64% auto}
+
+/* 回忆里的短篇单独编目，避免连续读者翻完整本故事才能找到新篇。 */
+#rhHome .rh-catalog{margin:.1em 0 .64em;flex:none}
+#rhHome .rh-badges.rh-catalog button{min-height:2.8em;flex-direction:row;align-items:center}
+#rhHome .rh-catalog i,#rhHome .rh-short em{transform:none;font-style:normal;padding:.2em .65em;border-radius:1em;background:#ffe0dd;color:#a02c4b;font-size:.76em}
+#rhHome .rh-short>i{flex:none;width:3.32em;aspect-ratio:1;display:grid;place-items:center;border:2px solid white;
+  border-radius:50%;overflow:hidden;background:linear-gradient(140deg,#fbd6bf,#ffedf2);box-shadow:0 1px 6px #ab616439;color:#a24359}
+#rhHome .rh-short img{width:100%;height:100%;object-fit:cover;object-position:50% 7%;min-height:0}
+#rhHome .rh-short svg{flex:none}

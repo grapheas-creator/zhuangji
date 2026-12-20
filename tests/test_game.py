@@ -311,7 +311,7 @@ class GameTests(unittest.TestCase):
         return self.js(source, {"caseName": case, "route": route})
 
     def test_rhythm_job_scenes_and_routes(self):
-        self.assertEqual(self.rhythm_run("steps"), [38, 6])
+        self.assertEqual(self.rhythm_run("steps"), [42, 6])
 
     def test_rhythm_rewards_resume_and_business_save(self):
         self.p.set_viewport_size({"width": 390, "height": 844})
@@ -329,7 +329,7 @@ class GameTests(unittest.TestCase):
 
     def test_rhythm_entire_story_unlocks(self):
         self.p.set_viewport_size({"width": 1366, "height": 768})
-        self.assertEqual(self.rhythm_run("journey", 1), [38, 38, 10, 6])
+        self.assertEqual(self.rhythm_run("journey", 1), [42, 42, 10, 6])
 
     def test_cached_boot_does_not_redownload_resources(self):
         requests=[]

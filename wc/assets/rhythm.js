@@ -7,7 +7,7 @@ window.WCRhythm=(()=>{
   const KEY='pcbs2_rhythm_v1', book=WCRhythmBook, ui=WCRhythmUI;
   let root,previous,jobs,r,stage,tab,extra,artFrame,choiceHandler,screen;
   // 设置和返场只保留当前会话的来源页，返回后回到原来的歌或手记。
-  let fromSettings,fromList;
+  let fromSettings,fromList,showShorts;
   const current=()=>jobs[r.cursor];
   function store(){
     if(!root)return;
@@ -107,6 +107,7 @@ window.WCRhythm=(()=>{
     }catch{
       toast('暂时无法读取节奏存档，已保留原文件。');return;
     }
+    showShorts=false;
     previous={state,build,curCat};
     state=data?.state||{
       date:'2027-01-04',day:1,cash:0,diff:'wangcai',jobs:[],done:[],inv:[],customers:{},
@@ -150,6 +151,8 @@ window.WCRhythm=(()=>{
     root.dataset.screen=which;
     root.dataset.tab=tab;
     root.innerHTML=html;
+    // 旧 WebView 可能在点到长列表的按钮时把整张舞台跟着滚走。
+    root.scrollLeft=root.scrollTop=0;
     if(pic){
       const art=WCRhythmArt.scene(root.querySelector('.rh-pic'),pic,reducedMotion());
       const frame=()=>{
@@ -183,7 +186,7 @@ window.WCRhythm=(()=>{
     if(which==='orders'){
       body=ui.details(job,r,done);
       if(done)body=`<div class="rh-final">故事已读完 · 去回忆重温吧</div>`+body;
-    }else body=ui[which](r,jobs);
+    }else body=ui[which](r,jobs,showShorts);
     const origin=which==='settings'?fromSettings:fromList;
     view('menu',ui.shell(which,body,r,origin?.tab),shot);
     if(which==='orders')WCFigure.decorate(root,state);
@@ -284,6 +287,7 @@ window.WCRhythm=(()=>{
       if(added)toast(added.replace('「生活」里','「收藏」里'));
       else if(job.letter)toast('「回忆」已收录来信《'+WCPeople.find(job.letter).title+'》');
       else if(r.cursor===1)toast('已解锁整曲与开店手记');
+      else if(WCRhythmShorts.stories.some(s=>s.after===job.key))toast('「回忆」里有新的街坊番外');
     };
     const letter=()=>{
       if(!job.letter){finish();return;}
@@ -325,9 +329,24 @@ window.WCRhythm=(()=>{
     if(!btn?.isConnected||btn.disabled)return;
     const d=btn.dataset,job=extra||current(),b=state.journal;
     const old=k=>jobs.find(x=>x.key===k&&x.index<r.cursor);
+    if(tab==='book'&&d.collection){
+      showShorts=d.collection==='shorts';
+      home('book');
+      return;
+    }
+    if(tab==='book'&&d.short){
+      const item=WCRhythmShorts.unlocked(r,jobs).find(s=>s.key===d.short);
+      if(item)WCRhythmShorts.read(item,()=>{
+        if(!root)return;
+        (r.read||={})['short_'+item.key]=1;
+        store();home('book',true);
+      });
+      return;
+    }
     if(d.life&&tab==='life')return WCRhythmLife.click(d,state,()=>{store();home('life',true);});
     if(d.tab){
       if(d.tab==='life')WCRhythmLife.reset(state);
+      if(d.tab!=='book')showShorts=false;
       fromSettings=fromList=extra=null;
       return home(d.tab);
     }

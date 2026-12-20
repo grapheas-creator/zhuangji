@@ -41,7 +41,11 @@ window.WCRhythmBook=(()=>{
     ['backup','encore',0,16],
     ['drawer','night', 0,12],
     ['flyer', 'ticket',0,24,'credits'],
-    ['tape',  'encore',0,24,'handle']
+    ['tape',  'encore',0,24,'handle'],
+    ['fold',        'title',   8,12],
+    ['butterdance', 'cafe',    8,16],
+    ['quietgroup',  'shop',   32,16],
+    ['pickup',      'encore',  8,16]
   ];
   // 借款、失窃、重开张取回配件这条故事线在手记中连续播放。没有经营倒计时。
   const extras=[

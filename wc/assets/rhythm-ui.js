@@ -95,7 +95,26 @@ window.WCRhythmUI=(()=>{
       ${list||empty('先去看第一话吧。')}`);
   }
   const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">前往故事</button></div>`;
-  function book(r,jobs){
+  function book(r,jobs,showShorts){
+    const open=WCRhythmShorts.unlocked(r,jobs);
+    const unread=s=>!r.read?.['short_'+s.key];
+    const n=open.filter(unread).length;
+    const switcher=`<div class="rh-badges rh-catalog">
+      <button data-collection="chapters" aria-pressed="${!showShorts}">故事手记</button>
+      <button data-collection="shorts" aria-pressed="${showShorts}">街坊番外${n?`<i>${n}</i>`:''}</button></div>`;
+    if(showShorts){
+      const rows=open.map(item=>{
+        const job=jobs.find(j=>j.key===item.after);
+        const av=CHAR_AVATAR[item.who]||SPRITES[item.who]?.default;
+        const iconArt=av?`<img alt="" src="${av}">`:icon('book');
+        return `<button class="rh-entry rh-short" data-short="${item.key}">
+          <i>${iconArt}</i><span><b>${item.title}</b>
+          <small>第 ${job.index+1} 话之后 · ${item.who}</small></span>
+          ${unread(item)?'<em>未读</em>':icon('done')}</button>`;
+      }).join('');
+      return panel('街坊番外',`已读 ${open.length-n} / ${WCRhythmShorts.stories.length} 篇`,
+        switcher+(rows||empty('读完第 2 话，就有第一篇番外了。')));
+    }
     const items=[], b=state.journal.completed;
     const entry=(t,s,act,k='book',unread=false)=>`<button class="rh-entry${unread?' rh-unread':''}" ${act}>${icon(k)}<span>${t}<small>${s}</small></span>${icon('next')}</button>`;
     for(const job of jobs.slice(0,r.cursor)){
@@ -115,7 +134,7 @@ window.WCRhythmUI=(()=>{
     if(!items.length)items.push(entry('开门之前','序章','data-side="opening"'));
     if(b.encore)items.push(entry('再来两遍','某菇 · 动画短片','data-act="film"','film'));
     if(b.mini)items.push(entry('盒子里的墨桀','某菇 · 手办铺初见','data-letter="mini"'));
-    return panel('小店手记',r.cursor+' / '+jobs.length+' 话',items.reverse().join(''));
+    return panel('小店手记',r.cursor+' / '+jobs.length+' 话',switcher+items.reverse().join(''));
   }
   function shelf(r,jobs){
     const b=state.journal, photos=WCPeople.unlocked(b),known=!!state.story.done.g5, gram=__GRAMO.G();

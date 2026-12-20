@@ -1451,8 +1451,8 @@
   },
   {
     "path": "assets/rhythm.css",
-    "size": 28643,
-    "sha256": "eb5e225164c28f7922a66892a4466178a1ac558ca67f2efef554d85a1736ee6c"
+    "size": 29441,
+    "sha256": "4aaba22d5420fd84591222f82b25eabd70414fec582a74a86d1b2bc3540d5c8a"
   },
   {
     "path": "assets/rhythm-maps.js",
@@ -1481,23 +1481,28 @@
   },
   {
     "path": "assets/rhythm-stories.js",
-    "size": 18403,
-    "sha256": "b4f7746dfdd459aa60ecd6a7e98897486e39c0c98aef6e15ed638325f0c64737"
+    "size": 23848,
+    "sha256": "52e6a01966e2d2f6383faf81671ad363c15fa5e90e79cb71fbbc9b681d491ae8"
+  },
+  {
+    "path": "assets/rhythm-shorts.js",
+    "size": 9305,
+    "sha256": "eb754bec8d65cc2833d294f6974641288c8017b31bccb5f5370cff84ec806bf3"
   },
   {
     "path": "assets/rhythm-letters.js",
-    "size": 6169,
-    "sha256": "d076802467e28c4a7012001a3698dca6ab60c97bacab5a03f109d888aaea3408"
+    "size": 6562,
+    "sha256": "6c645e259881d5e49cb7442b68f5c384c4a95c98532aebd634bd725f14b7edd2"
   },
   {
     "path": "assets/rhythm-memories.js",
-    "size": 12312,
-    "sha256": "e71a3d81b3f9fea95692cf8539484bea72894ce5d38641a11d9c8c08aa7d33fe"
+    "size": 12315,
+    "sha256": "eab913706aa29b2751c9893052ecbe91f5aef291cb480e4962a888a837ab8705"
   },
   {
     "path": "assets/rhythm-book.js",
-    "size": 4848,
-    "sha256": "1789b199a839ffd83ae85067fbbe571a2380fb5d06b2c26caae48cc6f1b380c6"
+    "size": 5000,
+    "sha256": "563317b00a01d627ed579e8b997a88df71d267f8ae17cffdff80e27d2b416976"
   },
   {
     "path": "assets/rhythm-life.js",
@@ -1506,18 +1511,18 @@
   },
   {
     "path": "assets/rhythm-ui.js",
-    "size": 13662,
-    "sha256": "1d03a64611aff50b387e277b8dc74290bee3a7f94079e80046adff13a7bef560"
+    "size": 14805,
+    "sha256": "bb92beb89258edf5b961b5d7bd4194e4f7e4cf43611b5f50775a9e8af002d4fc"
   },
   {
     "path": "assets/rhythm.js",
-    "size": 16806,
-    "sha256": "be0129408a6d82e7004190375852dca13c2569b2ca90dfb25e85f5a50c6f6f8b"
+    "size": 17530,
+    "sha256": "10c6293cdd9787796837ee9436cf2464c4d00ce6001068c8494e9fe535a90cb1"
   },
   {
     "path": "assets/game.js",
-    "size": 663060,
-    "sha256": "71ddf3822b5d3b674b0fd24de1f79553c595384169d156edd1e460dbfacae3d3"
+    "size": 663193,
+    "sha256": "462e00c19afdb0baa3dbf4e4d1e31b246bd2c253a64bbc3f36c73f17889985c2"
   },
   {
     "path": "assets/misc-stats.js",

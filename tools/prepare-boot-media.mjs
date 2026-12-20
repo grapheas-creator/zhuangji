@@ -120,7 +120,7 @@ const assets = [
   'assembly.js','catalog-art.js',
   ...['cpu','screw','wire','card','office','light','half','blink','mid','down','life','tractor'].map(key=>'rhythm/'+key+'.webp'),
   'rhythm.css','rhythm-maps.js','rhythm-score.js','rhythm-art.js','rhythm-field.js',
-  'rhythm-play.js','rhythm-stories.js','rhythm-letters.js','rhythm-memories.js',
+  'rhythm-play.js','rhythm-stories.js','rhythm-shorts.js','rhythm-letters.js','rhythm-memories.js',
   'rhythm-book.js','rhythm-life.js','rhythm-ui.js','rhythm.js','game.js','misc-stats.js','lib-live2d.js',
   'misc-mobile-dialog.js','art-sprites.js','misc-version-check.js',
   'misc-debug-panel.js','misc-context-menu.js'
