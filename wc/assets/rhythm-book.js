@@ -53,7 +53,7 @@ window.WCRhythmBook=(()=>{
     ['c1d1','opening','开门之前','before'],
     ['c1d1','chat_chenmo_d1','开门了没，旺老板','embedded'],
     ['c1d1','reopen','卷帘门又开了'],
-    ['c1d2','mojie2','三声口哨','before'],
+    ['c1d2','mojie2','六百二的显卡','before'],
     ['c1d2','chat_chenmo_gpu','卷帘门外的早饭','before'],
     ['c1d2','firstshot','帮我举个灯'],
     ['c1d3','legendOffer','一张没有名字的碟'],
@@ -198,7 +198,7 @@ window.WCRhythmBook=(()=>{
     }
     if(key==='reopen'){
       sequence({
-        robbery:done=>playPlotEvent('robberyCase',done),
+        firstNight:done=>playPlotEvent('robberyCase',done),
         visit:done=>playPlotEvent('policeCaseVisit',done),
         news:done=>chat('chat_chenmo',done),
         cafe:done=>__ARC.readCafe(done),
@@ -207,7 +207,11 @@ window.WCRhythmBook=(()=>{
       });
     }else if(key==='chat_chenmo_d1')firstMessage(WCRhythmStories.c1d1,next);
     else if(messages[key])chat(key,next);
-    else if(key==='mojie2')__ARC.ownGpuStory(next);
+    else if(key==='mojie2'){
+      // 01460 此处是另一段故事。旧书签从买卡读起，新书签接着原页读。
+      mark?.section('usedCard');
+      __ARC.ownGpuStory(next);
+    }
     else if(key==='firstshot'){
       sequence({
         lights:done=>__ARC.readFirstVideo(done),

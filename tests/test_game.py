@@ -224,14 +224,18 @@ class ReleaseTests(unittest.TestCase):
         folder = ROOT / "wc/assets/voice"
         raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
         entries = json.loads(raw.strip().removesuffix(";"))
-        self.assertEqual(len(entries), 275)
+        original = [e for e in entries if not e["id"].startswith("soft_")]
+        rhythm = [e for e in entries if e["id"].startswith("soft_")]
+        self.assertEqual(len(original), 275)
+        self.assertEqual(len(rhythm), 524)
+        self.assertTrue(all(c["bank"].startswith("soft-") for c in rhythm))
         self.assertNotIn("旁白", {r["who"] for r in entries})
         notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
         self.assertEqual(notes, {"gift_03": "「店里就你一个人，嫌静了就放点歌。」",
                                  "gift_05": "「碟自己买——爸」"})
         self.assertEqual(len({r["id"] for r in entries}), len(entries))
         self.assertEqual(len({(r["scope"], r["who"], r["text"]) for r in entries}), len(entries))
-        self.assertEqual(sum(r["fmt"] == "flac" for r in entries), 16)
+        self.assertEqual(sum(r["fmt"] == "flac" for r in original), 16)
         packs = {f.stem: f.read_bytes() for f in folder.glob("*.bin")}
         offsets = dict.fromkeys(packs, 0)
         for row in entries:
@@ -405,6 +409,35 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js('state.cash'),19120)
         self.assertTrue(self.js('state.life.catTogether&&state.gramo.own.seven&&WCFriends.together(state)'))
 
+        # Old four-legged saves retain the chosen display. Sitting is an
+        # additional pose of the same owned figure, with no second charge.
+        self.assertTrue(self.js("WCFriends.form(state,'ama')===true"))
+        self.p.click('#rhHome .rh-figure')
+        ready()
+        self.assertEqual(self.p.locator('#figureView [data-form=four]').get_attribute('aria-pressed'), 'true')
+        hit('[data-form=rest]')
+        ready()
+        self.assertEqual(self.p.locator('#figureView [data-form=rest]').get_attribute('aria-pressed'), 'true')
+        self.assertEqual(self.p.locator('#figureView [data-form=four]').get_attribute('aria-pressed'), 'false')
+        self.assertEqual(self.p.locator('#figureView [data-act=cheer]').inner_text(), '扑光')
+        hit('[data-act=cheer]')
+        hit('[data-duet]')
+        ready()
+        self.assertEqual(self.js('state.cash'),19120)
+        hit('[data-back]')
+        self.p.reload()
+        self.wait_ready()
+        self.p.click('#tRhythm')
+        self.assertTrue(self.js("""()=>state.life.figureForms.ama==='rest' && state.cash===19120
+          && WCFriends.path('ama',WCFriends.form(state,'ama'))==='figure-ama-rest'
+          && WCFriends.form(state,'wangcai')===false && state.journal.figurine==='ama'"""))
+        self.p.click('#rhHome .rh-figure')
+        ready()
+        hit('[data-form=standing]')
+        ready()
+        self.assertEqual(self.p.locator('#figureView [data-form=standing]').get_attribute('aria-pressed'), 'true')
+        self.assertEqual(self.js('state.cash'),19120)
+
     def test_rhythm_job_scenes_and_routes(self):
         self.assertEqual(self.rhythm_run("steps"), [42, 6])
 
@@ -449,6 +482,130 @@ class GameTests(unittest.TestCase):
         }""")
         reload()
         self.assertTrue(self.rhythm_run('returning'))
+
+    def test_first_night_reveals_the_recording_after_the_phone(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        values = self.js("""async () => {
+          hideTitle();
+          state.story.flags.robbery = 1;
+          if (!playPlotEvent('robberyCase')) throw Error('第一晚没有开始');
+          const stage = plotEvent.querySelector('.scene-stage');
+          const read = () => {
+            const src = galCg.getAttribute('src');
+            const art = src === PLOT_CG_PORTRAIT ? 'shop' :
+              Object.keys(PLOT_ARTS).find(k => PLOT_ARTS[k] === src);
+            return [art, stage.dataset.actor || '', plotEvent.dataset.music];
+          };
+          const next = () => {
+            if (galHint.innerText.includes('全文')) plotEvent.click();
+            plotEvent.click();
+          };
+          const log = [];
+          for (let i = 0; i < 10; i++) {
+            if (i) next();
+            if (i === 2) {
+              await galCg.decode();
+              if (galView.hidden || !galCg.naturalWidth) throw Error('账本插画不可看');
+              galView.click();
+              if (!plotEvent.classList.contains('view-art')) throw Error('不能展开账本');
+              plotEvent.click();
+              if (plotEvent.classList.contains('view-art')) throw Error('不能收起账本');
+            }
+            if (i === 5 && !reducedMotion() && !stage.querySelector('.scene-dusk'))
+              throw Error('缺少从打烊到天亮的过场');
+            if (i === 6 && stage.querySelector('.scene-dusk')) throw Error('快进残留上一幕');
+            log.push(read());
+          }
+          for (let i = 8; i >= 0; i--) {
+            galPrev.click();
+            if (JSON.stringify(log[i]) !== JSON.stringify(read()) || stage.querySelector('.scene-dusk'))
+              throw Error('回翻串场 ' + i);
+          }
+          return log;
+        }""")
+        self.assertEqual([x[0] for x in values],
+                         ['shop', 'shop', 'ledger', 'locked', 'locked', 'broken', 'broken'] + ['robbery'] * 3)
+        self.assertEqual([x[1] for x in values], ['', 'wangcai', '', '', '', '', 'wangcai', '', '', ''])
+        self.assertEqual([x[2] for x in values], ['story'] * 5 + ['night'] * 5)
+
+    def test_used_gpu_memory_restarts_old_story_without_rebilling(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.rhythm_run("steps")
+        self.js("""() => {
+          WCRhythm.back();
+          const v = JSON.parse(localStorage.pcbs2_rhythm_v1);
+          Object.assign(v.r,{cursor:1,pending:null,read:{opening:1,chat_chenmo_d1:1,reopen:1},heard:{c1d1:true},
+            reading:{key:'c1d2',phase:'side:mojie2',line:7}});
+          v.state.cash=573;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(v);
+          tRhythm.click();
+        }""")
+        self.p.wait_for_selector("#plotEvent[data-story=mojie2]")
+        result = self.js("""() => {
+          const data=()=>JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading;
+          const read=()=>[data().part,data().line,galText.dataset.line];
+          const lines=[read()];
+          for(let i=1;i<=5;i++){
+            if(galHint.innerText.includes('全文'))plotEvent.click();
+            plotEvent.click();
+            const row=read();
+            if(row[1]!==i) throw Error('多余的翻页 '+i);
+            if((i===2 || i===3) && galCg.getAttribute('src')!==PLOT_ARTS.list) throw Error('商品图错误');
+            if(i===5 && galCg.getAttribute('src')!==PLOT_ARTS.chat) throw Error('卖家聊天错误');
+            lines.push(row);
+          }
+          return [lines[0].slice(0,2),lines.map(x=>x[2]).join('')];
+        }""")
+        self.assertEqual(result[0], ['usedCard', 0])
+        self.assertIn("二手显卡", result[1])
+        self.assertIn("1060", result[1])
+        self.assertIn("无信号", result[1])
+        self.assertNotRegex(result[1], "封套|唱片|口哨")
+        self.p.reload()
+        self.wait_ready()
+        self.p.click("#tRhythm")
+        self.p.wait_for_selector("#plotEvent[data-story=mojie2]")
+        self.assertEqual(self.js("""() => {
+          document.body.classList.add('no-motion');
+          const start=JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading.line;
+          const art=galCg.getAttribute('src')===PLOT_ARTS.chat;
+          for(let i=5;i<10;i++){
+            if(galHint.innerText.includes('全文'))plotEvent.click();
+            plotEvent.click();
+          }
+          return [start,art,state.cash,state.jobs.length,state.inv.length,
+                  plotEvent.querySelector('.scene-stage').dataset.pose,galText.dataset.line.includes('开箱录像')];
+        }"""), [5,True,573,0,0,'shaken',True])
+
+    def test_first_night_resumes_legacy_bookmarks_once(self):
+        self.rhythm_run('steps')
+        self.js("""() => {
+          WCRhythm.back();
+          if (WCRhythm.active) throw Error("写入旧档前尚未退出游戏");
+          const data = JSON.parse(localStorage.pcbs2_rhythm_v1), r = data.r;
+          r.cursor = 0;
+          r.read = {opening:1, chat_chenmo_d1:1};
+          r.heard.c1d1 = true;
+          r.pending = {key:'c1d1', level:0, after:true};
+          r.reading = {key:'c1d1', phase:'side:reopen', part:'robbery', line:2};
+          r.catchup = {key:'reopen', part:'robbery', line:1};
+          r.serial = {key:'c1d1/reopen', part:'robbery', line:3};
+          data.state.cash = 1437;
+          data.state.journal.total = 1;
+          localStorage.pcbs2_rhythm_v1 = JSON.stringify(data);
+        }""")
+        for _ in range(2):
+            self.p.reload()
+            self.wait_ready()
+            self.p.click('#tRhythm')
+            self.p.wait_for_selector('#plotEvent[data-story=robberyCase]')
+            result = self.js("""() => {
+              const {r, state:s} = JSON.parse(localStorage.pcbs2_rhythm_v1);
+              return [[r.reading, r.catchup, r.serial].map(m => [m.part, m.line]),
+                      s.cash, s.journal.total, r.cursor, galText.dataset.line.includes('一只手'),
+                      galCg.getAttribute('src') === PLOT_ARTS.robbery];
+            }""")
+            self.assertEqual(result, [[['firstNight', i] for i in (8, 7, 9)], 1437, 1, 0, True, True])
 
     def test_rhythm_continuous_reading_and_old_first_night(self):
         self.assertEqual(self.rhythm_run("steps"), [42,6])
@@ -1076,7 +1233,65 @@ class GameTests(unittest.TestCase):
           collect('after:g5',[g5.after],g5.who);
           return WC_VOICES.filter(c=>!all.has(c.id)).map(c=>c.id);
         }""")
-        self.assertEqual(unmatched, [])
+        script = json.loads(subprocess.check_output(["node", ROOT / "tools/rhythm-lines.mjs"]))
+        active = {r["id"] for r in script if r["voiced"] == r["id"]}
+        self.assertFalse(set(unmatched) - active)
+        self.assertEqual(len(script), 732)
+        self.assertEqual(sum(bool(r["voiced"]) for r in script), 205 + len(active))
+        # A reused role or an identical sentence in another scene cannot claim a recording.
+        actual = self.js("WC_VOICES.filter(c=>c.id.startsWith('soft_')).map(c=>[c.id,c.scope,c.who,c.text])")
+        self.assertCountEqual(actual, [[r["id"], r["scope"], r["who"], r["text"]] for r in script
+                                       if r["id"] in active])
+
+    def test_rhythm_pack_decodes_with_the_in_game_offsets(self):
+        self.js("""async () => {
+          const context = new OfflineAudioContext(1, 128, 48000);
+          const rows = WC_VOICES.filter(c=>c.id.startsWith('soft_'));
+          for (let start=0; start<rows.length; start+=6) {
+            await Promise.all(rows.slice(start,start+6).map(async c => {
+              const pack = WCAssets.pack('assets/voice/'+c.bank+'.bin');
+              if (!pack || c.at+c.size>pack.size) throw Error('语音包不完整 '+c.id);
+              const data = await pack.slice(c.at,c.at+c.size).arrayBuffer();
+              const wav = await context.decodeAudioData(data);
+              if (wav.numberOfChannels!==1 || Math.abs(wav.duration*1000-c.ms)>2)
+                throw Error('声道或时长不符 '+c.id+' '+wav.duration);
+              let peak=0;
+              for (const sample of wav.getChannelData(0)) peak=Math.max(peak,Math.abs(sample)*c.gain);
+              if (!(peak>.001 && peak<.96)) throw Error('音量超出范围 '+c.id+' '+peak);
+            }));
+          }
+        }""")
+
+    def test_soft_chat_new_takes_resume_without_replaying_earlier_lines(self):
+        self.rhythm_run('steps')
+        self.js("""() => {
+          WCRhythm.back();
+          // The chapter-walk helper silences audio during simulation.
+          if(WCAudio.muted)WCAudio.toggleMute();
+          const data=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          Object.assign(data.r,{cursor:0, read:{opening:1,chat_chenmo_d1:1},
+            pending:{key:'c1d1',level:0,after:true},
+            reading:{key:'c1d1',phase:'side:reopen',part:'news',line:6}});
+          data.r.heard.c1d1=true;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(data);
+        }""")
+        self.p.reload()
+        self.wait_ready()
+        self.js("document.body.classList.add('no-motion')")
+        self.p.click('#tRhythm')
+        self.p.wait_for_selector('#chatPop.on[data-scene=chat_chenmo]')
+        self.assertEqual(self.p.locator('#chatPop .chatRow').count(), 6)
+        self.assertIsNone(self.js('WCAudio.status.voice'))
+        self.js('chatPop.click()')
+        self.assertTrue(self.js("wxNarText.textContent.includes('删掉')&&!WCAudio.status.voice"))
+        for end in ['08','09','10']:
+            self.p.wait_for_timeout(115)
+            self.js("chatPop.click()")
+            self.p.wait_for_function("id=>WCAudio.status.voice===id",arg='soft_chat_chenmo_'+end,timeout=5000)
+        self.assertEqual(self.p.locator('#chatPop .chatRow').count(), 9)
+        self.assertEqual(self.js("JSON.parse(localStorage.pcbs2_rhythm_v1).r.reading.line"),10)
+        self.js("dispatchEvent(new Event('pagehide'));dispatchEvent(new Event('pageshow'))")
+        self.assertEqual(self.js("[WCAudio.status.voice,WCAudio.status.duck]"),[None,1])
 
     def test_opening_voice_waits_for_audio_and_replays_previous(self):
         self.p.set_viewport_size({"width":360,"height":800})
@@ -4403,9 +4618,112 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.js('mogu.time'),frozen)
         self.js('WCFigure.close()')
 
+    def test_four_paws_keep_side_colours_and_land_before_switching(self):
+        # Load the compressed game asset with the same animation mixer as the display cabinet.
+        self.js("""async () => {
+          for (const form of [true,'rest']) {
+            const pack = WCAssets.pack('assets/'+WCFriends.path('ama',form)+'.bin');
+            const glb = await new Response(pack.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+            const figure = await WCFriends.read(glb,'ama',form,new THREE.Group());
+            const actor = WCFriends.arrange(figure);
+            const assert = (ok, msg) => { if (!ok) throw Error(msg); };
+            try {
+              const colours = new Map();
+              figure.model.traverse(mesh => {
+                if (!mesh.isSkinnedMesh) return;
+                const {color,skinIndex,skinWeight} = mesh.geometry.attributes;
+                if (!color) return;
+                for (let i=0; i<skinWeight.count; i++) {
+                  if (skinWeight.getX(i)<.96) continue;
+                  const name = mesh.skeleton.bones[skinIndex.getX(i)].name;
+                  if (!name.endsWith('_paw')) continue;
+                  const c = colours.get(name) || {sum:0,n:0};
+                  c.sum += color.getY(i); c.n++;
+                  colours.set(name,c);
+                }
+              });
+              for (const leg of ['Fore','Hind']) {
+                const white = colours.get(leg+'L_paw'), black = colours.get(leg+'R_paw');
+                assert(white?.sum/white?.n>.35 && black?.sum/black?.n<.15, '前后爪没有随脸部左右分色 '+leg);
+              }
+              const paw = side => figure.model.getObjectByName('Fore'+side+'_paw').getWorldPosition(new THREE.Vector3());
+              actor.dress();
+              const left = paw('L'), right = paw('R');
+              let tongue;
+              figure.model.traverse(o=>{ if (o.morphTargetDictionary?.Lap != null) tongue=o; });
+              assert(tongue && tongue.morphTargetDictionary.Scoop != null,'缺少舔爪口型');
+              // The head now meets the paw below the chin. The old face wipe required a much higher lift.
+              actor.play('shy');
+              let laps=0, extended=false;
+              for (let i=0; i<248; i++) {
+                actor.advance(1000/60);
+                const amount=tongue.morphTargetInfluences[tongue.morphTargetDictionary.Lap];
+                if (amount>.8) {
+                  if (!extended) laps++;
+                  extended=true;
+                  assert(paw('L').y-left.y>(form==='rest' ? .32 : .37),'伸舌时白爪没有靠近嘴');
+                  assert(paw('R').distanceTo(right)<.003,'舔爪时支撑爪滑动');
+                } else if(amount<.2) extended=false;
+              }
+              assert(laps===2 && !extended,'舔爪节奏或收舌不正确');
+              actor.dress();
+              if (form==='rest') {
+                const point = n => figure.model.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+                const hips = ['HindR_paw','HindL_paw','Pelvis'];
+                const folded = hips.map(point);
+                const face = point('FaceTarget');
+                let expression;
+                figure.model.traverse(o=>{ if (o.morphTargetDictionary?.['Gaze.L'] != null) expression = o; });
+                for (const action of ['idle',...WCFriends.keys]) {
+                  actor.dress(); if (action!=='idle') actor.play(action);
+                  let last = [right,left], peak = [0,0], gaze = 0, turn = 0;
+                  for (let i=0; i<256; i++) {
+                    if (i===54 && action!=='idle') actor.play(action);
+                    actor.advance(1000/60);
+                    hips.forEach((key,n) => assert(point(key).distanceTo(folded[n])<.0003,'坐姿后腿抬起 '+action));
+                    last = ['R','L'].map((key,n)=>{
+                      let q = paw(key);
+                      assert(q.distanceTo(last[n])<.07,'坐姿切换前爪跳动 '+action+' '+i);
+                      peak[n] = Math.max(peak[n],q.y-[right,left][n].y);
+                      return q;
+                    });
+                    assert(Math.min(last[0].distanceTo(right),last[1].distanceTo(left))<.003,'没有支撑爪 '+action);
+                    for (const k of ['Gaze.L','Gaze.R']) {
+                      gaze = Math.max(gaze,expression.morphTargetInfluences[expression.morphTargetDictionary[k]]);
+                    }
+                    turn = Math.max(turn,point('FaceTarget').distanceTo(face));
+                  }
+                  if (['hello','shy'].includes(action)) assert(peak[1]>(action==='shy' ? .34 : .48) && peak[0]<.003,'白爪未抬起 '+action);
+                  if (action==='cheer') assert(peak[0]>.45 && peak[1]<.003,'扑光没有抬黑爪');
+                  if (action==='beat') assert(peak.every(y=>y>.04),'前爪没有交替');
+                  if (action==='startled') assert(turn>.14 && gaze>.5,'回眸或视线跟随异常');
+                  assert(paw('L').distanceTo(left)<.003 && paw('R').distanceTo(right)<.003,'动作结束没有收爪');
+                }
+                continue;
+              }
+              for (const action of ['hello','shy','cheer']) {
+                actor.dress(); actor.play(action);
+                let last = left, lift = 0;
+                for (let i=0; i<200; i++) {
+                  if (i===54) actor.play(action);
+                  if (action==='cheer' && i===55) actor.play('shy');
+                  actor.advance(1000/60);
+                  const p = paw('L');
+                  assert(p.distanceTo(last)<.065, '连点时前爪跳回底座 '+action+' '+i);
+                  if (action!=='cheer') assert(paw('R').distanceTo(right)<.003, '支撑爪滑动 '+action);
+                  if (action==='cheer' && i===59) assert(paw('R').y>right.y+.2, '空中切动作打断落地');
+                  lift = Math.max(lift,p.y-left.y); last = p;
+                }
+                assert(lift>(action==='hello' ? .45 : .39), '前爪没有抬起或落地后漏掉舔爪 '+action);
+              }
+            } finally { figure.dispose(); }
+          }
+        }""")
+
+
     def test_nocturne_right_hand_motion(self):
         self.open_nocturne()
-        angles,closes=self.js("""()=>{
+        angles,closes,gap=self.js("""()=>{
           document.querySelector('[data-hold]').click();
           const rig=WCNocturneMotion.make();
           const vec=(x,y,z)=>new THREE.Vector3(x,y,z).normalize();
@@ -4414,11 +4732,24 @@ class GameTests(unittest.TestCase):
           const back=along.clone().cross(vec(0,1,0)).normalize();
           const side=back.clone().cross(along);
           const arm=vec(.130,.007,.105);
-          let lateral=0,bend=0,step=0;
+          const neutral=new THREE.Quaternion().setFromUnitVectors(arm,along);
+          let lateral=0,bend=0,step=0,roll=0,gap=0;
+          const wristAt=j=>new THREE.Vector3(-.018,.857,.185).applyQuaternion(j.r).add(j.t);
+          function checkArm() {
+            const forearm=rig.joints[14],palm=rig.joints[15];
+            gap=Math.max(gap,wristAt(forearm).distanceTo(wristAt(palm)));
+            // Remove flexion before measuring twist along the wrist.
+            const rel=palm.r.clone().invert().multiply(forearm.r);
+            const axis=arm.clone().applyQuaternion(rel);
+            const untipped=new THREE.Quaternion().setFromUnitVectors(axis,along).multiply(rel);
+            roll=Math.max(roll,untipped.angleTo(neutral));
+            if(!rig.seam.elements.every(Number.isFinite))throw Error('non-finite right sleeve');
+          }
           for(const name of ['phones','hello','cheer']){
             let last=null;
             for(let i=0;i<=Math.round(30*WCNocturneMotion.durations[name]);i++){
               rig.poseFrame(WCNocturneMotion.sample(name,i/30));
+              checkArm();
               const wrist=rig.joints[15].r;
               const axis=arm.clone().applyQuaternion(rig.joints[14].r).applyQuaternion(wrist.clone().invert());
               lateral=Math.max(lateral,Math.abs(Math.asin(side.dot(axis))));
@@ -4428,16 +4759,21 @@ class GameTests(unittest.TestCase):
             }
           }
           mogu.dress();mogu.play('cheer');mogu.advance(1200);
-          const q=mogu.root.getObjectByName('FoldedArms').material.uniforms.realQ.value;
+          const mesh=mogu.root.getObjectByName('FoldedArms');
+          const q=mesh.material.uniforms.realQ.value;
+          const {seamRest,seamMix}=mesh.geometry.attributes;
+          if(!seamRest||!seamMix||!seamRest.array.some(x=>x>.5)||!seamMix.array.some(x=>x>.5)
+            ||mesh.material.uniforms.liftArm.value<.98)throw Error('sleeve does not follow the elbow');
           const curled=[19,22,25,28,31].every(i=>Math.abs(q[i].dot(q[15]))<.995);
           // Changing the gesture mid-wave has a separate return path.
           let returning=0,turn=0;
-          for(const next of ['orbit','steps']){
+          for(const next of ['orbit','steps','phones','cheer']){
             mogu.dress();mogu.play('hello');mogu.advance(1360);mogu.play(next);
             let last=null;
             for(let i=0;i<24;i++){
               mogu.advance(i?1000/30:0);
               rig.poseFrame(mogu.shot);
+              checkArm();
               const wrist=rig.joints[15].r;
               if(last)turn=Math.max(turn,last.angleTo(wrist));
               last=wrist.clone();
@@ -4446,10 +4782,11 @@ class GameTests(unittest.TestCase):
               returning=Math.max(returning,Math.abs(Math.asin(side.dot(axis))));
             }
           }
-          return [[lateral,bend,step,returning,turn].map(a=>a*180/Math.PI),curled];
+          return [[lateral,bend,step,returning,turn,roll].map(a=>a*180/Math.PI),curled,gap];
         }""")
-        for angle,limit in zip(angles,[20,37,15,22,18]):
+        for angle,limit in zip(angles,[20,37,15,22,18,20]):
             self.assertLess(angle,limit)
+        self.assertLess(gap,0.00001)
         self.assertTrue(closes)
         self.js("WCFigure.close()")
 

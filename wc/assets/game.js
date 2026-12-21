@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01460';
+const APP_BUILD='01461';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2656,6 +2656,8 @@ const SPRITES={
 /* 第2天「二手1060」剧情的插图：闲鱼商品页 / 与卖家聊天 */
 const PLOT_ARTS={list:__IMG19,chat:__IMG20,gramo:WCAssets.url('assets/gramo.webp'),
   tea:WCAssets.url('assets/cafe-counter.webp'),locked:WCAssets.url('assets/shop-closed.webp'),
+  ledger:WCAssets.url('assets/first-ledger.webp'),broken:WCAssets.url('assets/shop_robbed.webp'),
+  robbery:WCAssets.url('assets/robbery.webp'),
   fan:WCAssets.url('assets/vlog/power.webp')};
 const PLOT_SPRITE={mojie2:'smirk',mojie6:'default',mojie9:'work',mojie12:'default',
   mojie15:'serious',mojie17:'serious',mojie21:'skirt',mojie24:'smirk',mojie27:'dress',mojie30:'dress'};
@@ -2690,17 +2692,27 @@ const PLOT_EVENTS={
     tip:'墨桀借给你 8,000 元。'},
   /* 零元购 & 刘警官看现场：这两场也走开场那种整屏剧情，不再用游戏底图上的弹窗 */
   robberyCase:{id:'robberyCase',who:'我',role:'店老板',av:'我',col:'#ffc5db',
-    art:WCAssets.url('assets/robbery.webp'),
-    effects:{2:['shutter',360]},
+    // 从旺财的视角过完第一晚。她点开回放之前，玩家也看不到监控里的事。
+    artAt:[[2,'ledger'],[3,'locked'],[5,'broken'],[7,'robbery']],
+    musicAt:[[0,'story'],[5,'night']],dawnAt:5,
+    shots:{1:{actor:'我',pose:'default'},2:{actor:''},
+           5:{actor:''},6:{actor:'我',pose:'footage'},7:{actor:''}},
+    effects:{3:['shutter',240]},
     lines:[
-      '开张第一晚。我拉下卷帘门，拧了两圈钥匙。',
-      '凌晨两点十七分，店里的监控拍到了人影。',
+      '我把陈默坐过的小凳子推回柜台底下。头一天当老板，还真有点舍不得关门。',
+      '翻开新本子，我在第一行写下陈默的名字，前头标了个「1」。',
+      '再添两个零。嗯，像家大店了。\n我把笔横在第二行，明早接着写。',
+      '拉下卷帘门，拧了两圈钥匙。走出几步，我又折回来往上提了一下。',
+      '纹丝不动。我这才放心回了家。',
+      '第二天一早，钥匙还在兜里，我就看见了柜台底下那张小凳子。',
+      '卷帘门左下角豁了个大口子。我蹲在门口，点开手机里的监控。',
+      '凌晨两点十七分，画面里多了三个人影。',
       '卷帘门左下角翘起来，底下伸进来一只手。',
       '三个人钻进店里，把货连箱抱了出去。最后一个还折回来，搬走了工作台上的机器。'
     ],
     tip:'开业当晚，店里失窃。'},
   policeCaseVisit:{id:'policeCaseVisit',who:'刘警官',role:'民警 · 街坊',av:'刘',col:'#6b8cff',
-    art:WCAssets.url('assets/shop_robbed.webp'),
+    art:PLOT_ARTS.broken,
     effects:{3:['knock',480]},
     // 逐句取景，倒看也能还原同一帧。空 actor 表示只留背景，不沿用前一句的角色。
     shots:{
@@ -2709,7 +2721,7 @@ const PLOT_EVENTS={
       5:{pose:'footage'},8:{pose:'footage'},9:{actor:''}
     },
     lines:[
-      '第二天一早，我在门槛上坐了好久。手里还攥着那串没用上的钥匙。',
+      '我把进度条往回拖，又看见了昨晚的自己，正弯着腰试那把锁。',
       '我拨了 110。接线员问丢了什么，我看了一圈空货架。',
       '我：……我给您报还剩什么吧。',
       '没过多久，卷帘门响了两声。这回是有人在敲门。',
@@ -2956,7 +2968,7 @@ function playPlotEvent(evId,onDone,ending=[]){
   let baseArt=PLOT_CG_PORTRAIT;
   try{
     const _f=(state.story&&state.story.flags)||{};
-    if(_f.robbery&&!_f.reopen)baseArt=WCAssets.url('assets/shop_robbed.webp');
+    if(_f.robbery&&!_f.reopen&&evId!=='robberyCase')baseArt=WCAssets.url('assets/shop_robbed.webp');
   }catch(e){}
   if(ev.art)baseArt=ev.art;
   const valueAt=(seq,i)=>{
@@ -3190,10 +3202,22 @@ function playPlotEvent(evId,onDone,ending=[]){
         return;
       }
     }
+    // 只在从锁好的门读到次日清晨时叠化。回翻、续读和快进直接落在目标画面。
+    scene.querySelector('.scene-dusk')?.remove();
+    if(number===ev.dawnAt&&idx===number&&!instant&&!reducedMotion()){
+      const dusk=document.createElement('div');
+      dusk.className='scene-dusk is-locked';
+      dusk.setAttribute('aria-hidden','true');
+      const previous=cg.cloneNode(false);
+      previous.removeAttribute('id');
+      dusk.appendChild(previous);
+      dusk.onanimationend=e=>{if(e.target===dusk)dusk.remove();};
+      cg.after(dusk);
+    }
     idx=number+1;
     const {line,art,actor,pose}=frames[number];
     if(cg.getAttribute('src')!==art)cg.src=art;
-    const photo=WCPeople.gallery.get(art);
+    const photo=art===PLOT_ARTS.ledger?'ledger':art===PLOT_ARTS.robbery?'robbery':WCPeople.gallery.get(art);
     scene.dataset.photo=photo||'';
     scene.classList.toggle('is-photo',!!photo||WCScreening.episodes.some(ep=>ep.cover===art));
     view.hidden=!scene.classList.contains('is-photo');
@@ -10629,6 +10653,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01461':['「节奏物语」新增 524 句配音。','送走陈默，陪旺财记下开店第一笔账。想重看第一晚，进「回忆」找第一话《卷帘门又开了》。','第二话接回旺财买二手显卡的经历。旧存档可在「回忆」里重看《六百二的显卡》。','「不是阿妈」新增坐姿，前后爪跟随脸部左右分色。坐姿和四足形态都能舔爪，不用重复购买。','某菇「夜曲」调整了手腕和袖口，连续切换动作时会先收手。'],
     '01460':['「拍短片」过场切到后台会暂停，回到游戏后接着放。播放中退出游戏，再进时会从短片开头重播。','在「回忆」中标出了微信联系人。看过开业第一晚后，可以在第一话《卷帘门又开了》里找到零元购剧情。'],
     '01459':['「回忆」新增故事连读。按原来的选择，连着看已完成的话数，来信和小店手记也穿插在里面。','旧存档能按顺序补看漏掉的小店手记。接回开店第一晚，补上半张传单、周姨的微信和街口那串钥匙的后续。'],
     '01458':['节奏物语每话先读故事，再选难度演奏。陈默的微信提示音和聊天过场回来了。','小店手记随主线依次播放，读到一半也能续上。旧存档可以在回忆里按顺序补看。','节奏物语的手办铺上架旺财和不是阿妈，不是阿妈有站姿和四足两种造型。收齐两只能同框，还有两篇合影番外。'],

@@ -3911,6 +3911,11 @@ body.tut-run #jobInfo .jobinfo-h,body.tut-run #jobInfo .verify-name{display:none
 #plotEvent .is-locked{background:#291d38}
 #plotEvent .is-locked .scene-art{
   height:calc(100% - var(--paper) - var(--inset) + min(18vh,135px));object-position:50% 100%}
+#plotEvent .scene-dusk{
+  position:absolute;inset:0;pointer-events:none;background:#191830;
+  animation:shopDawn .58s .32s ease-out forwards}
+#plotEvent .scene-dusk img{animation:shopDawn .38s ease-in forwards}
+@keyframes shopDawn{from{opacity:1}to{opacity:0}}
 /* 横幅插图的铜喇叭、唱盘与唱针都要留在花框上方。 */
 #plotEvent .is-gramo .scene-art{
   object-position:48% 47%;height:calc(100% - var(--paper) - var(--inset) + 16px);
@@ -5164,6 +5169,6 @@ body:has(#photoView) #toast{z-index:12310!important}
   #figureView .fig-clothes button{min-height:43px;padding:3px!important}
 }
 </style>
-<script src="assets/boot.js?v=01460" data-build="01460"></script>
+<script src="assets/boot.js?v=01461" data-build="01461"></script>
 </body>
 </html>

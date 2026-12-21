@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Merge reviewed, encoded rhythm takes into the shared story sound banks.
+
+Usage: python3 tools/import-rhythm-voices.py /path/to/reviewed [--write]
+The folder contains approved.json and one <id>.ogg or <id>.flac per take.
+Rows have id, scope, who, text, file, sha (SHA-256), ms and gain (0, 1].
+The import accepts whole batches and retakes. Missing rows keep their old audio.
+Run tools/prepare-boot-media.mjs after writing new banks.
+"""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "wc" / "assets" / "voice"
+BANKS = {
+    "陈默": "chen", "墨桀": "mojie", "周芹": "zhou", "某菇": "mogu", "爸爸": "dad",
+    "旺财": "wangcai", "不是阿妈": "ama", "刘警官": "liu",
+}
+
+
+def identity(row):
+    return row["scope"], row["who"], row["text"]
+
+
+def assemble(folder, catalog, script):
+    approved = json.loads((folder / "approved.json").read_text(encoding="utf-8-sig"))
+    if not approved:
+        raise ValueError("No reviewed takes")
+    original = [r for r in catalog if not r["id"].startswith("soft_")]
+    ids = {r["id"]: r for r in script}
+    clips = {}
+    for r in catalog:
+        key = r["id"]
+        if not key.startswith("soft_"):
+            continue
+        if key not in ids or identity(ids[key]) != identity(r):
+            raise ValueError(f"Script has changed for {key}")
+        start, length = r["at"], r["size"]
+        with (ASSETS / (r["bank"] + ".bin")).open("rb") as stream:
+            stream.seek(start)
+            data = stream.read(length)
+        if len(data) != length or key in clips:
+            raise ValueError(f"Invalid original clip {key}")
+        clips[key] = r["fmt"], data, r["ms"], r["gain"]
+
+    seen = set()
+    for take in approved:
+        key = take["id"]
+        if (not re.fullmatch(r"soft_[a-z0-9_]+", key) or key in seen or
+                key not in ids or identity(ids[key]) != identity(take)):
+            raise ValueError(f"Duplicate or mismatched script line {key}")
+        seen.add(key)
+        fmt = Path(take["file"]).suffix[1:]
+        magic = {"ogg": b"OggS", "flac": b"fLaC"}.get(fmt)
+        if not magic or take["file"] != f"{key}.{fmt}":
+            raise ValueError(f"Invalid filename {key}")
+        raw = (folder / take["file"]).read_bytes()
+        if not raw.startswith(magic) or hashlib.sha256(raw).hexdigest() != take["sha"]:
+            raise ValueError(f"Damaged clip {key}")
+        gain, ms = float(take["gain"]), take["ms"]
+        if not (math.isfinite(gain) and 0 < gain <= 1 and type(ms) is int and ms > 0):
+            raise ValueError(f"Invalid clip duration or playback gain {key}")
+        if ids[key]["voiced"] not in (None, key):
+            raise ValueError(f"Already voiced by {ids[key]['voiced']}: {key}")
+        clips[key] = fmt, raw, ms, gain
+
+    entries = original.copy()
+    occupied = {identity(r) for r in entries}
+    packs = {}
+    for idx, line in enumerate(script):
+        key = line["id"]
+        if key not in clips:
+            continue
+        scope, who, text = identity(line)
+        if not who or who == "旁白" or not text or identity(line) in occupied:
+            raise ValueError(f"Ambiguous line {key}")
+        occupied.add(identity(line))
+        fmt, raw, ms, gain = clips[key]
+        # Keep the protagonist's frequent retakes local to one section of the script.
+        bank = "soft-" + BANKS.get(who, "guests")
+        if who == "旺财":
+            bank += "-" + str(1 + idx // 175)
+        group = packs.setdefault(bank, bytearray())
+        entries.append(dict(id=key, scope=scope, who=who, text=text, bank=bank, at=len(group),
+                            size=len(raw), fmt=fmt, ms=ms, gain=gain))
+        group.extend(raw)
+    if len(entries) != len(catalog) + len(clips.keys() - {r["id"] for r in catalog}):
+        raise ValueError("Lost a clip while rebuilding banks")
+    if {r["bank"] for r in original} & packs.keys():
+        raise ValueError("Bank name collision")
+    return entries, packs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    path = ASSETS / "catalog.js"
+    raw = path.read_text(encoding="utf-8").split("window.WC_VOICES=", 1)[1]
+    old = json.loads(raw.strip().removesuffix(";"))
+    script = json.loads(subprocess.check_output(["node", ROOT / "tools" / "rhythm-lines.mjs"]))
+    rows, packs = assemble(args.folder, old, script)
+    for key, buf in sorted(packs.items()):
+        print(key, sum(r["bank"] == key for r in rows), len(buf))
+    print(len(old), "->", len(rows), "recordings")
+    if not args.write:
+        return
+    for name, data in packs.items():
+        (ASSETS / (name + ".bin")).write_bytes(data)
+    lines = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
+    path.write_text("// Generated by tools/import-voices.py and tools/import-rhythm-voices.py\n"
+                    "window.WC_VOICES=[\n" + lines + "\n];\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

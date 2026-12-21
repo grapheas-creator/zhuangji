@@ -102,7 +102,7 @@ const voices=readdirSync(new URL('assets/voice/',root)).filter(name=>name.endsWi
 const assets = [
   'robbery.webp','shop_robbed.webp','shop-closed.webp','pc_wall.webp','gramo.webp','diagcard.webp','sakura-shop.webp','officer-liu.webp',
   'aftermath.webp','wangcai-call.webp','wangcai-footage.webp','cafe-counter.webp',
-  'wangcai-listen.webp','wangcai-tease.webp','wangcai-shaken.webp','opening-print.webp','street-cinema.webp',
+  'wangcai-listen.webp','wangcai-tease.webp','wangcai-shaken.webp','opening-print.webp','first-ledger.webp','street-cinema.webp',
   ...['cafe','butter','mojie','soda','trace','chenmo','dad','mogu','record','call','vr','mini','quartet'].map(key=>'people-'+key+'.webp'),
   'vlog/setup.webp','vlog/fasten.webp','vlog/power.webp','vlog/reveal.webp','vlog.js',
   'ama-avatar.webp','ama-cups.webp','ama-relaxed.webp','ama-phone.webp','scene-portrait.js','story-reader.js',
@@ -115,7 +115,7 @@ const assets = [
   'figure-rig.bin','figure-story-rig.bin','gestures.js','nocturne.webp','nocturne.bin',
   'audio/nocturne.ogg','nocturne-motion.js','nocturne-stage.js','nocturne.js',
   'lib-gltf.js','figure-neighbors.js',
-  ...['wangcai','ama','ama4'].flatMap(k=>['figure-'+k+'.bin','figure-'+k+'.webp']),
+  ...['wangcai','ama','ama4','ama-rest'].flatMap(k=>['figure-'+k+'.bin','figure-'+k+'.webp']),
   'figure.js',
   'encore.mp4','audio/duet-music.ogg','audio/duet-voice.ogg','audio/duet-sfx.ogg','encore.js',
   'order-brief.js','product-lines.js','economy.js','screening.js','return-jobs.js','people.js','people-book.js','journal.js',

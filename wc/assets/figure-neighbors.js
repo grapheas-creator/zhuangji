@@ -1,26 +1,33 @@
-// 节奏物语 · 街坊手办。每个角色共用一张收藏卡，站姿与四足各自有骨架。
+// 节奏物语 · 街坊手办。每个角色共用一张收藏卡，各造型有各自的骨架和动作。
 window.WCFriends=(()=>{
   'use strict';
   const names={wangcai:'旺财',ama:'不是阿妈'};
   const verbs={
     wangcai:['挥手','偷笑','吓一跳','低头','踩拍','眨眼','欢呼'],
     ama:['招呼','抿嘴笑','吓一跳','害羞','摇摆','眨眼','加油'],
-    ama4:['抬爪','眯眼笑','弓背','洗脸','踩拍','眨眼','跳跃'],
+    ama4:['抬爪','眯眼笑','弓背','舔爪','踩拍','眨眼','跳跃'],
+    'ama-rest':['轻招','浅笑','回眸','舔爪','踩奶','眨眼','扑光'],
     pair:['问好','偷笑','吓一跳','躲一躲','合拍','暗号','欢呼']
   };
   const keys=['hello','laugh','startled','shy','beat','wink','cheer'];
   const is=k=>k==='wangcai'||k==='ama';
   const other=k=>k==='ama'?'wangcai':'ama';
-  const variant=(k,four)=>k==='ama'&&four?'ama4':k;
+  const variant=(k,four)=>k==='ama'&&four?(four==='rest'?'ama-rest':'ama4'):k;
   const path=(k,four)=>'figure-'+variant(k,four);
-  const form=(s,k)=>k==='ama'&&s.life?.figureForms?.[k]==='four';
+  // 保留旧档的 four 和 standing。坐姿同属一件收藏品。
+  function form(s,k){
+    if(k!=='ama')return false;
+    const pose=s.life?.figureForms?.ama;
+    return pose==='rest'?'rest':pose==='four';
+  }
   const actions=(k,four,pair)=>Object.fromEntries(keys.map((x,i)=>[x,verbs[pair?'pair':variant(k,four)][i]]));
   const together=s=>Object.keys(names).every(k=>s.life?.figures?.[k]===true);
   // 世界静止坐标，跟踪前转换到各个头部骨骼的局部坐标。
   const framing={
     wangcai:{face:[0,1.13,.06],center:.731,radius:.94,width:.61,close:.435},
     ama:{face:[0,1.262,.063],center:.731,radius:.94,width:.555,close:.354},
-    ama4:{face:[0,.992,.46],center:.612,radius:.845,width:.55,close:.362}
+    ama4:{face:[0,.989,.478],center:.601,radius:.834,width:.55,close:.416},
+    'ama-rest':{face:[.036,.976,.411],center:.608,radius:.844,width:.68,close:.434}
   };
   // 只从资源清单已经验过的 GLB 加载，不让手办发起外部请求。
   async function read(bytes,k,four,base){
@@ -39,7 +46,8 @@ window.WCFriends=(()=>{
     root.add(model);
     const stand=base.clone();
     stand.visible=true;
-    if(four)stand.scale.set(1.19,1,1.72);
+    if(four==='rest')stand.scale.set(1.26,1,1.40);
+    else if(four)stand.scale.set(1.19,1,1.72);
     else if(k==='wangcai')stand.scale.set(1.085,1,1.085);
     root.add(stand);
     for(const clip of animations){
@@ -51,24 +59,40 @@ window.WCFriends=(()=>{
       clips.set(clip.name,action);
     }
     if(!['idle',...keys].every(name=>clips.has(name)))throw Error(id+' 缺少动作');
-    let current,gesture;
+    let current,gesture,queued='',blendUntil=0;
     function play(name){
       const next=clips.get(name);
       if(!next)return;
+      if(four&&current){
+        // 同一动作不从头抽回前爪。连点只保留最后一次切换，等双爪落地再接动作。
+        queued='';
+        if(next===current)return;
+        const phase=current.time/current.getClip().duration;
+        const aloft=four==='rest' ? gesture==='cheer'&&phase>.18&&phase<.75
+          : gesture==='cheer'&&phase>.22&&phase<.59;
+        if(mixer.time<blendUntil||aloft){
+          queued=name;
+          return;
+        }
+      }
       const fade=current&&current!==next;
-      if(fade)current.fadeOut(.145);
+      const midway=four&&fade&&gesture!=='idle'&&current.time<current.getClip().duration-.145;
+      const seconds=midway ? .375 : .145;
+      if(fade)current.fadeOut(seconds);
       next.reset().setEffectiveWeight(1);
-      if(fade)next.fadeIn(.145);
+      if(fade)next.fadeIn(seconds);
+      blendUntil=mixer.time+(fade?seconds:0);
       next.play();current=next;gesture=name;
     }
     function reset(){
-      mixer.stopAllAction();current=null;
+      mixer.stopAllAction();current=null;queued='';blendUntil=0;
       play('idle');mixer.update(0);
     }
     function advance(seconds){
       mixer.update(seconds);
-      if(gesture!=='idle'&&current.time>=current.getClip().duration-.145)play('idle');
-      return gesture;
+      if(queued&&mixer.time>=blendUntil)play(queued);
+      else if(gesture!=='idle'&&current.time>=current.getClip().duration-.145)play('idle');
+      return queued||gesture;
     }
     function dispose(){
       mixer.stopAllAction();mixer.uncacheRoot(model);
@@ -124,7 +148,8 @@ window.WCFriends=(()=>{
         const yaw=angle-(guest?side*(f.four ? .5 : .21):0);
         f.root.position.x=side*gap;
         f.root.rotation.y=yaw;
-        const edge=f.four?Math.max(.5,Math.hypot(.48*Math.cos(yaw),.86*Math.sin(yaw))+.07):f.fr.width;
+        const edge=f.four==='rest' ? Math.max(f.fr.width,Math.hypot(.52*Math.cos(yaw),.725*Math.sin(yaw))+.1)
+          : f.four ? Math.max(.5,Math.hypot(.48*Math.cos(yaw),.86*Math.sin(yaw))+.07) : f.fr.width;
         width=Math.max(width,gap+edge);
       }
       return {width,radius:guest?.954:fr.radius,center:guest?.719:fr.center,close:fr.close};

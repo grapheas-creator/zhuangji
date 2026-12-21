@@ -371,10 +371,10 @@ body.rhythm-mode #toast{z-index:13000!important}
 #figureView .fig-clothes.neighbors [data-style=wangcai] img{transform:scale(2.2) translateY(-6%)}
 #figureView .fig-clothes.neighbors [data-style=ama] img{transform:scale(2.8) translateY(-6%)}
 #figureView .fig-forms{
-  align-self:center;display:flex;gap:2px;padding:3px;background:#fffbfd9c;border:1px solid #fffe;border-radius:28px;
+  align-self:center;display:flex;max-width:100%;gap:2px;padding:3px;background:#fffbfd9c;border:1px solid #fffe;border-radius:28px;
 }
 #figureView .fig-forms button{
-  min-height:34px;min-width:72px;font-size:13px!important;padding:5px 14px!important;
+  min-height:34px;min-width:min(68px,16vw);font-size:13px!important;padding:5px min(13px,2vw)!important;white-space:nowrap;
   background:none!important;border-color:transparent!important;box-shadow:none!important;
 }
 #figureView .fig-forms button[aria-pressed=true]{

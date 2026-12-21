@@ -27,6 +27,8 @@ node tools/prepare-boot-media.mjs
 
 右手从托住另一侧衣袖的姿势开始。扶耳机、挥手和打气共用 `letGo` 松手，再沿 `toCup`、`toWave`、`toFist` 三条路径移动。腕点以毫米记录，`wristGuide` 限制相对前臂的屈伸和侧弯。打气时 `handRig` 先收四指，拇指从食指外侧合拢。
 
+将腕部相对前臂的旋转分成弯曲与轴向扭转，把大部分扭转分摊给前臂。松手时，右袖的中心线从雕刻的抱臂姿势平滑转到肩、肘、腕和袖口之间，袖口和扣子仍跟手。裁片的环号和中心点记录在 `sleevePath`，重拓扑后需要随主体更新。中途切换时，`returnArc` 先沿当前动作的收手段避开左手和唱片，再衔接新动作。
+
 `nocturne.mjs` 将环境遮蔽烘焙到静态顶点，用 gzip 压缩模型。运行 `python3 tests/test_game.py ReleaseTests.test_nocturne_pack GameTests.test_nocturne_right_hand_motion` 可以核对文件结构、动作循环、腕部转角及握拳时的指节运动。
 
 ## 墨桀的四季收藏

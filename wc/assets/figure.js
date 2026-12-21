@@ -188,6 +188,7 @@ window.WCFigure=(()=>{
     const looks=Object.keys(labels).filter(k=>available(b,k,rhythm));
     let outfit=[pick,owns(s,b.figurine)&&b.figurine,looks.find(k=>owns(s,k)),'pilot'].find(k=>looks.includes(k));
     let four=friends.form(s,outfit),duet=false;
+    const poseName=()=>four==='rest'?'rest':four?'four':'standing';
     const pal=()=>friends.is(outfit);
     const mate=()=>pal()&&owned()&&friends.together(s);
     const shortNames={pilot:'飞行',lantern:'灯会',vr:'VR',lamp:'爪印灯'};
@@ -219,6 +220,7 @@ window.WCFigure=(()=>{
       <div class="fig-forms" role="group" aria-label="手办造型" hidden>
         <button data-form="standing" aria-pressed="false">站姿</button>
         <button data-form="four" aria-pressed="false">四足</button>
+        <button data-form="rest" aria-pressed="false">坐姿</button>
         <button data-duet aria-pressed="false">同框</button>
       </div>
       <div class="fig-actions" role="group" aria-label="墨桀的动作" hidden>
@@ -368,7 +370,7 @@ window.WCFigure=(()=>{
       forms.hidden=!pal()||!mine||receiving;
       for(const btn of poses){
         btn.hidden=outfit!=='ama';
-        btn.setAttribute('aria-pressed',String((btn.dataset.form==='four')===four));
+        btn.setAttribute('aria-pressed',String(btn.dataset.form===poseName()));
       }
       pair.disabled=!mate();
       forms.hidden||=outfit==='wangcai'&&!mate();
@@ -394,7 +396,7 @@ window.WCFigure=(()=>{
       place.textContent=placed?remove:'放到'+spot;
       buy.disabled=!(s.cash>=price);
       buy.textContent=buy.disabled?'还差 '+money(price-s.cash):'买下 · '+money(price);
-      counter.querySelector('strong').textContent=pal()?(buy.disabled?'售价 '+money(price):outfit==='ama'?'站姿、四足两款':'旺财 · 站姿'):mine?(placed?(rhythm?'故事页展示中':'桌面展示中'):'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
+      counter.querySelector('strong').textContent=pal()?(buy.disabled?'售价 '+money(price):outfit==='ama'?'三种造型':'旺财 · 站姿'):mine?(placed?(rhythm?'故事页展示中':'桌面展示中'):'已收藏'):buy.disabled?'售价 '+money(price):special(outfit)?labels[outfit]:'墨桀 · 样品';
       counter.querySelector('small').textContent='现金 '+money(s.cash);
     }
     function cardView(first=false){
@@ -408,7 +410,7 @@ window.WCFigure=(()=>{
       $('.fig-edition b').textContent=labels[outfit];
       $('.fig-edition small').textContent=pal()?(outfit==='ama'?'双造型':'站姿'):special(outfit)?'特别款 · 01':'No. '+serial+'  /  04';
       $('.fig-paper p').textContent=sayings[outfit];
-      $('.fig-sign span').textContent=(stamp?stamp+' 入手　':'')+(pal()?(mate()?'两只可以同框了':outfit==='ama'?'站姿 · 四足':'下班啦'):special(outfit)?'':'收藏 '+n+' / 4');
+      $('.fig-sign span').textContent=(stamp?stamp+' 入手　':'')+(pal()?(mate()?'两只可以同框了':outfit==='ama'?'站姿 · 四足 · 坐姿':'下班啦'):special(outfit)?'':'收藏 '+n+' / 4');
       display.textContent=b.figurine===outfit?remove:'摆到'+spot;
       keep.textContent=first?'收下':'回展柜';
       receiving=true;
@@ -453,7 +455,7 @@ window.WCFigure=(()=>{
       const caution=confirm.querySelector('aside');
       const need=rhythm?0:yuan(WCEconomy.bill(s).total+(s.arrears||0)-left);
       caution.hidden=false;
-      if(pal())caution.textContent=(outfit==='ama'?'包含站姿和四足两种造型。':'旺财 · 站姿。')+'集齐旺财和不是阿妈，还能一起同框。';
+      if(pal())caution.textContent=(outfit==='ama'?'包含站姿、四足和坐姿。':'旺财 · 站姿。')+'集齐旺财和不是阿妈，还能一起同框。';
       else if(need>0)caution.textContent='买完后，现有现金离付清下次月账和欠款还差 '+money(need)+'。';
       else if(!rhythm&&left<WCEconomy.reserve)caution.textContent='买完后，店里的周转金就不到 '+money(WCEconomy.reserve)+' 了。';
       else caution.hidden=true;
@@ -484,7 +486,7 @@ window.WCFigure=(()=>{
       cardView(true);
       dress(outfit,true);
     };
-    function initialAngle(key){return friends.is(key)?(duet?0:four?-.8:-.22):special(key) ? .04 : story(key) ? .09 : -.27;}
+    function initialAngle(key){return friends.is(key)?(duet?0:four==='rest'?-.452:four?-.755:-.22):special(key) ? .04 : story(key) ? .09 : -.27;}
     function home(angle=0){
       stop();points.clear();tapped=null;
       yaw=angle;pitch=.105;scale=1;focus=.736;portraitView=detail=false;
@@ -529,7 +531,7 @@ window.WCFigure=(()=>{
       updateShelf();
       img.hidden=false;canvas.hidden=spin.hidden=reset.hidden=true;
       note.textContent='正在打开手办柜…';
-      img.alt=caption(outfit)+(four?' · 四足':'');
+      img.alt=caption(outfit)+(four==='rest'?' · 坐姿':four?' · 四足':'');
       render();
       // 停止上一款的动画，不为样品读取网格或动作。柜内切换时保留已创建的上下文。
       if(!owned()){note.textContent='';return;}
@@ -692,7 +694,8 @@ window.WCFigure=(()=>{
       if(actor&&!held){
         elapsed+=motionClock?Math.min(onStage?1000:100,Math.max(0,time-motionClock)):0;
         motionClock=time;
-        if(elapsed>=32){
+        // 抬爪、落地、抬手和收手时跟上 60 Hz 屏幕，静站仍用原来的低频刷新。
+        if(elapsed>=((four||special(outfit))&&gesture!=='idle' ? 15 : 32)){
           const action=actor.advance(elapsed,onStage?WCAudio.figureTime:null);
           elapsed=0;dirty=true;
           if(onStage){
@@ -807,7 +810,7 @@ window.WCFigure=(()=>{
     for(const btn of poses)btn.onclick=()=>{
       if(pending||receiving||!valid()||outfit!=='ama'||!owned())return;
       const pose=btn.dataset.form;
-      if((pose==='four')===four)return;
+      if(pose===poseName())return;
       (s.life.figureForms||={})[outfit]=pose;
       save();dress(outfit);
       if(b.figurine===outfit)decorate(document.getElementById('rhHome'),s);

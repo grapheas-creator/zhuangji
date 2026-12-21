@@ -103,6 +103,12 @@ window.WCRhythm=(()=>{
           Object.values(p.choices).some(x=>x!==0&&x!==1))throw new Error('节奏进度格式不符');
         if(![.8,1,1.2,1.4].includes(p.speed))p.speed=1;
         if(!Number.isFinite(p.offset)||Math.abs(p.offset)>300)p.offset=0;
+        // 01460 及以前的第一晚只有锁门和三页监控。给新段落换名，三个书签各迁移一次。
+        for(const mark of [p.reading,p.catchup,p.serial]){
+          if(mark?.part!=='robbery')continue;
+          mark.part='firstNight';
+          mark.line=[0,7,8,9][mark.line]??0;
+        }
       }
     }catch{
       toast('暂时无法读取节奏存档，已保留原文件。');return;

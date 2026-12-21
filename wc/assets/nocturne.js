@@ -7,13 +7,17 @@ window.WCNocturne=(()=>{
       defines:hand?{ARTICULATED_HAND:1}:{},
       side:THREE.DoubleSide,
       uniforms:{blush:{value:0},realQ:{value:rig.real},dualQ:{value:rig.dual},light:{value:0},
-        release:{value:0},spread:{value:0}},
+        release:{value:0},spread:{value:0},seam:{value:rig.seam},liftArm:{value:0}},
       vertexShader:`attribute vec3 pigment;
         attribute vec2 varnish;
         attribute vec3 binding;
         uniform vec4 realQ[32],dualQ[32];
         #ifdef ARTICULATED_HAND
           attribute vec4 more;
+          attribute vec4 seamRest;
+          attribute vec3 seamMix;
+          uniform mat4 seam;
+          uniform float liftArm;
           uniform float release,spread;
         #endif
         vec3 rotateBy(vec4 r,vec3 p){return p+2.*cross(r.xyz,cross(r.xyz,p)+r.w*p);}
@@ -46,6 +50,24 @@ window.WCNocturne=(()=>{
           N=normalMatrix*rotateBy(r,normal);
           ink=pigment;
           #ifdef ARTICULATED_HAND
+            if(seamRest.w>0.){
+              vec3 current=rotateBy(r,seamRest.xyz)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));
+              vec3 next=(seam*vec4(seamMix,1.)).xyz;
+              point+=(next-current)*(seamRest.w*liftArm);
+              // Keep the soft cloth just outside the record jacket, even
+              // while the hands carry it towards the viewer.
+              vec4 album=realQ[8],ad=dualQ[8];
+              vec3 origin=2.*(album.w*ad.xyz-ad.w*album.xyz+cross(album.xyz,ad.xyz));
+              vec3 nearCase=rotateBy(vec4(-album.xyz,album.w),point-origin);
+              vec3 u=vec3(.978,-.209,-.023),v=vec3(.206,.974,-.177),f=vec3(.059,.166,.984);
+              vec3 gap=vec3(dot(nearCase,u)+.318,dot(nearCase,v)-.798,.294-dot(nearCase,f));
+              float k=smoothstep(.01,.614,seamMix.y);
+              vec3 dir=normalize(vec3(1.-k,3.05*k*(1.-k)+.19,k*k));
+              vec3 cut=gap/max(dir,vec3(.008));
+              float depth=min(cut.x,min(cut.y,cut.z));
+              float hem=clamp(depth,0.,.060)*min(1.,1.45*seamRest.w)*(1.-smoothstep(.645,.89,seamMix.y));
+              point+=rotateBy(album,dir.z*f-dir.x*u-dir.y*v)*hem;
+            }
             // Lift the baked shadow cast by the other sleeve as the palm opens.
             if(i>=15&&varnish.y<.14){
               float shadow=1.-smoothstep(.45,.83,ink.r);
@@ -108,6 +130,8 @@ window.WCNocturne=(()=>{
       check(n>0&&n<65536&&count%3===0&&at+15*n+2*count+9*shapes<=data.byteLength);
       const xyz=new Float32Array(n*3),normal=new Int8Array(n*3);
       const rgb=new Uint8Array(n*3),finish=new Uint8Array(n*2),binding=new Float32Array(n*3);
+      const cuff=name==='FoldedArms';
+      const seamRest=cuff?new Float32Array(n*4):null,seamMix=cuff?new Float32Array(n*3):null;
       for(let i=0;i<n;i++){
         for(let j=0;j<3;j++)xyz[i*3+j]=i16()/16384;
         for(let j=0;j<3;j++)normal[i*3+j]=data.getInt8(at++);
@@ -116,6 +140,10 @@ window.WCNocturne=(()=>{
         finish[i*2+1]=data.getUint8(at++);
         const code=data.getUint8(at++);
         check(code<=169);
+        if(cuff){
+          const arc=moves.sleeveGuide(code);
+          if(arc){seamRest.set(arc.slice(0,4),i*4);seamMix.set(arc.slice(4),i*3);}
+        }
         binding.set(moves.binding(name,code,xyz[i*3],xyz[i*3+1],xyz[i*3+2]),i*3);
       }
       const indices=new Uint16Array(count);
@@ -126,6 +154,10 @@ window.WCNocturne=(()=>{
       }
       const geometry=new THREE.BufferGeometry(),position=new THREE.BufferAttribute(xyz,3);
       geometry.setAttribute('position',position);
+      if(cuff){
+        geometry.setAttribute('seamRest',new THREE.BufferAttribute(seamRest,4));
+        geometry.setAttribute('seamMix',new THREE.BufferAttribute(seamMix,3));
+      }
       geometry.setAttribute('binding',new THREE.BufferAttribute(binding,3));
       geometry.setAttribute('normal',new THREE.BufferAttribute(normal,3,true));
       geometry.setAttribute('pigment',new THREE.BufferAttribute(rgb,3,true));
@@ -163,6 +195,7 @@ window.WCNocturne=(()=>{
     // Only the fingers use more than two influences. All other mesh blocks
     // keep the cheaper two-bone shader and need no additional attributes.
     check(at+7*weights===data.byteLength);
+    const lock=root.getObjectByName('Side_R');
     const arm=root.getObjectByName('FoldedArms').geometry;
     const bind=arm.getAttribute('binding'),more=new THREE.BufferAttribute(new Float32Array(bind.count*4),4);
     const bone=n=>n?16+n:15;
@@ -181,7 +214,7 @@ window.WCNocturne=(()=>{
     const clips={hello:[60,96],laugh:[90,139],startled:[11,60],shy:[0,length]};
     const ease=x=>x*x*(3-2*x);
     let idle=0,action='idle',time=0;
-    let current=moves.sample('idle',0),prior=null,blendTime=0;
+    let current=moves.sample('idle',0),prior=null,blendTime=0,bridge='',source='';
     function sample(frame,mix){
       const n=Math.floor(frame),f=frame-n,a=stride*n;
       for(let i=0;i<stride;i++){
@@ -212,6 +245,7 @@ window.WCNocturne=(()=>{
       if(time>=moves.durations[action]){action='idle';prior=null;}
       sample(idle,1);
       const a=moves.sample(action,time);
+      source=action==='concert'?'phones':action;
       const clip=clips[action];
       if(clip){
         const [first,last]=clip,step=time*fps;
@@ -220,14 +254,25 @@ window.WCNocturne=(()=>{
       if(prior){
         const blend=ease(Math.min(1,time/blendTime));
         if(blend<1){
-          const withdraw=Math.abs(a.release-prior.release);
-          for(const k in a)a[k]=prior[k]*(1-blend)+a[k]*blend;
-          a.handZ+=.285*blend*(1-blend)*withdraw;
-          // Follow the wave's bowed path as the palm turns back toward the
-          // record. Straight interpolation would bend the wrist sideways.
-          const turn=prior.palm*blend*(1-blend);
-          a.handPitch-=.8*turn;
-          a.handYaw+=.32*turn;
+          if(bridge){
+            // Follow the authored return arc until the next gesture can take over.
+            const back=moves.returnArc(bridge,prior.arc,time);
+            const release=ease(Math.min(1,time/.30));
+            const arrive=ease(Math.max(0,(time/blendTime-.49)/.51));
+            // Another tap during the return still belongs to the outgoing arm.
+            if(arrive<.5)source=bridge;
+            for(const k in a){
+              const out=prior[k]+(back[k]-prior[k])*release;
+              a[k]=out+(a[k]-out)*arrive;
+            }
+          }else{
+            const withdraw=Math.abs(a.release-prior.release);
+            for(const k in a)a[k]=prior[k]*(1-blend)+a[k]*blend;
+            a.handZ+=.285*blend*(1-blend)*withdraw;
+            const turn=prior.palm*blend*(1-blend);
+            a.handPitch-=.8*turn;
+            a.handYaw+=.32*turn;
+          }
           for(let i=0;i<stride;i++)pose[i]=from[i]*(1-blend)+pose[i]*blend;
         }else prior=null;
       }
@@ -240,10 +285,14 @@ window.WCNocturne=(()=>{
         if(deform)deform(pose);
       }
       rig.poseFrame(a);
+      const pin=rig.hair.base;
+      lock.position.add(pin.clone().sub(pin.clone().applyQuaternion(rig.hair.pull)).applyQuaternion(lock.quaternion));
+      lock.quaternion.multiply(rig.hair.pull);
       root.rotation.y=a.spin;
       stage.update(a,time,rig.joints[9]);
       material.uniforms.blush.value=pose[stride-1];
       limbs.uniforms.release.value=a.release;
+      limbs.uniforms.liftArm.value=ease(Math.min(1,Math.hypot(a.handX,a.handY,a.handZ)/.134));
       limbs.uniforms.spread.value=a.spread;
       limbs.uniforms.light.value=material.uniforms.light.value=Math.min(1,a.glow);
       return action;
@@ -256,6 +305,11 @@ window.WCNocturne=(()=>{
       // A floating record and a fully extended hand need time to travel home.
       blendTime=.31+.13*Math.abs(prior.spin)+.06*Math.abs(prior.palm)+.14*prior.release+.14*prior.open+
         .18*prior.part+.09*prior.vinyl+.34*Math.abs(prior.lift);
+      bridge=prior.arc>.19&&moves.gestures[source]?source:'';
+      if(bridge){
+        const handTime=moves.gestures[key] ? .82 : .12+prior.arc*moves.gestures[bridge].fall;
+        blendTime=Math.max(blendTime,handTime);
+      }
       from.set(pose);time=0;action=key;
     }
     // Locate the same point after its armature transform, the original breathing track and camera rotation.

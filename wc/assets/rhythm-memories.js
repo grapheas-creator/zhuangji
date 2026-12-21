@@ -3,68 +3,6 @@
 window.WCRhythmMemories=(()=>{
   'use strict';
 
-  // 两个手机特写沿用开箱故事原来的分镜和画幅。
-  function phone(title,body){
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="568" viewBox="0 0 420 568">
-      <rect width="420" height="568" fill="#fff4eb"/>
-      <g fill="#502e40" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
-        <path fill="#fffdf8" d="M0 0h420v80H0z"/>
-        <path fill="none" stroke="#754259" stroke-width="4" stroke-linecap="round" d="M38 32 28 42l10 10"/>
-        <text x="210" y="50" font-size="24" font-weight="bold" text-anchor="middle">${title}</text>
-        <g fill="#754259"><circle cx="365" cy="42" r="3"/><circle cx="377" cy="42" r="3"/><circle cx="389" cy="42" r="3"/></g>
-        ${body}
-        <rect x="149" y="547" width="122" height="5" rx="2.5" fill="#ad8990"/>
-      </g></svg>`;
-    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-  }
-
-  const record=phone('卖家的照片',`
-    <rect x="15" y="99" width="390" height="325" rx="16" fill="#dda983"/>
-    <g transform="translate(259 265) rotate(12)">
-      <circle r="127" fill="#b88166" cy="6"/>
-      <circle r="127" fill="#392a3e" stroke="#261e30" stroke-width="2"/>
-      <g fill="none" stroke="#6e5366" stroke-width="2">
-        <circle r="116"/><circle r="111"/><circle r="94"/><circle r="89"/><circle r="74"/><circle r="69"/>
-      </g>
-      <path fill="#e8b8c7" opacity=".18" d="M0 0 76-101A126 126 0 0 1 124-24Z"/>
-      <circle r="47" fill="#ea827f"/><circle r="29" fill="#fcd795"/><circle r="6" fill="#392a3e"/>
-    </g>
-    <g transform="translate(38 135) rotate(-4 126 126)">
-      <rect width="254" height="256" y="5" fill="#53343c" opacity=".25"/>
-      <rect width="254" height="256" fill="#fff3ca"/>
-      <rect x="9" y="9" width="236" height="238" fill="#69adab"/>
-      <circle cx="126" cy="123" r="94" fill="#ffe3a0"/>
-      <path fill="#db6e67" d="M9 201Q115 156 245 206V247H9Z"/>
-      <g stroke="#583643" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-        <path fill="#f5b65f" d="M72 194Q48 157 65 100Q84 53 140 63Q180 65 190 120Q221 133 206 165Q191 191 157 193L161 221Q107 232 67 204Z"/>
-        <path fill="#c67541" d="M105 74Q78 49 54 85Q23 135 59 144Q78 146 90 111Z"/>
-        <path fill="#fff4db" stroke="none" d="M145 178Q110 158 147 131Q167 113 193 126Q219 142 199 166Q173 189 145 178Z"/>
-        <circle cx="147" cy="108" r="6"/><path d="M180 132Q190 123 204 132Q202 142 193 145Q183 144 180 132Z"/>
-        <path d="M133 151q6 14 18 7" fill="none"/>
-        <path d="M119 202 202 128" stroke="#397265"/>
-      </g>
-      <path fill="#397265" d="M146 181q-24-3-30-17 23-2 30 17M157 171q-1 24 17 20-2-14-17-20"/>
-      <g fill="#e95868"><circle cx="195" cy="117" r="12"/><circle cx="211" cy="109" r="12"/>
-        <circle cx="224" cy="122" r="12"/><circle cx="217" cy="138" r="12"/><circle cx="200" cy="135" r="12"/></g>
-      <circle cx="209" cy="124" r="8" fill="#ffe299"/>
-    </g>
-    <text x="27" y="470" font-size="26" font-weight="bold">老唱片，带原封套</text>
-    <text x="27" y="509" font-size="21" fill="#805767">开头三声口哨，还挺清楚。</text>`);
-
-  const chat=phone('唱片卖家',`
-    <text x="210" y="122" text-anchor="middle" font-size="20" fill="#936072">刚刚来过</text>
-    <path fill="#9fe0d1" d="M135 150h238q12 0 12 12v16l10 9-10 5v39q0 12-12 12H135q-12 0-12-12v-69q0-12 12-12Z"/>
-    <g font-size="23">
-      <text x="145" y="187">只有封套，没看见碟。</text><text x="145" y="220">是不是漏装了？</text>
-      <path fill="#fff" d="M47 266h237q12 0 12 12v42q0 12-12 12H47q-12 0-12-12v-17l-10-6 10-8v-11q0-12 12-12Z"/>
-      <text x="55" y="307">寄出来时碟在里面的。</text>
-      <rect x="156" y="357" width="229" height="111" rx="14" fill="#704354"/>
-      <circle cx="206" cy="412" r="27" fill="#f7c6ae"/><path d="m199 400 20 12-20 12Z" fill="#704354"/>
-      <text x="253" y="409" fill="#fffaf3">开箱录像</text>
-      <text x="254" y="439" fill="#fed5c4" font-size="19">00:26</text>
-      <text x="377" y="501" text-anchor="end" font-size="19" fill="#936072">已读</text>
-    </g>`);
-
   // 没有换镜头的对白按原页替换，切图、音乐、表情和音效仍按原页触发。
   function revise(ev,pages,shots){
     const next={...ev,lines:Object.assign(ev.lines.slice(),pages)};
@@ -95,21 +33,17 @@ window.WCRhythmMemories=(()=>{
         return revise(ev,{
           2:'我照着照片把找回来的箱子放回原位。最后一箱推上去，刚好挡住墙上那道划痕。'
         });
-      case 'mojie2':{
-        // 平台的回复和墨桀来店的三句在 playPlotEvent 中追加，旺财的表情也由那里决定。
-        const sleeve={actor:'',art:record},messages={actor:'',art:chat};
-        return {...ev,inserts:[record,chat],shots:{...ev.shots,2:sleeve,3:sleeve,4:sleeve,5:messages,6:messages},
-          lines:[
-            '「碟自己买。」行，爸。我知道买哪张了。',
-            '小时候，爸每天收摊前都放同一首歌。口哨一响，我就背书包。',
-            '我在网上翻了三晚，认出了封套上那只叼着花的小黄狗。',
-            '卖家录了几秒给我听。才吹了三声，我的手就往肩上摸。',
-            '拆快递时，我特意录了段视频，想给爸听个响。可翻来覆去，手里就一个空封套。',
-            '卖家回得挺快。我把开箱录像发过去，那边就没动静了。',
-            ev.lines[6],
-            '我把快递单和录像一起交给平台，申请退款。手机搁在枕头边，亮一回我看一回。'
-          ]};
-      }
+      case 'mojie2':
+        // 这是旺财给自己买的二手卡。沿用闲鱼商品页、聊天和退款原声，不向玩家派单。
+        return revise({...ev,artAt:[[2,'list'],[4,'cg'],[5,'chat'],[7,'cg']]},{
+          0:'修门那半个月，爸寄来的旧电脑倒是先开了工。电源键旁边也贴着张纸条。「按这里开机。」',
+          2:'那晚我刷闲鱼，看中了一张二手显卡。GTX 1060，六百二。',
+          3:'卖家拍了段视频给我。两只风扇转得可欢了。\n我看了两遍，下了单。',
+          4:'从拆箱到开机，我都录了下来。风扇是转了，屏幕上就仨字，「无信号」。',
+          5:'卖家说是我电脑的问题。我又借了台电脑试，还是黑屏。换回原来的卡，一下就亮了。',
+          6:'我发完录像，「在线」变成了「刚刚来过」。我重看卖家的视频。没拍屏幕。',
+          7:'我把开箱录像和快递单交给平台，申请退款。昨晚手机就搁在枕头边，亮一回我看一回。'
+        });
       case 'videoIntro':
         return revise(ev,{
           0:'我刚要收起桌角的手机，陈默又把电脑放下了。',
@@ -117,11 +51,12 @@ window.WCRhythmMemories=(()=>{
         });
       case 'legendOffer':
         return revise(ev,{
+          0:'一个纸袋滑到我手边。我从里头抽出一张薄薄的圆片，还以为是张衬纸。',
           2:'我：还没。你这张……里面有碟吧？',
           3:'神秘人：你手上拿的就是。',
           4:'我：……哦。那里面有几首？',
-          6:'他收起唱片，走到门口，吹了三声口哨。',
-          7:'我摸了摸肩膀，把纸袋收好。'
+          6:'我把圆片举到灯下，转了半圈。还真有一圈圈细纹。',
+          7:'他收回那张碟，把纸袋留给了我。我把它夹在爸那张纸条底下。'
         },{6:{actor:''},7:{actor:'我',pose:'listen'}});
       case 'day3end':
         return revise(ev,{

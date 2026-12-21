@@ -120,7 +120,7 @@ window.WCRhythmUI=(()=>{
       }).join('');
       if(state.journal.completed.seat&&!state.life.catTogether)
         rows.push(`<button class="rh-entry" data-act="figure"><i>${icon('book')}</i><span>
-          <b>手办合影</b><small>${WCFriends.together(state)?'让四足的不是阿妈和旺财同框。':'收集旺财和不是阿妈，解锁合影番外。'}</small>
+          <b>手办合影</b><small>${WCFriends.together(state)?'让「不是阿妈」用四足或坐姿和旺财同框。':'收集旺财和不是阿妈，解锁合影番外。'}</small>
           </span><em>去看看</em></button>`);
       return panel('街坊番外',`已读 ${open.length-n} / ${WCRhythmShorts.stories.length} 篇`,
         switcher+(rows||empty('读完第 2 话，就有第一篇番外了。')));

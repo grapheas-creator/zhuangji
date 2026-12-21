@@ -7,7 +7,7 @@ const read=f=>readFileSync(new URL('../wc/assets/'+f,import.meta.url),'utf8');
 const game=read('game.js');
 const state={diff:'wangcai',story:{flags:{gpuWon:true}},journal:{completed:{}}};
 const ctx={console,state,WCRhythm:{active:true,bookmark:()=>null},WCAssets:{url:x=>x},g:()=>state.story.flags,A:{},__GRAMO:{receiveGift(){}},
-  document:{getElementById(){return null;}},PLOT_ARTS:{locked:'locked',gramo:'gramo',fan:'fan',tea:'tea',chat:'chat',list:'list'}};
+  document:{getElementById(){return null;}},PLOT_ARTS:{locked:'locked',ledger:'ledger',broken:'broken',robbery:'robbery',gramo:'gramo',fan:'fan',tea:'tea',chat:'chat',list:'list'}};
 ctx.window=ctx;ctx.__ARC=ctx.A;
 createContext(ctx);
 const run=source=>runInContext(source,ctx);

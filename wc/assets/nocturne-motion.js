@@ -23,7 +23,7 @@ window.WCNocturneMotion=(()=>{
         const j=code<83?10:13,i=code%83;
         if(i<13)return [1,j,ramp(1,13,i)];
         if(i<47)return [j,j+1,ramp(21,45,i)];
-        return [j+1,j+2,ramp(48,68,i)];
+        return [j+1,j+2,j===13?ramp(46,64,i):ramp(48,68,i)];
       }
       case 'Treasure':return rigid(code===168?9:8);
       case 'Head':case 'Fringe':case 'Hood':return rigid(2);
@@ -73,36 +73,96 @@ window.WCNocturneMotion=(()=>{
     const upper=e.clone().sub(s),lower=w.clone().sub(e);
     const a=upper.length(),b=lower.length(),u0=upper.clone().normalize(),l0=lower.clone().normalize();
     const guide=left?null:wristGuide();
-    function solve(parent,wrist,swivel,joints,pronation=0,freedom=0){
+    const palm=v(.04573,.00801,.00854).normalize(),align=q().setFromUnitVectors(l0,palm);
+    function solve(parent,wrist,swivel,joints,pronation=0,freedom=0,hold=wrist){
+      // A reaching shoulder glides forward with the record. Preserve
+      // bone length while keeping the sleeve wrapped under its lower edge.
+      const carry=map(hold,e);
+      const slide=carry.clone().addScaledVector(s.clone().sub(carry).normalize(),a).sub(s).clampLength(0,.077);
+      const top=s.clone().addScaledVector(slide,1-freedom);
       const target=map(wrist,w);
-      const axis=target.clone().sub(s);
+      const axis=target.clone().sub(top);
       const d=axis.length();
       axis.normalize();
       // Project the rest elbow into the plane normal to the line from shoulder to wrist.
-      const pole=upper.clone().addScaledVector(axis,-upper.dot(axis)).normalize();
+      const follow=carry.sub(top);
+      const rest=upper.clone().lerp(follow,1-freedom);
+      const pole=rest.clone().addScaledVector(axis,-rest.dot(axis)).normalize();
       pole.applyAxisAngle(axis,swivel);
       const along=(d*d+a*a-b*b)/(2*Math.max(.001,d));
       const radius=Math.sqrt(Math.max(0,a*a-along*along));
-      const elbow=s.clone().addScaledVector(axis,along).addScaledVector(pole,radius);
-      const shoulderR=new THREE.Quaternion().setFromUnitVectors(u0,elbow.clone().sub(s).normalize());
+      const elbow=top.clone().addScaledVector(axis,along).addScaledVector(pole,radius);
+      const shoulderR=new THREE.Quaternion().setFromUnitVectors(u0,elbow.clone().sub(top).normalize());
       const direction=target.clone().sub(elbow).normalize();
       const elbowR=new THREE.Quaternion().setFromUnitVectors(l0,direction);
+      if(freedom<1){
+        const sleeve=q().setFromUnitVectors(l0.clone().applyQuaternion(hold.r),direction).multiply(hold.r);
+        elbowR.slerp(sleeve,1-freedom);
+      }
       if(pronation)elbowR.multiply(new THREE.Quaternion().setFromAxisAngle(l0,pronation));
       if(guide&&freedom)wrist=pose(w,target,guide(wrist.r,direction,freedom));
+      if(!left&&freedom){
+        // Once the wrist has flexed, separate twist about the long axis.
+        // Carry most of pronation and supination in the forearm.
+        const rel=elbowR.clone().invert().multiply(wrist.r);
+        const twist=q().setFromUnitVectors(palm.clone().applyQuaternion(rel),l0)
+          .multiply(rel).multiply(align);
+        const sinHalf=twist.x*l0.x+twist.y*l0.y+twist.z*l0.z;
+        const angle=2*Math.atan2(sinHalf,twist.w);
+        const delta=Math.atan2(sin(angle),cos(angle));
+        elbowR.multiply(q().setFromAxisAngle(l0,delta*.77*freedom));
+      }
       const j=left?10:13;
-      joints[j]=mul(parent,pivot(s,shoulderR));
+      joints[j]=mul(parent,pose(s,top,shoulderR));
       joints[j+1]=mul(parent,pose(e,elbow,elbowR));
       joints[j+2]=mul(parent,wrist);
     }
     return {w,solve};
   }
+  // Right sleeve as sculpted in the folded pose. Ring, centre in mm, then
+  // the contributions of shoulder, wrist and the back of the leather cuff
+  // relative to the elbow. Follow the real upper/lower bones once released.
+  const sleevePath=[
+    [14,-121.7,1013.6,33.0,0.8,0,0],
+    [16,-123.2,999.8,38.4,0.756,0,0],
+    [20,-126.2,968.5,49.9,0.59,0,0],
+    [24,-127.6,936.1,62.1,0.426,0,0],
+    [28,-128.6,910.8,77.6,0.302,0,0],
+    [30,-128.9,899.6,85.6,0.24,0.004,0],
+    [32,-127.5,889.5,94.0,0.182,0.023,0],
+    [34,-124.1,881.3,103.3,0.118,0.062,0],
+    [36,-120.5,875.7,114.2,0.068,0.116,0],
+    [38,-116.5,869.4,124.5,0.03,0.19,0],
+    [40,-112.4,864.2,135.0,0.01,0.266,0],
+    [42,-107.8,861.2,145.8,0,0.347,0],
+    [44,-101.5,857.2,156.1,0,0.422,0],
+    [46,-93.8,854.1,165.5,0,0.496,0],
+    [48,-86.5,852.6,173.8,0,0.56,0],
+    [50,-80.2,851.3,179.3,0,0.608,0],
+    [52,-74.5,850.8,181.6,0,0.641,0],
+    [54,-69.6,851.0,182.5,0,0.671,0.032],
+    [56,-64.9,851.4,182.8,0,0.707,0.116],
+    [58,-60.2,851.7,183.6,0,0.764,0.309],
+    [60,-55.6,852.0,184.2,0,0.846,0.59],
+    [62,-51.1,852.3,184.5,0,0.93,0.84],
+    [64,-46.5,852.8,184.7,0,1,1]
+  ];
+  function sleeveGuide(code){
+    const i=code-83;
+    if(i<14||i>64)return null;
+    let k=1;
+    while(i>sleevePath[k][0])k++;
+    const a=sleevePath[k-1],b=sleevePath[k],t=(i-a[0])/(b[0]-a[0]);
+    const at=n=>a[n]+(b[n]-a[n])*t;
+    return [at(1)*.001,at(2)*.001,at(3)*.001,ramp(14,30,i),at(4),at(5),at(6)];
+  }
   const defaults={
     tilt:0,nod:0,look:0,lean:0,bow:0,yaw:0,spin:0,drop:0,twist:0,
     lift:0,reach:0,slide:0,pitch:0,roll:0,show:0,
-    release:0,handX:0,handY:0,handZ:0,handRoll:0,handYaw:0,handPitch:0,elbow:0,
+    release:0,arc:0,handX:0,handY:0,handZ:0,handRoll:0,handYaw:0,handPitch:0,elbow:0,
     palm:0,open:0,spread:0,press:0,curl:0,fist:0,
     vinyl:0,part:0,orbit:0,glow:0,smile:0,blush:0,blink:0,down:0,glance:0,shape:0,
-    wind:0,stepL:0,stepR:0,shift:0,dolly:0,pan:0,raise:0,rollIn:0
+    lock:0,wind:0,stepL:0,stepR:0,shift:0,dolly:0,pan:0,raise:0,rollIn:0
   };
   // A release is one continuous reach around the other sleeve. Coordinates
   // are the right wrist in millimetres, before moving the chest. Keep the
@@ -111,16 +171,16 @@ window.WCNocturneMotion=(()=>{
   const letGo=[
     [-18, 857, 185,     0,    0,    0,     0,   0],
     [-20, 853, 197,  -.04,    0, -.04,  -.02, .21],
-    [-39, 843, 231,  -.06, -.02, -.04,  -.09, .51],
-    [-82, 850, 257,   .12, -.04,  .04,  -.19, .57]
+    [-39, 843, 234,  -.06, -.02, -.04,  -.09, .51],
+    [-82, 850, 271,   .12, -.04,  .04,  -.19, .57]
   ];
   const toCup=[...letGo,
     [-131,885, 266,   .44, -.07,  .12,  -.28, .57],
     [-156,938, 244,   .78, -.13,  .14,  -.32, .59],
     [-150,991, 208,   .97, -.21,  .11,  -.28, .64],
-    [-124,1023,169,  1.04, -.33, .055,  -.21, .69],
-    [-99,1035,150.5,  1.05, -.38,  .04,  -.16, .70],
-    [-88,1038,145.9,1.04, -.39, .035, -.135, .70]
+    [-124,1023,169,  1.04, -.33, .055,  -.34, .69],
+    [-99,1035,150.5,  1.05, -.38,  .04,  -.38, .70],
+    [-88,1038,145.9,1.04, -.39, .035, -.43, .70]
   ];
   const toFist=[...letGo,
     [-147,886, 268,   .46, -.03,  .13, -.28, .41],
@@ -129,10 +189,10 @@ window.WCNocturneMotion=(()=>{
   ];
   const toWave=[...letGo,
     [-144,887, 263,   .45,  .19, -.19, -.26, .54],
-    [-199,950, 261,   .84,  .51, -.26, -.31, .60],
-    [-228,1030,256,  1.28,  .48, -.17, -.31, .69],
-    [-237,1115,254,  1.64,  .17, -.18, -.28, .87],
-    [-232,1160,255,  1.72,   .0, -.18, -.27, .95]
+    [-202,947, 254,   .84,  .51, -.26, -.31, .60],
+    [-235,1020,230,  1.28,  .48, -.17, -.41, .69],
+    [-248,1107,216,  1.64,  .17, -.18, -.43, .87],
+    [-245,1156,211,  1.72,   .0, -.18, -.41, .95]
   ];
   function pathAt(path,t){
     const u=clamp(t)*(path.length-1),i=Math.min(path.length-2,Math.floor(u));
@@ -143,9 +203,23 @@ window.WCNocturneMotion=(()=>{
       return start+(end-start)*ease(s)+s*(1-s)*((1-s)*enter-s*leave);
     });
   }
-  function reach(a,path,u){
+  // Outbound and return times for each lifted hand. Interruptions follow
+  // these same arcs, so a wrist can clear the record and the opposite hand.
+  const gestures={
+    phones:{path:toCup, start:.05,rise:1.37,end:3.77,fall:1.39},
+    hello:{path:toWave,start:.09,rise:1.24,end:4.16,fall:1.19},
+    cheer:{path:toFist,start:.104,rise:.856,end:3.407,fall:.947}
+  };
+  function reach(a,key,t){
+    const {path,start,rise,end,fall}=gestures[key];
+    const u=clamp(Math.min((t-start)/rise,(end-t)/fall));
     const [x,y,z,roll,pitch,yaw,elbow,open]=pathAt(path,u);
     a.release=ramp(0,.24,u);
+    a.arc=u;
+    // Move the album aside while the fingertips loosen their grip.
+    const tuck=ramp(0,.15,u)*(1-ramp(.152,.47,u));
+    a.slide+=.022*tuck;
+    a.reach+=.006*tuck;
     a.handX=(x+18)*.001;
     a.handY=(y-857)*.001;
     a.handZ=(z-185)*.001;
@@ -154,6 +228,7 @@ window.WCNocturneMotion=(()=>{
     a.handYaw=yaw;
     a.elbow=elbow;
     a.open=open;
+    return u;
   }
   // Authored in seconds. The ten-bar concert uses the same gestures with musical entrances.
   function cue(key,t,a){
@@ -162,8 +237,9 @@ window.WCNocturneMotion=(()=>{
     const beat=t=>sin(2*PI*t/.6);
     if(key==='phones'){
       const returning=t>2.38;
-      const u=clamp(returning?(3.77-t)/1.39:(t-.05)/1.37);
-      reach(a,toCup,u);
+      const u=reach(a,key,t);
+      add(pulse(.05,.186,.209,.38),{slide:.008,reach:.008});
+      a.lock=-.37*pulse(.16,.697,3.09,3.681);
       const settle=returning?sin(PI*u)**2:0;
       const brush=pulse(1.36,1.82,1.91,2.4);
       const h=pulse(.47,1.47,2.21,3.47);
@@ -195,8 +271,9 @@ window.WCNocturneMotion=(()=>{
     }else if(key==='cheer'){
       const h=pulse(.12,.95,2.51,3.35);
       const lift=pulse(.96,1.17,1.26,1.53)+pulse(1.58,1.88,2.08,2.45);
-      const u=clamp(Math.min((t-.05)/.91,(3.45-t)/.99));
-      reach(a,toFist,u);
+      const u=reach(a,key,t);
+      add(pulse(0,.20,.24,.56),{reach:.009,slide:.011});
+      a.lock=.305*pulse(.018,.493,2.962,3.401);
       a.fist=ramp(.53,.98,u);
       add(h,{tilt:-.18,nod:-.09,glow:.57,lean:-.04,smile:.88,blush:.59,slide:.018,roll:-.046});
       add(lift,{tilt:.15,nod:.08,blink:.87,glow:.37,lean:.086,lift:.018,
@@ -233,12 +310,12 @@ window.WCNocturneMotion=(()=>{
     }else if(key==='hello'){
       add(pulse(0,.34,.4,.87),{nod:.137,tilt:.05,down:.64});
       const h=pulse(.45,1.19,3.14,3.94);
-      const u=clamp(Math.min((t-.09)/1.24,(4.16-t)/1.19));
+      const u=reach(a,key,t);
       const wave=sin((t-1.12)*2*PI/.91)*pulse(1.08,1.41,2.83,3.12);
-      reach(a,toWave,u);
+      a.lock=.311*pulse(.09,.60,3.655,4.10);
       add(h,{nod:-.062,look:.173,tilt:-.156,lean:.047,smile:.65,glow:.32,blush:.56});
       add(ramp(.32,1,u),{palm:-2.52,spread:.94});
-      add(wave,{handRoll:.31,handX:-.041,handZ:.013,tilt:.055,open:.041});
+      add(wave,{handRoll:.27,handX:-.033,handZ:.009,tilt:.055,open:.041});
       // The little finger folds first as the wave trails off.
       add(pulse(2.56,2.9,3.03,3.52),{curl:.22});
       add(pulse(.68,1.22,3.14,3.92),{pan:.085,dolly:.23,raise:.104});
@@ -268,6 +345,11 @@ window.WCNocturneMotion=(()=>{
       }
     }else cue(key,t,a);
     return a;
+  }
+  function returnArc(key,phase,t){
+    const {end,fall}=gestures[key];
+    const remaining=Math.max(0,phase*fall-1.15*Math.max(0,t-.066));
+    return sample(key,end-remaining);
   }
   // The Blender bind pose is a closed grip. Rotate each phalanx toward its
   // relaxed direction and attach its base to the preceding joint's tip.
@@ -318,7 +400,9 @@ window.WCNocturneMotion=(()=>{
       dual.push(new THREE.Vector4());
     }
     const left=arm(true),right=arm(false);
+    const seam=new THREE.Matrix4(),sleeveBack=v(-.047,.853,.185);
     const disc=v(-.0176,.983,.114);
+    const hair={base:v(-.107,1.219,.072),pull:q()};
     function poseFrame(a){
       const up=pivot(v(0,.774,0),q(a.bow,a.yaw,a.lean),v(a.shift,-a.drop,-a.bow*.136));
       const collar=v(0,1.151,-.017);
@@ -337,12 +421,23 @@ window.WCNocturneMotion=(()=>{
       joints[9]=mul(joints[8],vinyl);
       left.solve(up,sleeve,.11*a.vinyl,joints);
       const w=right.w;
+      const carry=ramp(0,.123,Math.hypot(a.reach,a.lift))*(1-a.release);
       const target=map(sleeve,w).lerp(w,a.release).add(v(a.handX,a.handY,a.handZ));
       const rot=sleeve.r.clone().slerp(q(),a.release).multiply(q(a.handPitch,a.handYaw,a.handRoll)).multiply(q(a.palm));
       // An interrupted gesture draws the hand forward before it returns to
       // the sleeve. Keep guiding the wrist while it is still clear of the cuff.
       const freedom=Math.max(a.release,ramp(.022,.064,a.handZ)*ramp(0,.032,a.handY));
-      right.solve(up,pose(w,target,rot),a.elbow,joints,a.palm*.40+.56*a.fist,freedom);
+      right.solve(up,pose(w,target,rot),a.elbow,joints,a.palm*.40+.56*a.fist,freedom,sleeve);
+      // The cuff belongs to the hand, so its far edge is the final control.
+      const S=map(up,v(-.116,1.048,.020)),E=map(joints[13],v(-.148,.850,.080)),W=map(joints[15],w);
+      const C=map(joints[15],sleeveBack);
+      seam.makeBasis(S.sub(E),W.clone().sub(E),C.sub(W)).setPosition(E);
+      // Lift the lock clear of the wrist and let it swing back down.
+      const wind=ramp(.02,.13,a.lock)*ramp(.13,.053,-a.handX);
+      const flick=ramp(.18,.27,a.lock)*ramp(.153,.09,-a.handX);
+      const wide=ramp(.1,.61,a.fist);
+      hair.pull.copy(q(-.033*ramp(-.12,0,a.lock)-.292*a.lock+.069*carry-.135*wind-.050*wide,0,
+        a.lock+.110*flick-.297*carry-.094*ramp(.138,.162,a.lift)));
       joints[16]=mul(up,rigid(q(),v(0,0,-.018*Math.min(1,a.reach*8))));
       if(fingers.length)animateHand(a,joints);
       for(let i=0;i<joints.length;i++){
@@ -352,7 +447,7 @@ window.WCNocturneMotion=(()=>{
         dual[i].set(d.x,d.y,d.z,d.w);
       }
     }
-    return {real,dual,poseFrame,joints};
+    return {real,dual,poseFrame,joints,seam,hair};
   }
-  return {groups,durations,binding,sample,make};
+  return {groups,durations,binding,sample,make,sleeveGuide,gestures,returnArc};
 })();
