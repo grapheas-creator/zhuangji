@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01464';
+const APP_BUILD='01465';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -3129,12 +3129,13 @@ function playPlotEvent(evId,onDone,ending=[]){
     const label=speaker==='我'?'旺财':speaker||'';
     if(whoEl.textContent===label&&avEl.dataset.pose===scene.dataset.pose)return;
     avEl.dataset.pose=scene.dataset.pose;
+    avEl.classList.toggle('is-wangcai',label==='旺财');
     avEl.classList.toggle('is-ama',label==='不是阿妈');
     avEl.classList.toggle('is-mogu',label==='某菇');
     whoEl.textContent=label;
     avEl.textContent='';
     if(!speaker)return;
-    const av=label==='旺财'?SPRITES.wangcai[scene.dataset.pose]||CHAR_AVATAR[speaker]:
+    const av=label==='旺财'?SPRITES.wangcai[scene.dataset.pose]||SPRITES.wangcai.default:
       CHAR_AVATAR[speaker]||window.CHAT_ACTORS?.[speaker]?.av;
     if(av){
       const im=new Image();
@@ -10658,6 +10659,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01465':['旺财的剧情头像露出双耳，保留每句对白对应的神态。'],
     '01464':['某菇和神秘人的 60 句对白换成日语配音，台词仍然显示中文。','手办铺、街坊番外和短片《再来两遍》同步更新，可以在「回忆」中重温。'],
     '01463':['四档恢复原有菱形标记，曲名旁单独标注整首歌的难度。','同一首歌在剧情和自由演奏里共用评级。谱面、判定和成绩保持不变。'],
     '01462':['每段谱面都有独立等级，选曲和结算都能看到。','旺财档不变。墨桀、某菇、486 重新编谱，过关要接住 50%、65%、80% 的音符，新旧成绩分开保存。','三首较安静的歌加入演奏专用打击乐。','修好电脑后某菇才留下电话。初遇的三句暂用字幕。'],
