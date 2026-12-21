@@ -109,9 +109,11 @@ window.WCRhythmStories={
       '我：那你本人呢？',
       '某菇：在求雨停。',
       '她正要收起电脑，忽然凑到爸爸的留声机跟前，伸手量了量旁边的空当。',
-      '某菇：够摆一只。喏，这是我手办铺的地址，来挑吧。'
+      '某菇：够摆一只。喏，这是我手办铺的地址，来挑吧。',
+      '她递来一张名片，又把手缩了回去。笔尖在背面沙沙响了几下。斗篷里露出一角折了两折的纸袋。',
+      '某菇：这是我的号码。想听那张碟了，就打给我。'
     ],
-    afterShots:{1:{pose:'tease'},3:{actor:'',art:WCAssets.url('assets/gramo.webp')}}
+    afterShots:{1:{pose:'tease'},3:{actor:'',art:WCAssets.url('assets/gramo.webp')},5:{actor:''},6:{actor:'某菇'}}
   },
   c1d6:{
     title:'落地以后',who:'李响',

@@ -106,7 +106,7 @@ const assets = [
   ...['cafe','butter','mojie','soda','trace','chenmo','dad','mogu','record','call','vr','mini','quartet'].map(key=>'people-'+key+'.webp'),
   'vlog/setup.webp','vlog/fasten.webp','vlog/power.webp','vlog/reveal.webp','vlog.js',
   'ama-avatar.webp','ama-cups.webp','ama-relaxed.webp','ama-phone.webp','scene-portrait.js','story-reader.js',
-  ...[...music,'cues','encore-rain','encore-clap'].map(name=>'audio/'+name+'.ogg'),
+  ...[...music,'cues','encore-rain','encore-clap','beat-night','beat-story','beat-report'].map(name=>'audio/'+name+'.ogg'),
   ...voices.map(name=>'voice/'+name),'voice/catalog.js',
   'audio/parts.js','audio/cues.js','score.js','audio.js',
   'media-index.js','art-coach-full.js','art-extra-1.js','art-extra-2.js',

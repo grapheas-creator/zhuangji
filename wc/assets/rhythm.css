@@ -123,9 +123,14 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhHome .rh-modes,#rhHome .rh-badges{display:flex;gap:.34em;margin-top:.95em}
 #rhHome :is(.rh-modes,.rh-badges) button{--rad:.85em;flex:1;color:#845a69;font-size:.94em;padding:.51em .1em;
   background:#f7e8e6;box-shadow:inset 0 0 0 1px #b877842c;flex-direction:column;gap:.15em}
-#rhHome .rh-modes i{font-size:.41em;letter-spacing:.24em;line-height:1}
+#rhHome .rh-modes i{font:800 .82em/1.05 var(--num);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#rhHome .rh-difficulty{font:800 1em/1.32 var(--num);display:inline-block;padding:.09em .42em;border-radius:.48em;
+  vertical-align:baseline;background:#d7eeea;color:#146966;margin-right:.27em}
+#rhHome .rh-difficulty[data-lv="1"]{background:#ffe6d6;color:#a33d20}
+#rhHome .rh-difficulty[data-lv="2"]{background:#f0def5;color:#763488}
+#rhHome .rh-difficulty[data-lv="3"]{background:#ffe0e5;color:#ab2045}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true]{color:white;background:linear-gradient(144deg,#218b87,#157a7a);box-shadow:0 4px 10px #23727429}
-#rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="1"]{background:linear-gradient(144deg,#ea9461,#bc5340)}
+#rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="1"]{background:linear-gradient(144deg,#c66039,#ac4133)}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="2"]{background:linear-gradient(144deg,#a967b7,#733893)}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="3"]{background:linear-gradient(144deg,#ec5060,#b3204a)}
 #rhHome .rh-advice{margin:.64em 0 1em;color:#755563;text-align:center;font-size:.8em}
@@ -212,7 +217,8 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhStage .rh-status{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;padding:var(--pad) 4% .68em;
   gap:1em;z-index:2;color:white;pointer-events:none;background:linear-gradient(180deg,#19142cb3,#22122b24)}
 #rhStage .rh-score,#rhStage .rh-metric{display:flex;flex-direction:column;justify-content:center;line-height:1.16;text-shadow:0 1px 6px #1c102cea}
-#rhStage .rh-score small{font-size:.79em;letter-spacing:.04em}
+#rhStage .rh-score{min-width:0}
+#rhStage .rh-score small{font-size:.79em;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rhStage .rh-score strong{font:900 italic 1.62em/1.19 var(--num);letter-spacing:.08em}
 #rhStage .rh-metric{margin-left:auto;align-items:center;min-width:3em}
 #rhStage .rh-metric small{font-size:.72em;letter-spacing:.15em}

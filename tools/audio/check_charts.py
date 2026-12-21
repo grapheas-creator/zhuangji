@@ -5,6 +5,9 @@ import numpy as np
 
 import charts
 import render
+import beat_parts
+import soundfile as sf
+from engine import ROOT, RATE
 
 
 def timing(name):
@@ -41,14 +44,34 @@ def timing(name):
     return attacks
 
 
+def check_percussion(name, bars):
+    # A written stroke must also exist in the decoded, shipped track. Check
+    # the attack itself, not just the file length or the arrangement.
+    pcm, rate = sf.read(ROOT / f"beat-{name}.ogg")
+    assert rate == RATE and pcm.shape == (round(bars*16*render.STEP*rate), 2)
+    assert np.isfinite(pcm).all() and np.max(abs(pcm)) < .4
+    found = set()
+    for tick, part in beat_parts.events(name):
+        start = round(tick * render.STEP * rate)
+        power = np.mean(pcm[start:start+round(.06*rate)]**2)
+        if power < .003**2:
+            raise ValueError((name, tick, part, "Missing attack"))
+        found.add(tick)
+    return found
+
+
 if __name__ == '__main__':
     total = 0
     for name, sections in render.PIECES.items():
         onsets = timing(name)
         track = charts.build(name, sections)
+        extra = check_percussion(name, track['bars']) if name in beat_parts.PARTS else set()
         for tier, chart in enumerate(track['notes']):
+            if tier == track.get('percussionFrom'):
+                assert tier > 0
+                onsets |= extra
             missed = [divmod(value // 32, 16) for value in chart if value // 32 not in onsets]
             if missed:
                 raise ValueError((name, tier, missed))
             total += len(chart)
-    print(total, '个落点均与原曲声部对应')
+    print(total, '个落点均与对应档位的原曲或演奏声部相符')

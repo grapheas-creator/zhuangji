@@ -227,7 +227,7 @@ class ReleaseTests(unittest.TestCase):
         original = [e for e in entries if not e["id"].startswith("soft_")]
         rhythm = [e for e in entries if e["id"].startswith("soft_")]
         self.assertEqual(len(original), 275)
-        self.assertEqual(len(rhythm), 524)
+        self.assertEqual(len(rhythm), 521)
         self.assertTrue(all(c["bank"].startswith("soft-") for c in rhythm))
         self.assertNotIn("旁白", {r["who"] for r in entries})
         notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
@@ -1236,7 +1236,7 @@ class GameTests(unittest.TestCase):
         script = json.loads(subprocess.check_output(["node", ROOT / "tools/rhythm-lines.mjs"]))
         active = {r["id"] for r in script if r["voiced"] == r["id"]}
         self.assertFalse(set(unmatched) - active)
-        self.assertEqual(len(script), 732)
+        self.assertEqual(len(script), 733)
         self.assertEqual(sum(bool(r["voiced"]) for r in script), 205 + len(active))
         # A reused role or an identical sentence in another scene cannot claim a recording.
         actual = self.js("WC_VOICES.filter(c=>c.id.startsWith('soft_')).map(c=>[c.id,c.scope,c.who,c.text])")
@@ -2009,6 +2009,20 @@ class GameTests(unittest.TestCase):
         self.js("()=>{const el=plotEvent;for(let i=0;i<45;i++)el.click()}")
         self.p.locator("#plotEvent").wait_for(state="detached")
         self.assertEqual(self.js("state.jobs.filter(j=>j.id==='PL2').map(j=>j.bulkQty)"),[3])
+
+    def test_record_seller_contact_requires_the_completed_repair(self):
+        self.assertEqual(self.js("""()=>{
+          state.gramo={intro:1,phone:1,own:{}};state.cash=5000;
+          __GRAMO.finishVisit('legendOffer');
+          __GRAMO.askForRecord('legend');
+          __GRAMO.buy('legend');
+          return [PLOT_EVENTS.legendOffer.lines.at(5), __GRAMO.G().phone, state.cash,
+                  __GRAMO.owned(), PLOT_EVENTS.legendOffer.voiceCast['神秘人']];
+        }"""),['神秘人：一首。',0,5000,[],'某菇'])
+        self.js("state.gramo.own.legend=1")
+        self.assertEqual(self.js("[__GRAMO.G().phone,__GRAMO.owned()]"), [0,['legend']])
+        self.js("state.story.done.g5=1")
+        self.assertEqual(self.js("[__GRAMO.G().phone,__GRAMO.G().shop7]"), [1,1])
 
     def test_fan_repair_save_and_music_unlock(self):
         self.js("""()=>{

@@ -409,15 +409,14 @@ window.WCRhythm=(()=>{
     const job=current();
     if(!job||r.pending?.key!==job.key)return;
     const finish=()=>{
-      const added=job.key==='g5'?'某菇的手办铺开张了':WCFigure.releaseNote(state,job.letter||job.key);
+      const added=job.key==='g5'?'某菇留了号码，可以在「收藏」里买唱片和手办了':WCFigure.releaseNote(state,job.letter||job.key);
       const photos=[job.ep,WCPeople.find(job.letter)].filter(Boolean).flatMap(WCPeople.photoKeys);
-      if(photos.length||added||['c1d1','c1d3','g5'].includes(job.key))r.freshShelf=true;
+      if(photos.length||added||['c1d1','g5'].includes(job.key))r.freshShelf=true;
       r.cursor++;delete r.pending;delete r.reading;
       state.day=Math.max(state.day+1,current()?.ep?.day||1);
       state.date=new Date(Date.UTC(2027,0,3+state.day)).toISOString().slice(0,10);
       if(!job.index){state.story.flags.reopen=1;__GRAMO.receiveGift();}
-      if(job.key==='c1d3')__GRAMO.G().phone=1;
-      if(job.key==='g5')__GRAMO.G().shop7=1;
+      if(job.key==='c1d3')__GRAMO.G().day3=1;
       if(added)r.notice=added.replace('「生活」里','「收藏」里');
       else if(job.letter)r.notice='「回忆」已收录来信《'+WCPeople.find(job.letter).title+'》';
       else if(r.cursor===1)r.notice='已解锁整曲与开店手记';

@@ -1015,6 +1015,21 @@
     "sha256": "781fcd132c826f7e77b2896a1c9ca11908513f92c59077f58f0786498e4d1f06"
   },
   {
+    "path": "assets/audio/beat-night.ogg",
+    "size": 213480,
+    "sha256": "6f31305662919045e86a0e0e5dfc696f1ec1793f3ed1c6bee5afaad254d107d5"
+  },
+  {
+    "path": "assets/audio/beat-story.ogg",
+    "size": 292272,
+    "sha256": "711a1fdcf7a5da85557a97ba7b277c4044f60818c360e1ca573712e0bc78ece6"
+  },
+  {
+    "path": "assets/audio/beat-report.ogg",
+    "size": 283051,
+    "sha256": "142f013b5630c486a7425b0d3e00ed61f95a45ec92b349807f2e097d680fdcae"
+  },
+  {
     "path": "assets/voice/cafe.bin",
     "size": 1103563,
     "sha256": "cc0d8d4236c9107d0e464b8b25de4a50f6fccbc85bc58b64570d2eee911c2df7"
@@ -1091,8 +1106,8 @@
   },
   {
     "path": "assets/voice/soft-guests.bin",
-    "size": 3255845,
-    "sha256": "bcb58afb263fce77e4c3183bac51d244f1c7a4e4268b60cbb1d90fb9eb900824"
+    "size": 3138516,
+    "sha256": "7de958f982d08b4c7c6c5b35e903d84a12e09d69ef6a5be2e40ddcef992c5f2a"
   },
   {
     "path": "assets/voice/soft-liu.bin",
@@ -1146,8 +1161,8 @@
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 170157,
-    "sha256": "5f69daedd6d45f16c691b62396c89587abe1f92053eb37c58b7cc4f857b1f9b8"
+    "size": 169545,
+    "sha256": "b84956b65070187f6da665f4832053fc9acd2fca4ce012ac965e3d56efc38b49"
   },
   {
     "path": "assets/audio/parts.js",
@@ -1571,18 +1586,18 @@
   },
   {
     "path": "assets/rhythm.css",
-    "size": 34490,
-    "sha256": "435f4e28cdc895ab4707c7c34bfac7d8705e36d748fa178b99b34d30f1a63473"
+    "size": 35018,
+    "sha256": "3b7fa6dddb87df21cbb93dbff151dbd19b33d3b5300f706a074460b08bd4fa3b"
   },
   {
     "path": "assets/rhythm-maps.js",
-    "size": 17990,
-    "sha256": "05af20ec24adf670012bf401cd01571b48ec71c84bae5cf58c32824fc9c24cff"
+    "size": 27501,
+    "sha256": "7f63223d6b994753d0e6a3d6cd90374a7a3aa43f229d7a7e384ebc670da0658b"
   },
   {
     "path": "assets/rhythm-score.js",
-    "size": 5328,
-    "sha256": "2bc4a8fe8b0960d0ab72f93b1df178eb895162d2413d8c646281606bcb21e609"
+    "size": 6684,
+    "sha256": "19a674c8ab69f5415cf72ddbb7bf18a975492c86ffdeaf8d44cf1eb84d988d93"
   },
   {
     "path": "assets/rhythm-art.js",
@@ -1596,13 +1611,13 @@
   },
   {
     "path": "assets/rhythm-play.js",
-    "size": 17174,
-    "sha256": "ce003e42c358ce5c566f023a36ea49147de766747ad6f874ee23ae53d49fdbc0"
+    "size": 17727,
+    "sha256": "24d32a3fc46d945e8dc0293dbed8bc7aa42a3d739b7d952b27af94863d5b21eb"
   },
   {
     "path": "assets/rhythm-stories.js",
-    "size": 24666,
-    "sha256": "e520faaf8623cd2348f62048870bde7853250c34c56d2b51143c6b915a6b6111"
+    "size": 24913,
+    "sha256": "340c258cf1c15c13d9cf0db3ee28ebc6e9379c2074f16b8919c03fa6933cd34c"
   },
   {
     "path": "assets/rhythm-shorts.js",
@@ -1616,8 +1631,8 @@
   },
   {
     "path": "assets/rhythm-memories.js",
-    "size": 8560,
-    "sha256": "d28d69de2f29d771d238317320898f76ff401d4b4ea55946eba3a48a476da9ee"
+    "size": 7983,
+    "sha256": "4edc8fdc45cd7d9fc0a7fae806dbb40ac089c35231c0a3c9e6b718c852d6a651"
   },
   {
     "path": "assets/rhythm-book.js",
@@ -1631,18 +1646,18 @@
   },
   {
     "path": "assets/rhythm-ui.js",
-    "size": 16286,
-    "sha256": "9318f2a3d5def3340355359dffd1712db8e24ffb41ad31fd38d073e9ba18e472"
+    "size": 17410,
+    "sha256": "b69df073feb1a63ae39ad67a3e3f144cb912fbd1da5db8e42cfd411a86888685"
   },
   {
     "path": "assets/rhythm.js",
-    "size": 23474,
-    "sha256": "35aad674b34d6b9b493064c2c2e7aa96a87ea708da36edbb7eba4d8de39abbaf"
+    "size": 23460,
+    "sha256": "06b525fb125aef56e970ad462c35775c691581ebbb730c91148761e51629b55a"
   },
   {
     "path": "assets/game.js",
-    "size": 667656,
-    "sha256": "3e57ba33621e23f84145d87b7bdef05a5fedbba68b33c9d3e4902fd89014749b"
+    "size": 668377,
+    "sha256": "59c0c1f4425917221efd97323d83c62af21ea650ba485898f679c4617bb4a0d1"
   },
   {
     "path": "assets/misc-stats.js",

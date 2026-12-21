@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01461';
+const APP_BUILD='01462';
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2854,15 +2854,17 @@ const PLOT_EVENTS={
       '墨桀：……那你把正面还我。'
     ],
     tip:'借墨桀的 8,000 元已经还清。'},
-  legendOffer:{id:'legendOffer',who:'神秘人',role:'卖碟的客人',
-    shots:{2:{pose:'listen'},4:{pose:'awkward'}},
+  legendOffer:{id:'legendOffer',who:'神秘人',role:'卖碟的客人',voiceCast:{'神秘人':'某菇'},
+    shots:{2:{pose:'listen'},4:{pose:'awkward'},6:{actor:''},7:{actor:'我',pose:'listen'}},
     lines:[
-      '一张没写名字的碟片从柜台那头滑过来，刚好停在我手边。',
+      '一个纸袋滑到我手边。我从里头抽出一张薄薄的圆片，还以为是张衬纸。',
       '神秘人：你那台留声机，试过声儿没？',
-      '我：没碟。你这张多少钱？',
-      '神秘人：一千五。',
-      '我：一千五？里面有几首？',
-      '神秘人：一首。纸袋背面是我电话，想好了再打。'
+      '我：还没。你这张……里面有碟吧？',
+      '神秘人：你手上拿的就是。',
+      '我：……哦。那里面有几首？',
+      '神秘人：一首。',
+      '我把圆片举到灯下，转了半圈。还真有一圈圈细纹。',
+      '我把碟递还给她。她把纸袋口折了两折，收进黑斗篷里。'
     ]},
   policeBulk:{id:'policeBulk',who:'刘警官',role:'派出所',
     shots:{1:{pose:'tease'},3:{pose:'serious'}},
@@ -3054,7 +3056,7 @@ function playPlotEvent(evId,onDone,ending=[]){
     const voice=prefix?.[1]||null;
     // 纸条是爸爸的画外音，保留留声机插画，不挂角色名和头像。
     const who=voice==='旁白'||voice==='父亲的便笺'?null:voice;
-    return{who,voice,txt:prefix?raw.slice(prefix[0].length):raw};
+    return{who,voice:ev.voiceCast?.[voice]||voice,txt:prefix?raw.slice(prefix[0].length):raw};
   };
   const spriteEl=ov.querySelector('#galSprite');
   try{if(!reducedMotion()&&window.Live2Dish&&spriteEl){Live2Dish.attach(spriteEl);spriteEl.classList.add('l2d-on');}}catch(e){}
@@ -3409,7 +3411,7 @@ const SEVEN_STORY={
       '上周楼里跳闸，来电以后再也没开过机'
     ]}},
   after:'就是这张！最后一排，斗篷还在滴水的那个……咳。那是我的分身。',
-  reward:{note:'某菇留了联系方式。去「生活」找她，可以买手办和 7co 典藏集。'}
+  reward:{note:'某菇把电话号码写在名片背面。去「生活」找她，可以买唱片和手办。'}
 };
 function storyDef(id){
   if(id==='g5')return SEVEN_STORY;
@@ -10440,7 +10442,7 @@ function showTitle(){
 
 /* ==================== 留声机系统（GRAMO） ====================
    爸爸留下的留声机 + 两套唱片：
-     · 传奇碟片「0_0000%」—— 重开第 3 天起神秘人上门兜售，¥1500
+     · 传奇碟片「0_0000%」—— 重开第 3 天起初遇，修好某菇的电脑后可回电购买，¥1500
      · 7co 典藏集（28 首）—— 重开第 6 天起，替某菇修好资料机后可在生活里购买
    收到礼物就能选店内配乐，唱片列表只显示已买到的曲目。
    ============================================================ */
@@ -10452,7 +10454,7 @@ function showTitle(){
   }
   var DISCS={
     legend:{id:'legend',name:'传奇碟片「0_0000%」',price:1500,tracks:['m01.mp3'],
-      desc:'唱片上没写歌名。纸袋背面有个电话号码。'},
+      desc:'唱片上没写歌名。还装在那只折了两折的纸袋里。'},
     seven:{id:'seven',name:'7co 典藏集（28 首）',price:2200,tracks:SEVEN,
       desc:'某菇珍藏的现场录音，封套里夹着一张合影。'}
   };
@@ -10467,7 +10469,10 @@ function showTitle(){
     var g=state.gramo;
     if(g.own==null)g.own={}; if(g.intro==null)g.intro=0; if(g.day3==null)g.day3=0;
     if(g.boughtLegend==null)g.boughtLegend=0; if(g.order5==null)g.order5=0; if(g.shop7==null)g.shop7=0;
-    if(g.phone==null)g.phone=0; if(g.orderDay==null)g.orderDay=0;
+    if(g.orderDay==null)g.orderDay=0;
+    // 旧档在初遇时就置了 phone。见过她、买过单曲都不代表已经修好电脑。
+    if(g.phone)g.day3=1;
+    g.phone=g.shop7=(state.story?.done?.g5||g.shop7||g.order5||g.own.seven)?1:0;
     // 已经重开张或拿到唱片的旧存档，补回礼物，不重播剧情、不覆盖已有电脑。
     const f=state.story?.flags;
     if((!g.intro||!state.life?.pc)&&(g.intro||g.own.legend||g.own.seven||g.phone||g.day3||g.shop7||
@@ -10497,11 +10502,11 @@ function showTitle(){
     var d=DISCS[id]; if(!d) return;
     if(window.WCRhythm?.active)d={...d,price:WCRhythmLife.discPrices[id]};
     var g=G(); if(g.own[id]){ toast('这张碟你已经有了'); return; }
-    if(!g.intro||!(id==='legend'?(g.phone||g.day3):id==='seven'&&g.shop7))return;
+    if(!g.intro||!g.phone)return;
     var cash=state.cash||0;
     if(cash<d.price){ toast('钱不够，还差 ¥'+(d.price-cash)); return; }
     WCEconomy.post(state,-d.price);g.own[id]=1;
-    if(id==='legend'){ g.boughtLegend=1; g.phone=1; g.orderDay=(state.day||1)+2; }
+    if(id==='legend'){ g.boughtLegend=1; g.orderDay=(state.day||1)+2; }
     try{renderAll();}catch(e){} try{save();}catch(e){} sync();
     toast('「'+d.name+'」已收入留声机');
   }
@@ -10519,13 +10524,14 @@ function showTitle(){
 
   function askForRecord(id){
     const original=DISCS[id];
-    if(!original||G().own[id])return;
+    const g=G();
+    if(!original||!g.intro||!g.phone||g.own[id])return;
     const soft=window.WCRhythm?.active;
     const disc=soft?{...original,price:WCRhythmLife.discPrices[id]}:original;
     const cash=state.cash||0;
     const body=id==='legend'?(soft?'「还是那张，封套也在。要的话我给你送去。」':'「还是那张，一千五。要的话我给你送去。」'):
       '「契约写在封套背面了。……就是价签。」';
-    modal(id==='legend'?'神秘人的电话':'某菇的电话',body+discCard(disc,false)+
+    modal('某菇的电话',body+discCard(disc,false)+
       '手头现金 '+money(cash)+(cash<disc.price?'，还差 '+money(disc.price-cash):''),()=>buy(id));
     const yes=document.getElementById('mYes');
     yes.textContent='买下唱片';yes.disabled=cash<disc.price;
@@ -10586,8 +10592,7 @@ function showTitle(){
   function finishVisit(id){
     const g=G();
     if(id==='legendOffer'){
-      g.day3=1;g.phone=1;
-      if(!g.own.legend)askForRecord('legend');
+      g.day3=1;
     }else if(id==='police1'){
       g.policeJob=1;g.policeFixId='PL1';
       addJob(makePoliceFixJob(state.day));
@@ -10613,7 +10618,7 @@ function showTitle(){
   function onDelivered(job){
     if(job.id==='PL1'&&!G().policeBulkDay)G().policeBulkDay=state.day+2;
     if(job.storyId==='g5'){
-      G().order5=1;G().shop7=1;
+      const g=G();g.order5=g.shop7=g.phone=1;
     }
   }
 
@@ -10625,7 +10630,7 @@ function showTitle(){
     shelf.className='disc-shelf';
     let html='';
     if(g.own.legend)html+=discCard(DISCS.legend,true);
-    else if(g.phone||g.day3)html+='<button class="mini" data-gramo="legend">拨打纸袋上的号码 · ¥1,500</button>';
+    else if(g.phone)html+='<button class="mini" data-gramo="legend">联系某菇 · 传奇碟片 · ¥1,500</button>';
     if(g.own.seven)html+=discCard(DISCS.seven,true);
     else if(g.shop7)html+='<button class="mini" data-gramo="seven">7co 典藏集 · ¥2,200</button>';
     // 唱片和联系方式只在玩家亲自遇到之后出现。
@@ -10653,6 +10658,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01462':['每段谱面都有独立等级，选曲和结算都能看到。','旺财档不变。墨桀、某菇、486 重新编谱，过关要接住 50%、65%、80% 的音符，新旧成绩分开保存。','三首较安静的歌加入演奏专用打击乐。','修好电脑后某菇才留下电话。初遇的三句暂用字幕。'],
     '01461':['「节奏物语」新增 524 句配音。','送走陈默，陪旺财记下开店第一笔账。想重看第一晚，进「回忆」找第一话《卷帘门又开了》。','第二话接回旺财买二手显卡的经历。旧存档可在「回忆」里重看《六百二的显卡》。','「不是阿妈」新增坐姿，前后爪跟随脸部左右分色。坐姿和四足形态都能舔爪，不用重复购买。','某菇「夜曲」调整了手腕和袖口，连续切换动作时会先收手。'],
     '01460':['「拍短片」过场切到后台会暂停，回到游戏后接着放。播放中退出游戏，再进时会从短片开头重播。','在「回忆」中标出了微信联系人。看过开业第一晚后，可以在第一话《卷帘门又开了》里找到零元购剧情。'],
     '01459':['「回忆」新增故事连读。按原来的选择，连着看已完成的话数，来信和小店手记也穿插在里面。','旧存档能按顺序补看漏掉的小店手记。接回开店第一晚，补上半张传单、周姨的微信和街口那串钥匙的后续。'],

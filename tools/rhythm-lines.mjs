@@ -30,6 +30,7 @@ function add(section,title,key,phase,choice,lines,options={}){
     const prefix=options.speaker?null:line.match(/^([^：]{1,5})：/);
     let who=options.speaker||prefix?.[1];
     if(!who||who==='旁白')continue;
+    who=options.voiceCast?.[who]||who;
     if(who==='我')who='旺财';
     const text=line.slice(prefix?prefix[0].length:0);
     assert(text.trim());

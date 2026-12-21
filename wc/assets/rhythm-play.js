@@ -10,7 +10,17 @@ window.WCBeatStage=(()=>{
     const sources=new Set(), gains=new Set();
     let clips=null;
     async function prepare(){
-      if(ctx)clips=await WCScore.excerpt(ctx,page.song,page.start,page.duration,alive);
+      if(!ctx)return;
+      clips=await WCScore.excerpt(ctx,page.song,page.start,page.duration,alive);
+      // 轻打击乐只进演奏。与原曲共用偏移、暂停点和同一个采样时钟。
+      if(page.percussion&&alive()){
+        const url=WCAssets.url('assets/audio/beat-'+page.song+'.ogg');
+        const bytes=await (await fetch(url)).arrayBuffer();
+        if(!alive())return;
+        const buffer=await ctx.decodeAudioData(bytes);
+        if(buffer.duration+.001<page.start+page.duration)throw Error('节奏声部不完整');
+        clips.push({at:0,offset:page.start,length:page.duration,buffer});
+      }
     }
     function clean(node){
       sources.delete(node);node.disconnect();
@@ -80,7 +90,7 @@ window.WCBeatStage=(()=>{
     const help=level?pc?'D 左轨　K 右轨　长音按住':'左右分开点，长音按住':pc?'D 或 K 跟拍，空格也能打':'音符碰到亮线时，点任意一边';
     root.innerHTML=`<div class="rh-pic"></div>
       <div class="rh-status">
-        <div class="rh-score"><small>${mode.name}　·　${WCAudio.tracks[page.song]}</small>
+        <div class="rh-score"><small>${mode.name} Lv.${page.rating} · ${WCAudio.tracks[page.song]}</small>
           <strong>0000000</strong></div>
         <div class="rh-metric"><small>连击</small><b>0</b></div>
         <button class="rh-pause" aria-label="暂停演奏"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>

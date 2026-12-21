@@ -76,3 +76,23 @@ for(const [song,track] of Object.entries(B.songs)){
   }
 }
 console.log(Object.keys(B.songs).length+' 首，'+count+' 个音符，分段、长按、判定和报酬验证通过');
+
+// 固定 01461 的旺财完整输入序列。每个故事剪辑都可按原方式演奏。
+const beginner=Object.entries(B.songs).map(([k,s])=>[k,s.notes[0]]);
+assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(beginner)).digest('hex'),
+  '978612c41cbfa81a5ce5813cad675b852bb5785608d2167809eb3b787b40f147');
+const book=require('node:fs').readFileSync(require.resolve('../wc/assets/rhythm-book.js'),'utf8');
+const cuts=Array.from(book.matchAll(/^\s*\['(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)[,\]]/gm));
+assert.equal(cuts.length,42);
+for(const [song,track] of Object.entries(B.songs))cuts.push([null,song,song,0,track.bars]);
+for(const [,key,song,start,bars] of cuts){
+  let previous=0;
+  for(let i=0;i<4;i++){
+    const page=B.sheet(song,i,+start,+bars);
+    assert(page.rating>previous&&page.rating<=15,key);
+    assert.equal(page.percussion,(song==='night'&&i>0)||(['report','story'].includes(song)&&i>1));
+    assert.equal(trace(page).grade,'AP',key);
+    assert.equal(B.goal(100,i),[20,50,65,80][i]);
+    previous=page.rating;
+  }
+}

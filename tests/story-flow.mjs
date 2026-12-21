@@ -33,7 +33,7 @@ window.WCRhythm={active:true,bookmark};
 window.qa={reset(u){r=u;extra=choiceHandler=null;screen=tab=''},start:()=>home(),resume:()=>r.pending?handOver():home(),choose(n){choiceHandler(n)},get pick(){return !!choiceHandler},get screen(){return screen},jobs,finish:()=>handOver()};
 `);
 const {qa}=ctx;
-function observe(scope,name,lines,chat=false){
+function observe(scope,name,lines,chat=false,cast={}){
   reads.push(name);
   const mark=ctx.WCRhythm.bookmark();
   if(mark)mark.at(Math.max(1,lines.length));
@@ -43,7 +43,7 @@ function observe(scope,name,lines,chat=false){
     assert(!/(去工作台|装机步骤|打开仓库|选择难度|检查按钮|去商店买|结算工单|按下交付|点击.{0,5}装机|店内性能参考|打开[「」]?(?:工作台|单据)|还剩.{1,6}营业日|应付账款)/.test(line),line);
     const m=line.match(/^([^：]{1,5})：(.+)$/);
     if(!m||m[1]==='旁白')continue;
-    const identity=[scope,m[1]==='我'?'旺财':m[1],m[2]].join('|');
+    const identity=[scope,m[1]==='我'?'旺财':cast[m[1]]||m[1],m[2]].join('|');
     const v=idsRef.get(identity);
     if(!v)missing.push(identity);else seen.add(v.id);
   }
@@ -55,7 +55,7 @@ ctx.playChatScene=(id,next,opts={})=>{
 ctx.playPlotEvent=(id,next,end=[])=>{
  const ev=ctx.WCRhythmMemories.adapt(id,ctx.events[id]);
  const k=ev.voiceScene||id;
- observe(ev.voiceKey||'plot:'+k,k,ev.lines.concat(end));next();return true;
+ observe(ev.voiceKey||'plot:'+k,k,ev.lines.concat(end),false,ev.voiceCast);next();return true;
 };
 
 assert.deepEqual(Array.from(qa.jobs.filter(j=>book.prompt(j.ep)),j=>j.key),routes);
