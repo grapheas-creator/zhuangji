@@ -9,30 +9,17 @@ window.WCBeat=(()=>{
   ];
   const beat=WCRhythmMaps.step*4, bar=beat*4;
   const songs=WCRhythmMaps.songs;
-  // 整曲与故事节选各取自己的音符。除平均密度，还看最忙的两拍、
-  // 交替十六分、双押、同手连打，以及按住一侧时另一侧需要接的音。
-  function difficulty(notes,mode,duration){
-    let left=0,peak=0,rolls=0,chords=0,jacks=0,under=0,holds=0;
-    const released=[-1,-1];
-    const step=WCRhythmMaps.step;
-    for(const [i,n] of notes.entries()){
-      while(notes[left].at<=n.at-8*step+1e-6)left++;
-      peak=Math.max(peak,i-left+1);
-      if(n.hold)holds++;
-      if(i&&notes[i-1].at===n.at)chords++;
-      else if(i&&notes[i-1].at>n.at-1.5*step)rolls++;
-      if(n.at-released[n.hand]<2.5*step)jacks++;
-      if(released[1-n.hand]>n.at+1e-6&&!n.both)under++;
-      released[n.hand]=n.end;
-    }
-    const count=notes.length||1;
-    const density=notes.length/duration;
-    const technique=(rolls*2.3+chords*2.8+jacks*1.1+under*1.4+holds)/count;
-    const precision=Math.log2(levels[0].windows[0]/mode.windows[0]);
-    const stamina=Math.min(1,duration/96);
-    const difficulty=1.65*density+.34*peak+technique+precision+stamina*.55-1.1;
-    return Math.max(1,Math.min(15,Math.round(difficulty)));
-  }
+  // 按完整乐曲的节奏、乐句变化和持续时间评定。同曲的节选和四档共用。
+  const songDifficulty=Object.freeze({
+    night:'简单',    // 短曲，低音的脉搏清楚
+    report:'简单',   // 钢琴短句按规律反复
+    cafe:'适中',     // 半拍停顿后再接回主拍
+    ticket:'适中',   // 节拍规整，重音在乐句间变化
+    title:'较难',    // 从平缓前奏进入密集副歌
+    story:'较难',    // 吉他 3+3+2 与正拍交错
+    encore:'较难',   // 独奏后逐层加入声部
+    shop:'挑战'      // 48 小节，副歌切分连续出现
+  });
   function sheet(song,level=0,from=0,bars=songs[song].bars-from){
     const mode=levels[level], track=songs[song];
     if(!mode||!track||!Number.isInteger(from)||!Number.isInteger(bars)||
@@ -47,8 +34,7 @@ window.WCBeat=(()=>{
       notes.push({at,hand,end:at+hold*WCRhythmMaps.step,hold:hold>0,both:!!both});
     }
     const duration=bars*bar;
-    const rating=difficulty(notes,mode,duration);
-    return {notes,song,level,mode,from,bars,start:from*bar,duration,rating,
+    return {notes,song,level,mode,from,bars,start:from*bar,duration,
       percussion:level>=track.percussionFrom};
   }
   const goal=(n,level)=>Math.ceil(n*[20,50,65,80][level]/100);
@@ -149,5 +135,5 @@ window.WCBeat=(()=>{
     }
     return {advance,down,up,finish,notes,stats,keys,get first(){return first;}};
   }
-  return {levels,songs,beat,bar,sheet,goal,ceiling,tally,create,suggestOffset};
+  return {levels,songs,songDifficulty,beat,bar,sheet,goal,ceiling,tally,create,suggestOffset};
 })();

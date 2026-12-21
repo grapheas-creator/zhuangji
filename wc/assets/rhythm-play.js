@@ -90,7 +90,7 @@ window.WCBeatStage=(()=>{
     const help=level?pc?'D 左轨　K 右轨　长音按住':'左右分开点，长音按住':pc?'D 或 K 跟拍，空格也能打':'音符碰到亮线时，点任意一边';
     root.innerHTML=`<div class="rh-pic"></div>
       <div class="rh-status">
-        <div class="rh-score"><small>${mode.name} Lv.${page.rating} · ${WCAudio.tracks[page.song]}</small>
+        <div class="rh-score"><small>${mode.name}　·　${WCAudio.tracks[page.song]}</small>
           <strong>0000000</strong></div>
         <div class="rh-metric"><small>连击</small><b>0</b></div>
         <button class="rh-pause" aria-label="暂停演奏"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>

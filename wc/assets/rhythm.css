@@ -123,12 +123,14 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhHome .rh-modes,#rhHome .rh-badges{display:flex;gap:.34em;margin-top:.95em}
 #rhHome :is(.rh-modes,.rh-badges) button{--rad:.85em;flex:1;color:#845a69;font-size:.94em;padding:.51em .1em;
   background:#f7e8e6;box-shadow:inset 0 0 0 1px #b877842c;flex-direction:column;gap:.15em}
-#rhHome .rh-modes i{font:800 .82em/1.05 var(--num);letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#rhHome .rh-difficulty{font:800 1em/1.32 var(--num);display:inline-block;padding:.09em .42em;border-radius:.48em;
-  vertical-align:baseline;background:#d7eeea;color:#146966;margin-right:.27em}
-#rhHome .rh-difficulty[data-lv="1"]{background:#ffe6d6;color:#a33d20}
-#rhHome .rh-difficulty[data-lv="2"]{background:#f0def5;color:#763488}
-#rhHome .rh-difficulty[data-lv="3"]{background:#ffe0e5;color:#ab2045}
+#rhHome .rh-modes i{font-size:.41em;letter-spacing:.24em;line-height:1}
+#rhHome .rh-difficulty{display:inline-block;margin-left:.58em;padding:.14em .48em;border-radius:.48em;
+  font:700 .73em/1.32 var(--ui);vertical-align:.1em;white-space:nowrap;letter-spacing:.03em;
+  background:#d7eeea;color:#146966}
+#rhHome .rh-difficulty[data-difficulty="适中"]{background:#e2e8fa;color:#414f94}
+#rhHome .rh-difficulty[data-difficulty="较难"]{background:#ffe6d6;color:#a33d20}
+#rhHome .rh-difficulty[data-difficulty="挑战"]{background:#ffe0e5;color:#ab2045}
+#rhHome .rh-result .rh-difficulty{margin-left:0}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true]{color:white;background:linear-gradient(144deg,#218b87,#157a7a);box-shadow:0 4px 10px #23727429}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="1"]{background:linear-gradient(144deg,#c66039,#ac4133)}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="2"]{background:linear-gradient(144deg,#a967b7,#733893)}

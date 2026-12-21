@@ -85,14 +85,21 @@ const book=require('node:fs').readFileSync(require.resolve('../wc/assets/rhythm-
 const cuts=Array.from(book.matchAll(/^\s*\['(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)[,\]]/gm));
 assert.equal(cuts.length,42);
 for(const [song,track] of Object.entries(B.songs))cuts.push([null,song,song,0,track.bars]);
+assert.deepEqual(Object.keys(B.songDifficulty).sort(),Object.keys(B.songs).sort());
+assert.equal(new Set(Object.values(B.songDifficulty)).size,4);
+global.WCAudio={tracks:{},levels:{music:1}};
+require('../wc/assets/rhythm-ui.js');
 for(const [,key,song,start,bars] of cuts){
-  let previous=0;
+  const rating=B.songDifficulty[song];
   for(let i=0;i<4;i++){
     const page=B.sheet(song,i,+start,+bars);
-    assert(page.rating>previous&&page.rating<=15,key);
+    const html=window.WCRhythmUI.details({key,song,from:+start,bars:+bars,index:0},
+      {level:i,best:{}},false);
+    assert(html.includes('data-difficulty="'+rating+'"'),key);
+    assert.deepEqual([...html.matchAll(/<i>(◆+)<\/i>/g)].map(m=>m[1]),['◆','◆◆','◆◆◆','◆◆◆◆']);
+    assert(!html.includes('Lv.'),key);
     assert.equal(page.percussion,(song==='night'&&i>0)||(['report','story'].includes(song)&&i>1));
     assert.equal(trace(page).grade,'AP',key);
     assert.equal(B.goal(100,i),[20,50,65,80][i]);
-    previous=page.rating;
   }
 }

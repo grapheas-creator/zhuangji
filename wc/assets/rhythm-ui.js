@@ -27,7 +27,10 @@ window.WCRhythmUI=(()=>{
   // 旺财同谱沿用成绩。更换谱面的三档分开记分，旧档不影响新纪录。
   const originalKey=(job,level)=>job.key+'_'+level;
   const storageKey=(job,level)=>originalKey(job,level)+(level?'_v2':'');
-  const chart=(job,level)=>WCBeat.sheet(job.song,level,job.from,job.bars);
+  function difficultyTag(song){
+    const label=WCBeat.songDifficulty[song];
+    return `<i class="rh-difficulty" data-difficulty="${label}" aria-label="曲目难度 ${label}">${label}</i>`;
+  }
   function record(job,level,r){
     const best=r.best[storageKey(job,level)];
     const old=level&&r.best[originalKey(job,level)];
@@ -54,8 +57,8 @@ window.WCRhythmUI=(()=>{
   }
   function details(job,r,done){
     const i=job.index,level=!job.extra&&r.pending?r.pending.level:r.level;
-    const pages=WCBeat.levels.map((_,j)=>chart(job,j)),page=pages[level];
-    const {best,old,label}=record(job,level,r);
+    const page=WCBeat.sheet(job.song,level,job.from,job.bars);
+    const {label}=record(job,level,r);
     const disc=track(job.song);
     const full=job.key.startsWith('song_');
     const kind=job.extra?'自由演奏':done?'已完成':`第 ${badge(i+1)} 话`;
@@ -71,12 +74,12 @@ window.WCRhythmUI=(()=>{
       </div>
       <div class="rh-track">
         <div class="rh-record"><i></i></div>
-        <div><strong>${full?'演奏全曲':disc}</strong>
+        <div><strong>${full?'曲目难度':disc}</strong>${difficultyTag(job.song)}
           <small>${icon('clock')}${Math.round(page.duration)} 秒　${page.notes.length} 个音符</small>
         </div>
         <div class="rh-max"><small>演奏奖励上限</small><b>${money(WCBeat.ceiling(page))}</b></div>
       </div>
-      <div class="rh-modes" role="group" aria-label="演奏难度">${WCBeat.levels.map((m,j)=>`<button data-level="${j}" aria-pressed="${j===level}" ${arc?'disabled':''}><span>${m.name}</span><i>Lv.${pages[j].rating}</i></button>`).join('')}</div>
+      <div class="rh-modes" role="group" aria-label="演奏难度">${WCBeat.levels.map((m,j)=>`<button data-level="${j}" aria-pressed="${j===level}" ${arc?'disabled':''}><span>${m.name}</span><i>${'◆'.repeat(j+1)}</i></button>`).join('')}</div>
       <div class="rh-advice">${arc?'奖励已到账，去看后续吧。':hard}</div>
       <div class="rh-actions">
         ${!arc&&!job.extra?`<button class="rh-read" data-act="before">${icon('book')}重温开场</button>`:
@@ -96,12 +99,12 @@ window.WCRhythmUI=(()=>{
     const unique=[...new Set(jobs.slice(0,r.cursor).map(x=>x.song))];
     const list=unique.map(song=>{
       const {best,old}=record({key:'song_'+song},r.level,r);
-      const page=WCBeat.sheet(song,r.level);
+      const duration=WCBeat.bar*WCBeat.songs[song].bars;
       const score=best?best.score.toLocaleString('zh-CN'):old?'旧谱 '+old.grade:'尚未挑战';
-      return row(rowArt[song],track(song),`<i class="rh-difficulty" data-lv="${r.level}">Lv.${page.rating}</i> ${Math.round(page.duration)} 秒 · ${score}`,
+      return row(rowArt[song],track(song)+difficultyTag(song),`整曲 · ${Math.round(duration)} 秒 · ${score}`,
         'data-song="'+song+'"','',best?.grade||'');
     }).join('');
-    return panel('自由演奏',unique.length+' / 8 首',`<p>过关后解锁整曲。Lv. 越高，谱面越难。</p>
+    return panel('自由演奏',unique.length+' / 8 首',`<p>过关后解锁整曲。曲名旁标注的是整首歌的难度。</p>
       <div class="rh-badges">${WCBeat.levels.map((m,i)=>`<button data-level="${i}" aria-pressed="${i===r.level}">${m.name}</button>`).join('')}</div>
       ${list||empty('先去看第一话吧。')}`);
   }
@@ -147,8 +150,7 @@ window.WCRhythmUI=(()=>{
       items.push(`<div class="rh-page-entry">
         <div class="rh-label"><b>${badge(index+1)}　${job.title}</b><span>${job.who}</span></div>
         ${entry('回看剧情',route||(key==='quiet'?'纸条背面，还有一行小字。':ep?.note)||'演奏前后的对白','data-replay="'+key+'"')}
-        ${entry(track(job.song),WCBeat.levels[r.level].name+' Lv.'+chart(job,r.level).rating+
-          (flags?' · '+flags:''),'data-repeat="'+key+'"','replay')}
+        ${entry(track(job.song)+difficultyTag(job.song),flags,'data-repeat="'+key+'"','replay')}
         ${job.letter&&b[job.letter]?entry(WCPeople.find(job.letter).title,'来信 · '+WCPeople.find(job.letter).who,'data-letter="'+job.letter+'"'):''}
         ${WCRhythmBook.extras.filter(x=>x[0]===key).map(([,id,name])=>entry(name,memoryLabel(id,r.read?.[id]),'data-side="'+id+'"',id==='firstshot'?'film':'book',!r.read?.[id])).join('')}
       </div>`);
@@ -191,7 +193,7 @@ window.WCRhythmUI=(()=>{
       <div class="rh-options"><b>操作方式</b>
         <p>音符落到亮线时，点按对应一侧。电脑用 D 和 K，旺财档也可以只按空格。长音按住到尾，金线相连的两个音符一起按。</p>
         <p>每拍越准、连击越长，报酬越高。四档都能看到全部剧情。演奏前可以在故事页更换难度。</p>
-        <p>谱面难度从 Lv.1 到 Lv.15，按这段乐谱的音符密度、连打、双押、长按配合和判定宽度评定。整曲和剧情片段单独评级。</p>
+        <p>曲目难度按整首歌的节奏、乐句变化和时长分为简单、适中、较难、挑战。菱形表示演奏档位，换档只改变谱面、判定和报酬。</p>
         <p>连续空按会中断连击，空按太多无法过关。标有「旧谱」的成绩保留在原档里，新谱单独记分。</p>
         <label>落下速度</label><div class="rh-badges">${[.8,1,1.2,1.4].map(v=>`<button data-speed="${v}" aria-pressed="${r.speed===v}">${v}×</button>`).join('')}</div>
         <label>音画校准</label><div class="rh-shift"><button data-offset="-10" aria-label="提前 10 毫秒">${icon('minus')}</button>
@@ -210,7 +212,7 @@ window.WCRhythmUI=(()=>{
     const end=pass?(perfect===total&&score.score===1e6?'全拍完美':score.best===total?'全连达成':'演奏完成'):'再试一次';
     return `<div class="rh-bg"></div><div class="rh-pic"></div>
       <section class="rh-ticket rh-result">
-        <div class="rh-order"><div class="rh-client"><i>${WCBeat.levels[r.level].name} Lv.${chart(job,r.level).rating}</i>${divider}${track(job.song)}</div>
+        <div class="rh-order"><div class="rh-client"><i>${WCBeat.levels[r.level].name}</i>${divider}${track(job.song)}${difficultyTag(job.song)}</div>
           <h2>${end}</h2><div class="rh-rank">${score.grade}</div>
         </div>
         <div class="rh-mark"><strong>${score.score.toLocaleString('zh-CN')}</strong>
