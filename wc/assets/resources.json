@@ -1066,13 +1066,13 @@
   },
   {
     "path": "assets/voice/mini.bin",
-    "size": 334585,
-    "sha256": "06ca65487768c913f2f35896fa3399c94eadfde0e4b7676e67693eadc63f89fa"
+    "size": 372291,
+    "sha256": "e0218368ef588035a2823aa924afe5b321d4bb0cd91adbdcc049c2c365d400ce"
   },
   {
     "path": "assets/voice/mogu.bin",
-    "size": 1215127,
-    "sha256": "8cf65d455d078b8f7fcfe7b2e711f657e1cd008f16fed8ccc9479b4a0a908627"
+    "size": 1376986,
+    "sha256": "57701a88ca242f15a4751d6c16b9774805055767cbf6e9390e726de73373ad79"
   },
   {
     "path": "assets/voice/mojie.bin",
@@ -1116,8 +1116,8 @@
   },
   {
     "path": "assets/voice/soft-mogu.bin",
-    "size": 962754,
-    "sha256": "a2a952aee401fefdf747833e02a7064f9074f0772131d76d67f0b785fccdf577"
+    "size": 1167128,
+    "sha256": "bc88897cf8749355a57a4b2ecc9bc425af9a0903bdb05176641046af7ba4692b"
   },
   {
     "path": "assets/voice/soft-mojie.bin",
@@ -1161,8 +1161,8 @@
   },
   {
     "path": "assets/voice/catalog.js",
-    "size": 169545,
-    "sha256": "b84956b65070187f6da665f4832053fc9acd2fca4ce012ac965e3d56efc38b49"
+    "size": 170187,
+    "sha256": "92702759bf8b7c25775128fc4e9fc6fe1e3268cdecbb543d99f757974b49457a"
   },
   {
     "path": "assets/audio/parts.js",
@@ -1356,8 +1356,8 @@
   },
   {
     "path": "assets/audio/duet-voice.ogg",
-    "size": 55319,
-    "sha256": "68251cbc2179b63e9fffc4b3c2d4502a232b1ad1140167648b0e88438f907c8a"
+    "size": 51360,
+    "sha256": "65fc21cb921aa87b4ce6780cc85a9a6e65af55c3b2ed86fda21082cd9f327012"
   },
   {
     "path": "assets/audio/duet-sfx.ogg",
@@ -1656,8 +1656,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 668566,
-    "sha256": "f7a341ad9974839d90f2c5ea7b3b8669bb7e49b9b66c5e7cd802975f41f3805d"
+    "size": 668768,
+    "sha256": "92900c543926bf259bab290f2095733eed7022ba99be8d704d321a824c737faa"
   },
   {
     "path": "assets/misc-stats.js",

@@ -220,6 +220,19 @@ class ReleaseTests(unittest.TestCase):
                             if any(value):
                                 self.assertIn(key, action["curves"])
 
+    def test_mogu_chinese_captions(self):
+        raw = (ROOT / "wc/assets/voice/catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
+        clips = json.loads(raw.strip().removesuffix(";"))
+        captions = {c["id"]: c["text"] for c in clips if c["who"] == "某菇"}
+        self.assertEqual(len(captions), 60)
+        self.assertFalse(any(c["who"] == "神秘人" for c in clips))
+        for text in captions.values():
+            self.assertRegex(text, r"[一-龥]")
+            self.assertNotRegex(text, r"[ぁ-んァ-ヶ]")
+        self.assertEqual(captions["soft_legendoffer_06"], "一首。")
+        self.assertEqual(captions["soft_rhythm_g5_after_07"], "这是我的号码。想听那张碟了，就打给我。")
+        self.assertEqual(captions["people_encore_after_10"], "……再来两遍。")
+
     def test_voice_packs(self):
         folder = ROOT / "wc/assets/voice"
         raw = (folder / "catalog.js").read_text().split("window.WC_VOICES=", 1)[1]
@@ -227,7 +240,7 @@ class ReleaseTests(unittest.TestCase):
         original = [e for e in entries if not e["id"].startswith("soft_")]
         rhythm = [e for e in entries if e["id"].startswith("soft_")]
         self.assertEqual(len(original), 275)
-        self.assertEqual(len(rhythm), 521)
+        self.assertEqual(len(rhythm), 525)
         self.assertTrue(all(c["bank"].startswith("soft-") for c in rhythm))
         self.assertNotIn("旁白", {r["who"] for r in entries})
         notes = {r["id"]: r["text"] for r in entries if r["who"] == "父亲的便笺"}
