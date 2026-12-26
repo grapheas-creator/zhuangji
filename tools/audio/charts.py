@@ -188,6 +188,8 @@ def arrange(words, tier):
 def build(song, sections):
     tracks = [[], [], [], []]
     for name, bars in sections:
+        # Keep the original fingering under the title's new four-bar ending.
+        if name=='awning': name='turn'
         for track, row in zip(tracks, (BEGINNER[name], *PERFORMANCES[name]), strict=True):
             words = row.split()
             assert len(words) == len(bars), name

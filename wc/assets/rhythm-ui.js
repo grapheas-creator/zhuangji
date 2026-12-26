@@ -28,15 +28,21 @@ window.WCRhythmUI=(()=>{
   const originalKey=(job,level)=>job.key+'_'+level;
   const oldKey=(job,level)=>originalKey(job,level)+(level?'_v2':'');
   const replaced=job=>WCBeat.songs[job.song]?.chapter===job.key;
-  const storageKey=(job,level)=>replaced(job)?originalKey(job,level)+'_'+job.song:oldKey(job,level);
+  const key67=(job,level)=>replaced(job)?originalKey(job,level)+'_'+job.song:oldKey(job,level);
+  // 01468 仅重排委托曲的后三档。剧情剪辑和自由演奏仍分别记分。
+  const revised=(job,level)=>level>0&&!!WCBeat.songs[job.song]?.chapter;
+  const storageKey=(job,level)=>revised(job,level)?
+    (replaced(job)?key67(job,level):originalKey(job,level))+'_v3':key67(job,level);
   function difficultyTag(song){
     const label=WCBeat.songDifficulty[song];
     return `<i class="rh-difficulty" data-difficulty="${label}" aria-label="曲目难度 ${label}">${label}</i>`;
   }
   function record(job,level,r){
     const best=r.best[storageKey(job,level)];
-    const old=(replaced(job)&&r.best[oldKey(job,level)])||(level&&r.best[originalKey(job,level)]);
-    return {best,old,label:best?'最佳 '+best.grade:old?(replaced(job)?'旧曲 ':'旧谱 ')+old.grade:''};
+    const prior=revised(job,level)&&r.best[key67(job,level)];
+    const old=prior||(replaced(job)&&r.best[oldKey(job,level)])||(level&&r.best[originalKey(job,level)]);
+    const oldLabel=old?(!prior&&replaced(job)?'旧曲 ':'旧谱 ')+old.grade:'';
+    return {best,oldLabel,label:best?'最佳 '+best.grade:oldLabel};
   }
   function shell(tab,body,r,origin){
     const bell=key=>{
@@ -114,10 +120,10 @@ window.WCRhythmUI=(()=>{
     const entries=unlocked.filter(({song})=>rank==='全部'||rank===WCBeat.songDifficulty[song]||
       rank==='新曲'&&WCBeat.songs[song].chapter);
     const list=entries.map(({song,index,ep})=>{
-      const {best,old}=record({key:'song_'+song},r.level,r);
+      const {best,oldLabel}=record({key:'song_'+song,song},r.level,r);
       const {bar,bpm}=WCBeat.timing(song);
       const duration=bar*WCBeat.songs[song].bars;
-      const score=best?best.score.toLocaleString('zh-CN'):old?'旧谱 '+old.grade:'尚未挑战';
+      const score=best?best.score.toLocaleString('zh-CN'):oldLabel||'尚未挑战';
       return `<div class="rh-tune">
         <button class="rh-audition" data-listen="${song}" aria-label="试听《${track(song)}》" aria-pressed="false">
           <img loading="lazy" src="${tuneCover(song,ep,photosSeen)}" alt=""><i>${icon('play')}<b></b></i>
@@ -172,8 +178,8 @@ window.WCRhythmUI=(()=>{
     for(const job of jobs.slice(0,r.cursor)){
       const {ep,index,key}=job, route=WCRhythmBook.prompt(ep)?.labels[b[key]?.choice];
       const flags=WCBeat.levels.map((m,i)=>{
-        const {best,old}=record(job,i,r);
-        return best?m.name+' '+best.grade:old?m.name+(replaced(job)?' 旧曲 ':' 旧谱 ')+old.grade:'';
+        const {best,oldLabel}=record(job,i,r);
+        return best?m.name+' '+best.grade:oldLabel?m.name+' '+oldLabel:'';
       }).filter(Boolean).join(' · ');
       items.push(`<div class="rh-page-entry">
         <div class="rh-label"><b>${badge(index+1)}　${job.title}</b><span>${job.who}</span></div>

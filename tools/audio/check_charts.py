@@ -10,6 +10,7 @@ import soundfile as sf
 from engine import ROOT, RATE
 from street_band import SCORE, BANDS, compose, position
 import street_charts
+import variety
 
 
 def timing(name):
@@ -88,6 +89,11 @@ def check_street():
 
 
 if __name__ == '__main__':
+    # Short motifs are part of an arrangement. Catch long pasted passages
+    # even if the lead was moved to another key or given a different voice.
+    repeated=variety.recurring(dict(variety.written()),4)
+    if repeated:
+        raise ValueError('Repeated four-bar lead (song, zero-based bar)',repeated)
     total = 0
     for name, sections in render.PIECES.items():
         onsets = timing(name)

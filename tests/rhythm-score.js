@@ -81,6 +81,10 @@ console.log(Object.keys(B.songs).length+' 首，'+count+' 个音符，分段、�
 const beginner=Object.entries(B.songs).filter(([,s])=>!s.chapter).map(([k,s])=>[k,s.notes[0]]);
 assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(beginner)).digest('hex'),
   '978612c41cbfa81a5ce5813cad675b852bb5785608d2167809eb3b787b40f147');
+// 01467 的 34 首委托曲也保留全部旺财档落点和左右手。
+const streetBeginner=Object.entries(B.songs).filter(([,s])=>s.chapter).map(([k,s])=>[k,s.notes[0]]);
+assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(streetBeginner)).digest('hex'),
+  '1ab5f4f74f7c33de9b18b2ccc16a6028229523bda5499e994f86df4c528285c3');
 const book=require('node:fs').readFileSync(require.resolve('../wc/assets/rhythm-book.js'),'utf8');
 const cuts=Array.from(book.matchAll(/^\s*\['(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)[,\]]/gm));
 assert.equal(cuts.length,42);
@@ -101,6 +105,20 @@ assert.deepEqual(Object.keys(B.songDifficulty).sort(),Object.keys(B.songs).sort(
 assert.equal(new Set(Object.values(B.songDifficulty)).size,4);
 global.WCAudio={tracks:{},levels:{music:1}};
 require('../wc/assets/rhythm-ui.js');
+const scoreKey=window.WCRhythmUI.storageKey;
+const firstStreet={key:'c1d4',song:'invite'},freeStreet={key:'song_invite',song:'invite'};
+assert.equal(scoreKey(firstStreet,0),'c1d4_0_invite');
+assert.equal(scoreKey(freeStreet,0),'song_invite_0');
+for(let level=1;level<4;level++){
+  assert.equal(scoreKey({key:'song_title',song:'title'},level),'song_title_'+level+'_v2');
+  assert.equal(scoreKey(firstStreet,level),'c1d4_'+level+'_invite_v3');
+  assert.equal(scoreKey(freeStreet,level),'song_invite_'+level+'_v3');
+  const best={c1d4_0:{grade:'B'},['c1d4_'+level+'_invite']:{grade:'A'}};
+  const detail=()=>window.WCRhythmUI.details({...firstStreet,index:4,from:0,bars:12},{level,best},false);
+  assert(detail().includes('旧谱 A'));
+  best[scoreKey(firstStreet,level)]={grade:'S'};
+  assert(detail().includes('最佳 S')&&!detail().includes('旧谱 A'));
+}
 for(const [,key,song,start,bars] of cuts){
   const rating=B.songDifficulty[song];
   for(let i=0;i<4;i++){

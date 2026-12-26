@@ -463,6 +463,9 @@ class GameTests(unittest.TestCase):
           d.r.cursor=42;
           d.r.best.c1d4_0={score:991000,grade:'S',combo:21};
           d.r.best.c1d4_1_v2={score:835000,grade:'B',combo:36};
+          d.r.best.c1d4_2_invite={score:904000,grade:'A',combo:80};
+          d.r.best.song_invite_2_v2={score:980000,grade:'S',combo:198};
+          d.r.best.song_invite_0={score:1000000,grade:'AP',combo:80};
           d.r.best.song_title_0={score:1000000,grade:'AP',combo:60};
           localStorage.pcbs2_rhythm_v1=JSON.stringify(d);
         }""")
@@ -472,6 +475,10 @@ class GameTests(unittest.TestCase):
         p.click('.rh-nav [data-tab=tunes]')
         self.assertEqual(p.locator('[data-song]').count(),42)
         self.assertIn('AP',p.locator('[data-song=title]').inner_text())
+        self.assertIn('AP',p.locator('[data-song=invite]').inner_text())
+        p.click('.rh-badges [data-level="2"]')
+        self.assertIn('旧谱 S',p.locator('[data-song=invite]').inner_text())
+        p.click('.rh-badges [data-level="0"]')
         self.assertTrue(self.js("""async()=>{
           const images=Array.from(document.querySelectorAll('[data-listen] img'));
           await Promise.all(images.map(im=>{im.loading='eager';return im.decode();}));
@@ -497,9 +504,41 @@ class GameTests(unittest.TestCase):
         text=p.locator('[data-repeat=c1d4]').inner_text()
         self.assertIn('旺财 旧曲 S',text)
         self.assertIn('墨桀 旧曲 B',text)
+        self.assertIn('某菇 旧谱 A',text)
         p.click('[data-repeat=c1d4]')
         self.assertIn('旧曲 S',p.locator('.rh-ticket').inner_text())
         self.assertEqual(self.js('state.cash'),0)
+        self.assertEqual(self.errors,[])
+
+    def test_rhythm_shuffle_rounds(self):
+        self.rhythm_run('steps')
+        self.js("""()=>{
+          WCRhythm.back();
+          const d=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          d.r.cursor=42;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(d);
+        }""")
+        self.p.click('#tRhythm')
+        self.p.click('.rh-nav [data-tab=tunes]')
+        result=self.js("""()=>{
+          const click=s=>document.querySelector(s).click();
+          const draw=()=>{
+            click('[data-act=shuffle]');
+            const title=document.querySelector('.rh-order h2').textContent;
+            click('.rh-ticket [data-tab=tunes]');
+            return title;
+          };
+          const first=[draw()];
+          click('[data-rank=挑战]');
+          const hard=Array.from(document.querySelectorAll('[data-song] b'),b=>b.textContent);
+          const part=hard.map(draw);
+          click('[data-rank=全部]');
+          for(let i=1;i<42;i++)first.push(draw());
+          const second=first.map(draw);
+          return [new Set(first).size,new Set(second).size,
+                  first[41]!==second[0],hard.length>1&&hard.sort().join()===part.sort().join()];
+        }""")
+        self.assertEqual(result,[42,42,True,True])
         self.assertEqual(self.errors,[])
 
     def test_rhythm_rewards_resume_and_business_save(self):

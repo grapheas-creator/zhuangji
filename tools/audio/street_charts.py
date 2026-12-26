@@ -8,6 +8,16 @@ from collections import defaultdict
 from street_band import SCORE, BANDS, compose, position
 
 
+# The first release closed on beat two except for the half-time and rain
+# endings. Two syncopated pieces anticipate beat three in the listed bars.
+# Keep that simple choreography even if the new lead offers a later attack.
+EASY_END = {'drizzle':2,'stripes':8,'silent':8,'outtake':8,'lesson':8}
+EARLY = {
+    'stripes': {'I0','B0','B2','B6','F2','F6'},
+    'silent': {'I1','B1','B3','B5','V7','F1','F3','F5'},
+}
+
+
 def chart(name, plan, groups, tier):
     s=SCORE[name]
     band=BANDS[s.style]
@@ -26,6 +36,7 @@ def chart(name, plan, groups, tier):
         turn=j%4==3
         group=groups[i]
         pattern=(idx+i//4+s.bpm)%4
+        early=section+str(j) in EARLY.get(name,())
         def parts(t):
             return {e.part for e in group[t]}
         def voices(t):
@@ -35,6 +46,9 @@ def chart(name, plan, groups, tier):
             # its answers take over during the chorus and the break.
             p,v=parts(t),voices(t)
             if tier==0:
+                if end or early:
+                    second=EASY_END.get(name,4) if end else 4
+                    return 20 if t==0 else 12 if t==second else 9 if t==12 else 0
                 accent=(4,12,4,12)[pattern]
                 return (20 if t==0 else 12 if t==8 else 9 if t==accent else
                         7 if t%4==0 else 4 if t%2==0 else 1)+('lead' in p)

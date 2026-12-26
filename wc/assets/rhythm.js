@@ -9,6 +9,7 @@ window.WCRhythm=(()=>{
   // 设置和返场只保留当前会话的来源页，返回后回到原来的歌或手记。
   let fromSettings,fromList,showShorts;
   let rank='全部',audition=null,lastPick='';
+  const shuffled=new Map();
   const current=()=>jobs[r.cursor];
   function store(){
     if(!root)return;
@@ -127,7 +128,7 @@ window.WCRhythm=(()=>{
     r=data?.r||{cursor:0,level:0,plays:0,speed:1,offset:0,heard:{},choices:{},best:{}};
     WCJournal.restore(state);
     extra=null;stage=null;choiceHandler=null;fromList=fromSettings=null;
-    rank='全部';lastPick='';
+    rank='全部';lastPick='';shuffled.clear();
     root=document.createElement('div');root.id='rhHome';
     root.setAttribute('aria-label','节奏物语');
     const wings=document.createElement('div');
@@ -523,6 +524,25 @@ window.WCRhythm=(()=>{
     extra={extra:true,key:'song_'+song,song,from:0,bars:WCBeat.songs[song].bars,who:'街坊'};
     home();
   }
+  // 每个筛选条件各走一轮。换档或切回列表不清空，刚解锁的曲子可直接加入。
+  function shuffleSong(){
+    const songs=[...root.querySelectorAll('[data-song]')].map(el=>el.dataset.song);
+    if(!songs.length)return;
+    const used=shuffled.get(rank)||new Set();
+    let pool=songs.filter(k=>!used.has(k));
+    if(!pool.length){
+      used.clear();
+      pool=songs;
+    }
+    // 先避开正在试听和上一首，最后只剩一首时优先完成本轮。
+    for(const skip of [audition?.button.dataset.listen,lastPick]){
+      if(skip&&pool.length>1)pool=pool.filter(k=>k!==skip);
+    }
+    const next=pool[Math.floor(Math.random()*pool.length)];
+    used.add(next);
+    shuffled.set(rank,used);
+    selectSong(next);
+  }
   function click(e){
     if(!root||stage||Scene.busy()||document.getElementById('figureView'))return;
     const btn=e.target.closest('button');
@@ -532,12 +552,7 @@ window.WCRhythm=(()=>{
     if(tab==='tunes'){
       if(d.listen)return listen(btn);
       if(d.rank){rank=d.rank;return home('tunes');}
-      if(d.act==='shuffle'){
-        const songs=[...root.querySelectorAll('[data-song]')].map(el=>el.dataset.song);
-        const skip=audition?.button.dataset.listen||lastPick;
-        const pool=songs.filter(k=>k!==skip||songs.length===1);
-        return selectSong(pool[Math.floor(Math.random()*pool.length)]);
-      }
+      if(d.act==='shuffle')return shuffleSong();
     }
     if(tab==='book'&&d.collection){
       showShorts=d.collection==='shorts';

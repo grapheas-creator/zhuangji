@@ -55,7 +55,9 @@ VERSE = [
     ('F','2:A4:2 4:C5:3 7:A4:5 14:G4:2'),
     ('F7A','0:F4:5'),
 ]
-VERSE_B = VERSE[:2]+[
+VERSE_B = [
+    ('Bb6','0:D4:4 4:F4:2 7:G4:3 11:F4:2 13:D4:3'),
+    ('Bbm','0:Db4:3 4:F4:2 7:Ab4:5 12:C5:2 14:Db5:2'),
     ('Am','0:B4:2 3:C5:4 8:G4:2 10:A4:3 14:C5:2'),
     ('D7','0:E5:4 5:D5:2 7:C5:4'),
     ('Gm','1:Bb4:3 4:A4:1 5:G4:3 10:D4:2 12:F4:2'),
@@ -83,7 +85,9 @@ CHORUS = [
     ('F','0:A4:3 3:G4:1 4:F4:6 12:C4:3'),
     ('F7A','0:Eb4:3 3:F4:4 10:G4:3'),
 ]
-CHORUS_B = CHORUS[:2]+[
+CHORUS_B = [
+    ('Bb6/Gm','0:D5:3 4:C5:2 7:A4:4 12:G4:3'),
+    ('C13/CE','0:E4:4 5:G4:2 7:A4:2 10:G4:2 12:E4:1 14:G4:2'),
     ('Am7','0:A4:3 4:C5:2 6:E5:3 10:C5:2 12:A4:2'),
     ('D7','0:F#4:3 3:A4:3 6:C5:2 8:D5:5'),
     ('Gm','2:D5:2 4:C5:1 5:Bb4:4 9:A4:3 12:F4:2'),
@@ -98,16 +102,36 @@ OUTRO = [
     ('GmC/C',''),
 ]
 
-# The same short pickup reappears in the title music and delivery jingle.
+# Let the title start on the downbeat. The shop's guitar pickup follows
+# in the very next commission, so give the opening its own piano line.
 PORCH = [
-    ('F6','2:A4:2 4:C5:3 7:D5:4 12:C5:2 14:A4:2'),
-    ('Gm/C','0:G4:4 6:F4:2 8:E4:3'),
+    ('F6','0:F4:3 4:A4:2 7:C5:3 10:F5:2 12:E5:2 14:D5:2'),
+    ('Gm/C','0:Bb4:4 4:A4:2 6:G4:2 8:E4:5'),
     ('Am7','0:E4:2 2:G4:2 4:A4:3 7:C5:4 12:E5:3'),
     ('Dm7/DC','0:D5:4 6:C5:2 8:A4:4'),
     ('Bb9','2:F4:2 4:A4:3 7:C5:4 12:A4:3'),
     ('Am7/Dm','0:G4:3 3:E4:2 6:F4:2 8:A4:6'),
     ('Gm/GmC','0:Bb4:3 4:G4:2 6:A4:2 8:G4:4 12:F4:2 14:E4:2'),
     ('F6/C','0:F4:7'),
+]
+# The opening and the shop used to share twelve bars. The new second half
+# answers the pickup with a climbing line, a minor detour and an open C
+# back into the porch. Leave the original hand positions playable.
+STEPS = [
+    ('Dm7',    '0:A4:3 5:D5:2 7:F5:4 12:E5:2 14:C5:2'),
+    ('G13',    '0:B4:4 5:A4:2 7:G4:2 10:D5:5'),
+    ('Gm/C13', '2:Bb4:2 4:A4:2 7:G4:3 11:E4:1 12:G4:4'),
+    ('F/FA',   '0:C5:5 7:A4:2 10:G4:2 12:A4:3'),
+    ('Bb6',    '0:D5:4 5:F5:2 9:D5:2 11:C5:2 14:Bb4:2'),
+    ('Bbm',    '0:Ab4:4 5:C5:2 7:Db5:6 14:C5:2'),
+    ('Am7/D7', '2:A4:2 4:C5:2 6:E5:4 11:D5:1 12:A4:2 14:F#4:2'),
+    ('Gm/C',   '0:G4:6 8:Bb4:3 12:G4:2 14:E4:2'),
+]
+AWNING = [
+    ('Dm/DC',  '0:F4:3 4:A4:2 6:C5:2 8:D5:6'),
+    ('Bb9',    '0:F5:5 6:D5:2 10:C5:4'),
+    ('Gm/CE',  '0:Bb4:3 4:A4:2 6:G4:2 8:E4:4 12:D4:2 14:E4:2'),
+    ('F6/C',   '0:F4:4 12:E4:3'),
 ]
 WINDOW = [
     ('F','4:C5:3 8:A4:5'),
@@ -156,7 +180,7 @@ SHUTTERS = [
 PIECES = {
     'shop': [('pickup',INTRO), ('verse',VERSE), ('reply',VERSE_B), ('lift',LIFT),
              ('hook',CHORUS), ('finish',CHORUS_B), ('turn',OUTRO)],
-    'title': [('porch',PORCH), ('reprise',CHORUS_B), ('turn',OUTRO)],
+    'title': [('porch',PORCH), ('reprise',STEPS), ('awning',AWNING)],
     'story': [('window',WINDOW)],
     'report': [('door',DOOR)],
     'night': [('shutters',SHUTTERS)],
@@ -174,8 +198,8 @@ CAFE = [
     ('Cm/F13','0:Eb5:4 6:D5:2 8:C5:5'),
     ('Bb9','2:D5:2 4:Bb4:3 7:A4:6'),
     ('Fm/Bb13','6:G4:2 8:Ab4:3 12:F4:3'),
-    ('Eb','2:G4:2 4:Bb4:3 8:D5:6'),
-    ('Cm','0:C5:4 6:G4:2 8:Bb4:4'),
+    ('Eb','0:Eb4:4 6:G4:2 8:Bb4:3 11:C5:1 12:D5:3'),
+    ('Ab9/Cm','3:Eb5:3 7:C5:3 12:G4:2 14:Bb4:2'),
     ('Gm','4:F5:3 7:D5:5'),
     ('Gm/F6','4:C5:2 6:A4:2 8:G4:3 12:F4:4'),
     ('Ab9','0:Eb4:3 4:G4:2 6:Ab4:4 12:Bb4:4'),

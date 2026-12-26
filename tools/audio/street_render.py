@@ -66,8 +66,11 @@ def synth(inst,pitch,nominal):
         a,v,amps,air=WINDS[inst]
         tail=.20 if inst in ('cello','strings','choir') else .118
         t=time(gate+tail)
-        vibrato=v*np.minimum(1,t/.22)*np.sin(TAU*(4.85+(pitch%5)*.17)*t)
-        scoop=(.071 if inst in ('sax','whistle','brass') else .023)*np.exp(-t/.023)
+        # Let sustained notes blossom after the tongued attack. Short answers
+        # should sound clean, without the same exaggerated scoop on every hit.
+        entry=min(1,gate/.34)
+        vibrato=v*np.clip((t-.07)/.24,0,1)*np.sin(TAU*(4.85+(pitch%5)*.17)*t)
+        scoop=entry*(.056 if inst in ('sax','whistle','brass') else .018)*np.exp(-t/.023)
         phase=np.cumsum(1+vibrato-scoop)*(TAU*f/RATE)
         x=np.sin(phase)*amps[0]
         body=env(t,a*1.43,.139,.73)
@@ -80,6 +83,8 @@ def synth(inst,pitch,nominal):
                 x+=.34*np.sin(p)+.14*np.sin(2*p+.2)
         x+=air*noise(t,610,6210,rng)*(.42+.92*np.exp(-t/.046))
         x*=env(t,min(a,gate*.24),.25,.70)
+        if gate>.38:
+            x*=1+.105*np.sin(np.pi*np.minimum(1,t/gate))
     else:
         if inst=='pad':tail=.37
         t=time(gate+tail)
@@ -230,7 +235,8 @@ def render(name):
         mix[:,i]=filter_audio(filter_audio(mix[:,i],31,'highpass'),14900)
     mix=np.tanh(1.57*mix)
     mix[:128]*=np.linspace(0,1,128)[:,None]
-    fade=round(min(.52,step*4)*RATE)
+    # Keep the taps on the last eighth audible in shorter cadences.
+    fade=round(min(.34,step*1.8)*RATE)
     mix[-fade:]*=np.cos(np.linspace(0,np.pi*.5,fade))[:,None]**2
     encode(mix,name,-21.5 if b.kit in ('wood','soft','lofi') else -20.6)
     return name

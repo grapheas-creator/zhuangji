@@ -26,16 +26,19 @@ python tests/test_game.py -v
 
 ## 节奏物语
 
-01467 的 42 话各有一首曲子。早期的 8 首沿用上面的总谱和 Ogg 音频。每首有旺财、墨桀、某菇、486 四张谱。制作和校验谱面只需要前面列出的 Python 音频依赖和 Node.js，无需下载采样。
+42 话各有一首曲子。早期的 8 首使用上面的总谱和 Ogg 音频。每首有旺财、墨桀、某菇、486 四张谱。制作和校验谱面只需要前面列出的 Python 音频依赖和 Node.js，无需下载采样。
 
 - `street_scores.py` 记录 34 首新曲的调性、旋律、和弦、速度、段落和章节。每首有自己的一组主奏与应答。乐器组合、鼓点、低音和节奏型见 `street_band.py`。单独导出一首可运行 `python3 -B tools/audio/street_render.py orbit`。
 - `street_render.py` 和 `street_charts.py` 都读 `compose` 的事件。每个十六分音符的基准时长为 15 除以 BPM。摇摆曲的拍内位置由 `position` 转换，客户端在 `rhythm-score.js` 使用同样的换算。倒数和小节边界保持等距。整曲试听从 B 段开始。
-- 旧档按通关顺序解锁整曲。换曲章节用带曲名的成绩键，原记录单独标为旧曲。没有换曲的章节和整曲记录仍用原来的键。曲库筛选只影响列表，不写入进度。
+- `street_sections.py` 写每首的前奏、间奏、再现和结尾，以及主歌、副歌的乐器分句。歌谱的八分音符和十六分音符可以按小节交替使用。相同故事剪辑的起点和长度不变。旺财档遇到新编曲留白时，由 `street_band.py` 中的短应答接住原来的落点。
+- 旧档按通关顺序解锁整曲。换曲前的章节成绩标为「旧曲」。01468 改编了 34 首委托曲与 3 首循环配乐。只有委托曲的墨桀、某菇、486 三档重排谱面，之前的成绩标为「旧谱」。整曲和章节分别计分。每次进入节奏物语，曲库各筛选条件下的随机选曲各自走一轮，切换演奏难度不会清空本轮记录。
+- `variety.py` 分别比较同一首内互不重叠的乐句和不同曲子之间的乐句。第一遍按小节滑动，比对主旋律起音时刻和相对音高，忽略乐器、移调和延音。第二遍对实际 Ogg 解码，将每小节对齐为 32 个时间格，按频带能量、起音和音级分布列出最接近的四小节。分数只用来挑选复核片段，打印的小节从 1 开始。用 `--scores-only` 可跳过解码，`--json 文件名` 可保存全部结果。谱面测试会检查是否重新引入了整段相同的四小节主旋律。
 
 ```sh
 python3 -B tools/audio/charts.py
 python3 -B tools/audio/charts.py --check
 python3 -B tools/audio/check_charts.py
+OPENBLAS_NUM_THREADS=1 python3 -B tools/audio/variety.py
 node tests/rhythm-score.js
 node tools/prepare-boot-media.mjs
 ```

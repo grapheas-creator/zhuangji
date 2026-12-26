@@ -12,7 +12,7 @@ from engine import (RATE, ROOT, TAU, drum, encode, env, filter_audio, hz, mix,
 PICKUPS = {'FA':'C3','F7A':'C3','GmC':'G2','CBb':'C3','DC':'A2','Eo':'Bb2','CE':'G2'}
 REFRAIN = {'hook','finish','reprise'}
 ENCORE = {'sleeve','aisle','stars'}
-LIGHT = {'pickup','porch','turn','seats','screen','credits'} | ENCORE
+LIGHT = {'pickup','porch','turn','awning','seats','screen','credits'} | ENCORE
 CAFE = {'milk','cat','lazy'}
 SPARSE = {'door','window','shutters'}
 
@@ -28,7 +28,10 @@ def kit(bus, start, section, i):
     light = section in LIGHT or (section=='lift' and i<4)
     rr = i%2+1
     if half:
-        for j in ([0,6,11],[0,3,10],[0,7,12],[0,6])[i%4]:
+        pulse=([0,6,11],[0,3,10],[0,7,12],[0,6])[i%4]
+        if section=='cat' and i<4:
+            pulse=([0,11],[0,3,12],[0,7,10],[0,6])[i]
+        for j in pulse:
             hit(j,'kick_snon',2,.59 if j==0 else .41,rr=rr)
         hit(8,'snare_crossstick',6 if i%2 else 4,.28,-.14,late=.018)
         hit(8,'snare_offcenter',4,.13,.13,late=.025)
@@ -95,6 +98,46 @@ def kit(bus, start, section, i):
         hit(15,'snare_offcenter',9,.157,.16)
         return
 
+    if section=='finish' and i<4:
+        # Pull back on the second chorus. Toms answer the picked guitar
+        # on the fourth bar, leaving the ride for the final lift.
+        for k in ([0,6,10],[0,7],[0,8,11],[0,6,12])[i]:
+            hit(k,'kick_snon',2,.65 if k==0 else .39,rr=rr)
+        for k in (4,12):
+            hit(k,'snare_crossstick',6,.314,.12,late=.009)
+        for k in range(0,16,2):
+            hit(k,'hh_closed',1,.069 if k%4 else .049,-.21,1+k//2%2)
+        if i==3:
+            hit(11,'htom_center',4,.169,.16)
+            hit(14,'ltom_center',4,.21,-.2)
+        return
+    if section=='awning':
+        # Let the heel of the hi-hat carry the eighths under the piano.
+        hit(0,'kick_snon',2,.50,rr=rr)
+        for k in range(0,16,2):
+            if i==3 and k in (2,10):continue
+            hit(k,'hh_pedal',2,.086 if k in (4,12) else .059,-.38)
+        if i<3:
+            hit(8,'snare_crossstick',4,.22,.14,late=.009)
+            if i==1:hit(10,'kick_snon',2,.32)
+        else:
+            hit(14,'htom_center',4,.135,.21)
+            hit(15,'ltom_center',4,.152,-.22)
+        return
+    if section=='reprise':
+        # The title walks up the steps in groups of 3+3+2 eighths. The
+        # second half opens the ride before the quiet final four bars.
+        for k in ([0,6,12],[0,7,10],[0,6,11],[0,8])[i%4]:
+            hit(k,'kick_snon',2,.64 if k==0 else .39,rr=rr)
+        for k in (4,12):
+            hit(k,'snare_crossstick',6 if k==12 else 4,.28,-.13,late=.008)
+        for k in range(0,16,2):
+            ride=i>=4 and k in (0,6,12)
+            hit(k,'ride_ride' if ride else 'hh_closed',1,.09 if ride else .064,.31,1+(i+k//2)%2)
+        if i in (3,7):
+            hit(11,'htom_center',4,.15,.16)
+            hit(14,'ltom_center',4,.16,-.2)
+        return
     kicks = ([0,6,8],[0,8,11],[0,6,10],[0,8])[i%4]
     if light:
         kicks = [0,8] if i%2==0 else [0,10]
@@ -151,6 +194,9 @@ def bass(bus, start, section, i, chords, following):
         notes = [(0,root,6.7),(8,second,4.8),(14,fifth,1.5)]
         if i%2:
             notes = [(0,root,4.7),(6,root+12,1.5),(8,second,6.9)]
+    elif section=='awning':
+        notes=[(0,root,5.5),(6,root+12,1.45),(8,second,6.8)]
+        if i==3:notes=[(0,root,7.4),(8,second,3.6)]
     elif section in LIGHT or section=='lift' and i<4:
         notes = [(0,root,6.85),(8,second,5.8)]
         if i%2 and i!=3:
@@ -200,6 +246,26 @@ def backing(keys, guitar, start, section, i, chords):
     def pick(pos, string, length, velocity):
         n = voicing(pos)[5+string]
         mix(guitar,played('guitar',n,length*STEP),start+pos*STEP,velocity,.41)
+    if section=='finish' and i<4:
+        comp(0,6.2,.132)
+        comp(8,6.7,.114)
+        for pos,string in ((3,2),(7,0),(11,3),(14,1)):
+            pick(pos,string,2.75,.125)
+        return
+    if section=='awning':
+        comp(0,7.35,.082)
+        comp(8,6,.069)
+        for t,string in ((2,0),(6,2),(10,3),(14,1)):
+            if i!=3:pick(t,string,3.4,.104)
+        return
+    if section=='reprise':
+        comp(0,6.6,.124)
+        comp(8 if len(chords)>1 else 11,4.5,.097)
+        pick(3,0,2.3,.131)
+        pick(7,2,1.8,.117)
+        brush(11,.86,.065,True)
+        if i%2:pick(14,3,2,.098)
+        return
     if section in ENCORE:
         comp(0,7.5 if len(chords)==2 else 10,.118)
         comp(8 if len(chords)==2 else 11,4.55,.083)
@@ -281,14 +347,18 @@ def melody(bus, harmony, start, section, i, line, chords):
     # the layers are intentional, the musical grid itself never moves.
     if section in ENCORE:
         inst = {'sleeve':'felt','aisle':'guitar','stars':'rhodes'}[section]
-    elif section in ('door','shutters'):
+    elif section in ('door','shutters','awning'):
         inst = 'felt'
-    elif section in ('window','porch','turn'):
+    elif section=='porch':
+        inst='felt' if i<4 else 'piano'
+    elif section in ('window','turn'):
         inst = 'guitar' if section!='window' or i>=8 else 'piano'
     elif section in ('verse','cat','reprise','screen'):
         inst = 'guitar'
     elif section in ('seats','credits'):
         inst = 'rhodes'
+    elif section=='finish' and i<4:
+        inst='guitar'
     elif section in ('lift','reply','lazy'):
         inst = 'piano' if i<4 else 'tine'
     else:
@@ -319,7 +389,7 @@ def melody(bus, harmony, start, section, i, line, chords):
             mix(bus,played('piano',n,gate*.91),at+.009,level*.35,.19)
         if section=='door' and i in (0,4,8,10,12,15) and d>=4:
             mix(harmony,played('guitar',n,gate),at+.021,.048,.39)
-        if section in ('hook','finish','pickup','reply','milk','lazy'):
+        if section in ('hook','pickup','reply','milk','lazy') or section=='finish' and i>=4:
             mix(harmony,played('guitar',n,gate*.77),at+.014,.091,-.42)
         if section in REFRAIN or section=='pickup':
             second = 'piano' if inst=='tine' else 'rhodes'
@@ -344,6 +414,7 @@ def melody(bus, harmony, start, section, i, line, chords):
         ('pickup',3):'11:C5:1 12:A4:2 14:F4:2',
         ('hook',7):'13:A4:1 14:C5:2',
         ('turn',3):'4:Bb4:2 6:A4:2 8:G4:5',
+        ('awning',3):'4:A4:2 6:C5:2 8:G4:3',
         ('porch',7):'8:E4:2 10:G4:2 12:C5:4',
         ('milk',3):'2:D5:2 4:Bb4:4',
         ('sleeve',4):'13:A4:1 14:F4:2',
