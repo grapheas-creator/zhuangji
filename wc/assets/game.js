@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01468';
+const APP_BUILD='01469';
 const motionSystem=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motionChoice='system';
 try{motionChoice=localStorage.getItem('wcMotion')||'system';}catch{}
@@ -9863,6 +9863,9 @@ function openSettings(replayGuide=false){
       CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/</p>
       电钢琴 jRhodes3d · 钢琴 Osiris Piano<br>
       贝斯 Karoryfer Black and Blue Basses<br>
+      弦乐、管乐与打击乐 VSCO 2 Community Edition、VCSL<br>
+      二胡 AliExpress Erhu · 低音提琴 Karoryfer Meatbass<br>
+      电吉他 Karoryfer Shinyguitar · 萨克斯 Karoryfer Weresax（以上新增音源均为 CC0）<br>
       鼓 Virtuosity Drums · 拟音 Kenney<br>
       机械开关录音由 humi74、handygaber、UberBosser 提供，收录于 Mechanify（CC0）
     </details>
@@ -10714,6 +10717,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01469':['节奏物语的 42 首曲子重新配器和混音。听听《糖人的第四面》的二胡、《六点的玻璃》的萨克斯，还有《十七路进站》的电吉他。','给前奏、间奏和尾奏添了不同的乐器应答。四档谱面和判定不变，原有成绩、解锁和存档都保留。'],
     '01468':['《开门之前》有了自己的钢琴开场和尾奏。连同《店门口的风》《猫压着我手机了》和 34 首委托曲，共改编 37 首。','曲目页的「随机一首」会在当前筛选里轮一遍再重复，切换演奏难度不重置。','旺财档的按法和成绩不变。34 首委托曲的另三档跟随新编曲调整，原来的成绩标为「旧谱」。'],
     '01467':['节奏物语新增 34 首原创曲和 136 张谱面，42 话各有一首曲子。已通关的章节直接解锁对应整曲。','曲目页点封面试听，点曲名进入演奏。可以按曲目难度筛选，也可以随机挑一首。','倒数、判定和长按跟随每首曲子的节拍。换曲前的成绩保留为旧曲记录。'],
     '01466':['修复尚未完成手办合影时街坊番外打不开的问题。','设置中可将游戏动效设为始终开启。显卡加速不可用时，动态立绘会切换到软件绘制。'],

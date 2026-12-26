@@ -199,6 +199,12 @@ ANSWERS = {
 }
 
 
+def change_players(section,j):
+    # Change the written groove and the players together for a whole phrase.
+    return (section in 'BE' or section=='I' and j<2 or section=='D' and j>=2 or
+            section=='V' and j<4 or section=='F' and j in (2,3,6))
+
+
 def compose(song):
     s=SCORE[song]
     home=BANDS[s.style]
@@ -218,8 +224,7 @@ def compose(song):
         swap=section=='V'
         # Entire phrases change groove as a unit. The home rhythm returns
         # under a new melodic answer, never under a replay of the same eight bars.
-        replace=section in 'BE' or intro and j<2 or bridge and j>=2 or swap and j<4
-        if section=='F' and j in (2,3,6):replace=True
+        replace=change_players(section,j)
         b=other if replace else home
         soft=b.kit in ('wood','soft','lofi','jazz')
         one=tonic+scale(d)

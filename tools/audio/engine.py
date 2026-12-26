@@ -39,6 +39,21 @@ def filter_audio(x, freq, kind='lowpass', order=2):
     return signal.sosfilt(signal.butter(order, freq, btype=kind, output='sos', fs=RATE), x)
 
 
+def equalize(song, curves, loop=True):
+    """Peaking filters (center Hz, Q, dB). Circular pre-roll only for looping music."""
+    sections = []
+    for frequency, q, db in curves:
+        w = TAU*frequency/RATE
+        k = 10**(db/40)
+        alpha = np.sin(w)/(2*q)
+        b = -2*np.cos(w)
+        coef = [1+alpha*k,b,1-alpha*k,1+alpha/k,b,1-alpha/k]
+        sections.append(np.array(coef)/coef[3])
+    for i in range(2):
+        y = np.concatenate((song[-RATE:,i],song[:,i])) if loop else song[:,i]
+        song[:,i] = signal.sosfilt(sections,y)[-len(song):]
+
+
 def noise(t, low, high, rand):
     a = filter_audio(rand.normal(size=len(t)), (low, high), 'bandpass')
     return a / max(1e-6, np.std(a))
@@ -93,7 +108,7 @@ def ffmpeg(audio, params):
     return subprocess.run(cmd,input=audio.astype('<f4',copy=False).tobytes(),capture_output=True,check=True).stderr.decode()
 
 
-def encode(song, name, target=None):
+def encode(song, name, target=None, *, bitrate=None):
     if target:
         info = ffmpeg(song,['-af','ebur128=framelog=verbose:peak=true','-f','null','-']).split('Summary:')[-1]
         loudness, peak = (float(re.search(rx,info)[1]) for rx in [r'I:\s+([-\d.]+) LUFS',r'Peak:\s+([-\d.]+) dBFS'])
@@ -101,7 +116,8 @@ def encode(song, name, target=None):
         song *= 10**(gain/20)
         print(name, 'LUFS',round(loudness+gain,1),'dBTP',round(peak+gain,1),flush=True)
     path = ROOT/(name+'.ogg')
-    ffmpeg(song, ['-c:a','libopus','-b:a','88k' if song.ndim==2 else '64k','-vbr','on',
+    bitrate=bitrate or ('88k' if song.ndim==2 else '64k')
+    ffmpeg(song, ['-c:a','libopus','-b:a',bitrate,'-vbr','on',
                   '-metadata','comment='+GUITAR_CREDIT,
                   '-flags:a','+bitexact','-fflags','+bitexact',str(path)])
     print(name,round(len(song)/RATE,3),'s',path.stat().st_size,'bytes',flush=True)

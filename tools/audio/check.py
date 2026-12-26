@@ -9,6 +9,7 @@ from scipy import signal
 
 from engine import RATE, ROOT
 from arrangement import BPM, PIECES, STEP
+from beat_parts import PARTS
 from street_band import SCORE, length
 
 
@@ -69,10 +70,15 @@ def check_music(name, parts, index):
     assert np.mean(x.mean(axis=1)**2)>.53*np.mean(x*x),name
     check_parts(ROOT/(name+'.ogg'),x,index)
     info = [name,f'{bars} bars',f'{len(x)/RATE:.1f} s']
-    if name in ('shop','cafe','title','ticket','encore'):
-        measured = tempo(x)
-        assert abs(measured-BPM)<.5, (name,measured)
-        info.append(f'{measured} BPM')
+    # The three sparse scene loops get their backbeat from a separate
+    # recording during play. Measure the same sum used by rhythm-play.js.
+    if name in PARTS:
+        beat=assert_audio(ROOT/f'beat-{name}.ogg',2)
+        assert x.shape==beat.shape and np.max(abs(x+beat))<.94,name
+        x=x+beat
+    measured = tempo(x)
+    assert abs(measured-BPM)<.5, (name,measured)
+    info.append(f'{measured} BPM')
     print(*info,flush=True)
 
 
@@ -105,6 +111,12 @@ def check_cues():
         clip = bank[a:b]
         ceiling = .72 if name=='preview' else .255
         assert .045<np.max(abs(clip))<ceiling, name
+        if name=='preview':
+            # Guard against shipping an old mix in the shop preview bank.
+            shop=sf.read(ROOT/'shop.ogg',start=round(28*2.4*RATE),
+                         frames=len(clip),dtype='float32')[0].mean(axis=1)
+            trim=slice(480,-7200)
+            assert np.corrcoef(shop[trim],clip[trim])[0,1]>.98,'shop preview'
         if last:
             assert a-last>=.05*RATE, name
             # Ignore a little codec ringing on either side of the padding.

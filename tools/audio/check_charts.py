@@ -7,8 +7,11 @@ import charts
 import render
 import beat_parts
 import soundfile as sf
-from engine import ROOT, RATE
+from engine import ROOT, RATE, PATCHES
+from instruments import PITCHED, HITS, articulation, source_key
+from orchestration import PLAYERS, seating, responses, accents
 from street_band import SCORE, BANDS, compose, position
+from street_render import STAGES, FADERS, CURVES
 import street_charts
 import variety
 
@@ -63,12 +66,50 @@ def check_percussion(name, bars):
     return found
 
 
+def check_players(name,plan,events):
+    """Check placement and sample zones without fetching the recordings."""
+    drums = {'shake','ride','rim','brush','tom','lift','bloom','kick','snare',
+             'hat','floor','open','tick'} | HITS.keys()
+    electronic = {'accordion','acid','bamboo','bit','choir','drive','fm','glass',
+                  'grind','metal','musicbox','orbit','pad','pluck','power','pulse',
+                  'rave','reese','round','rubber','saw','square','sub','whistle'}
+    song=SCORE[name]
+    swing=BANDS[song.style].swing
+    ticks=len(plan)*16
+    assert PLAYERS[name].room in STAGES
+
+    def check_voice(at,voice,key,span):
+        assert 0<=at<ticks and 0<key<128 and span>0, (name,at,voice,key)
+        if voice in electronic or voice in PATCHES:
+            return
+        assert voice in PITCHED,(name,voice)
+        gate=(position(at+span,swing)-position(at,swing))*15/song.bpm
+        for accent in (0.,1.):
+            patch=articulation(voice,key,gate,accent)
+            distance=abs(source_key(patch,key)-key)
+            assert distance<=4,(name,at,patch,key,distance)
+
+    for event,(source,voice,key,_) in zip(events,seating(name,plan,events),strict=True):
+        assert event is source,(name,event)
+        if event.part=='beat':
+            assert voice in drums,(name,voice)
+        else:
+            check_voice(event.tick,voice,key,event.gate)
+    for at,voice,key,span,_,_ in responses(name,plan):
+        check_voice(at,voice,key,span)
+    for at,voice,_,_ in accents(name,plan):
+        assert voice in HITS and 0<=at<ticks,(name,at,voice)
+
+
 def check_street():
     total=0
+    assert SCORE.keys()==PLAYERS.keys() and FADERS.keys()|CURVES.keys()<=SCORE.keys()
+    assert len({band.solo for band in PLAYERS.values()})==len(SCORE)
     for attribute in ('title','chapter','style','a','b'):
         assert len({getattr(s,attribute) for s in SCORE.values()})==len(SCORE),attribute
     for name,s in SCORE.items():
         plan,events=compose(name)
+        check_players(name,plan,events)
         ticks={e.tick for e in events if e.lag==0}
         track=street_charts.build(name)
         assert track['bars']==len(plan)

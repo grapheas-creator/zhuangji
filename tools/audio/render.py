@@ -2,10 +2,11 @@
 import sys
 
 import numpy as np
-from scipy import ndimage, signal
+from scipy import ndimage
 from arrangement import PIECES, STEP, VOICES
-from engine import (RATE, ROOT, TAU, drum, encode, env, filter_audio, hz, mix,
-                    noise, pitch, played, polish, room, time)
+from engine import (RATE, ROOT, TAU, drum, encode, env, equalize, filter_audio, hz, mix,
+                    noise, pitch, played as keyboard, polish, room, time)
+from instruments import HITS, PITCHED, perform, strike
 
 
 # Inversions and suspended chords don't always take the fifth above the bass.
@@ -17,11 +18,60 @@ CAFE = {'milk','cat','lazy'}
 SPARSE = {'door','window','shutters'}
 
 
+# A phrase lasts four bars. The melodies are still written at their original
+# pitches so these changes do not affect a single score or game timestamp.
+PHRASES = {
+    'pickup':('tine',), 'verse':('electric','alto'), 'reply':('clav','trumpet'),
+    'lift':('piano','organ'), 'hook':('tine','alto'), 'finish':('bright','trumpet'),
+    'turn':('electric',),
+    'porch':('felt','violin'), 'reprise':('oboe','violin'), 'awning':('flute',),
+    'window':('folkharp','clarinet','guitar','clarinet'),
+    'door':('felt','cello','felt','muted'), 'shutters':('cello','felt','cello'),
+    'milk':('vibes','tine'), 'cat':('pizz','clarinet'), 'lazy':('flute','vibes'),
+    'seats':('harmonica','rhodes'), 'screen':('harp','section'),
+    'credits':('violin','harmonica'),
+    'sleeve':('felt','viola'), 'aisle':('guitar','oboe'), 'stars':('section','felt'),
+}
+REPLIES = {
+    'verse':'sttrumpet','reply':'bright','lift':'alto','pickup':'clav',
+    'turn':'sttrumpet','hook':'electric','porch':'flute','awning':'folkharp',
+    'milk':'pizz','lazy':'clarinet','sleeve':'harp','aisle':'piano','stars':'viola',
+    'seats':'folkharp','screen':'harmonica','credits':'harp',
+}
+HAND_PERCUSSION = {
+    'milk':{'hh_closed':'shaker','hh_pedal':'shakerb'},
+    'cat':{'hh_closed':'cabasa','snare_crossstick':'cajonedge'},
+    'lazy':{'hh_closed':'shaker','snare_crossstick':'claves'},
+    'seats':{'snare_crossstick':'block','hh_closed':'shakerb'},
+    'screen':{'snare_crossstick':'cajonedge'},
+    'sleeve':{'hh_closed':'shaker','kick_snon':'cajon'},
+    'aisle':{'snare_crossstick':'frameh'},
+    'stars':{'snare_crossstick':'cajonedge','hh_closed':'shakerb'},
+    'awning':{'hh_closed':'shakerb','snare_crossstick':'claves'},
+    'porch':{'hh_closed':'shaker'},
+    'reply':{'snare_offcenter':'claps'},
+}
+
+
+def played(inst,key,gate,muted=False,take=0):
+    if inst in HITS:
+        return strike(inst,key)
+    if inst in PITCHED:
+        return perform(inst,key,gate,damp=muted,take=take)
+    return keyboard(inst,key,gate,muted)
+
+
 def kit(bus, start, section, i):
     """Light backbeat. The hats lead into the next section and the snare
     sits just behind the bass drum. In the café the backbeat is half time."""
+    percussion=HAND_PERCUSSION.get(section,{})
     def hit(at, sound, velocity, gain, pan=0, rr=1, late=0):
-        mix(bus,drum(sound,velocity,rr),start+at*STEP+late,gain,pan)
+        if sound in percussion:
+            sample=played(percussion[sound],rr,STEP)
+            gain*=.84
+        else:
+            sample=drum(sound,velocity,rr)
+        mix(bus,sample,start+at*STEP+late,gain,pan)
 
     big = section in REFRAIN
     half = section in CAFE
@@ -215,7 +265,9 @@ def bass(bus, start, section, i, chords, following):
     if section=='lift' and i==7:
         notes = notes[:3]
     for pos,n,length in notes:
-        x = played('bass',n,length*STEP)
+        inst = ('upright' if section in CAFE or section in ('seats','awning','porch') else
+                'pizzlow' if section in ('screen','credits','aisle','stars') else 'bass')
+        x = played(inst,n,length*STEP,take=i+pos//2)
         # Reinforce the fundamental under the recorded sound and keep the
         # pluck audible on a phone with no sub-bass.
         t = np.arange(len(x))/RATE
@@ -230,22 +282,26 @@ def bass(bus, start, section, i, chords, following):
 
 
 def backing(keys, guitar, start, section, i, chords):
+    chord_voice = {'screen':'piano','cat':'vibes','lazy':'felt','stars':'piano',
+                   'porch':'felt','awning':'harp','reply':'electric'}.get(section,'rhodes')
+    strings_voice = ('harp' if section in ('awning','credits','stars') else
+                     'strum' if section in ('porch','aisle','cat','lift') else 'guitar')
     def voicing(pos):
         return VOICES[chords[0 if pos<8 else -1]]
     def comp(pos, length, volume):
         for j,n in enumerate(voicing(pos)[1:5]):
-            x = played('rhodes',n,length*STEP)
+            x = played(chord_voice,n,length*STEP)
             mix(keys,x,start+pos*STEP+.003*j,volume*(.83,1,.91,.8)[j],-.46+j*.135)
     def brush(pos, length, volume, up=False, dead=False):
         strings = voicing(pos)[5:9]
         if up:
             strings = strings[::-1][:3]
         for j,n in enumerate(strings):
-            x = played('guitar',n,length*STEP,dead)
+            x = played(strings_voice,n,length*STEP,dead,take=i+j+pos//2)
             mix(guitar,x,start+pos*STEP+.007*j,volume*(1,.79,.88,.87)[j],.42)
     def pick(pos, string, length, velocity):
         n = voicing(pos)[5+string]
-        mix(guitar,played('guitar',n,length*STEP),start+pos*STEP,velocity,.41)
+        mix(guitar,played(strings_voice,n,length*STEP),start+pos*STEP,velocity,.41)
     if section=='finish' and i<4:
         comp(0,6.2,.132)
         comp(8,6.7,.114)
@@ -343,26 +399,7 @@ def chime(n, length):
 
 
 def melody(bus, harmony, start, section, i, line, chords):
-    # Alternate phrases between the two players. The tiny intervals between
-    # the layers are intentional, the musical grid itself never moves.
-    if section in ENCORE:
-        inst = {'sleeve':'felt','aisle':'guitar','stars':'rhodes'}[section]
-    elif section in ('door','shutters','awning'):
-        inst = 'felt'
-    elif section=='porch':
-        inst='felt' if i<4 else 'piano'
-    elif section in ('window','turn'):
-        inst = 'guitar' if section!='window' or i>=8 else 'piano'
-    elif section in ('verse','cat','reprise','screen'):
-        inst = 'guitar'
-    elif section in ('seats','credits'):
-        inst = 'rhodes'
-    elif section=='finish' and i<4:
-        inst='guitar'
-    elif section in ('lift','reply','lazy'):
-        inst = 'piano' if i<4 else 'tine'
-    else:
-        inst = 'tine'
+    inst = PHRASES[section][i//4]
     for raw in line.split():
         pos, key, length = raw.split(':')
         pos,n,d = int(pos),pitch(key),int(length)
@@ -384,7 +421,9 @@ def melody(bus, harmony, start, section, i, line, chords):
                 mix(harmony,chime(n+12,gate),at+.009,.055,.31)
                 mix(harmony,played('felt',n,gate),at+.012,.11,-.24)
         primary = 'rhodes' if inst=='tine' and n>=71 else inst
-        mix(bus,played(primary,n,gate),at,level*.88,-.056)
+        concert=n-12 if section=='door' and primary=='cello' else n
+        strength=.88 if primary not in PITCHED else .82
+        mix(bus,played(primary,concert,gate,take=i+pos//2),at,level*strength,-.056)
         if section in ('door','shutters'):
             mix(bus,played('piano',n,gate*.91),at+.009,level*.35,.19)
         if section=='door' and i in (0,4,8,10,12,15) and d>=4:
@@ -432,7 +471,7 @@ def melody(bus, harmony, start, section, i, line, chords):
     }.get((section,i),'')
     for raw in reply.split():
         pos,key,d = raw.split(':')
-        x = played('tine' if inst=='guitar' else 'guitar',pitch(key),int(d)*STEP*.85)
+        x = played(REPLIES[section],pitch(key),int(d)*STEP*.85)
         mix(harmony,x,start+int(pos)*STEP,.218,-.32)
 
 
@@ -442,12 +481,12 @@ def underscore(keys, guitar, low, start, section, i, chords):
         v = VOICES[chord]
         span = 16//len(chords)
         if section=='window':
-            mix(low,played('bass',v[0]+12,STEP*(span-2)),at,.2)
+            mix(low,played('pizzlow',v[0]+12,STEP*(span-2)),at,.2)
             for j,n in enumerate(v[1:5]):
                 mix(keys,played('rhodes',n,STEP*(span-3)),at+.021*j,.085,-.35+.12*j)
             for p,j in zip([0,3,6,8,11,14],[0,1,2,3,1,2]):
                 if p<span:
-                    mix(guitar,played('guitar',v[5+j],.5),at+STEP*p,.118,.41)
+                    mix(guitar,played('harp' if i<8 else 'guitar',v[5+j],.5),at+STEP*p,.118,.41)
             continue
         if section=='door':
             mix(low,played('felt',v[0]+12,STEP*(span-1)),at,.26,-.17)
@@ -493,21 +532,6 @@ def drift(bus, intensity, period):
         dry += intensity*(wet-dry)
 
 
-def equalize(song, curves):
-    """Peaking filters (center Hz, Q, dB). Circular pre-roll for each bus."""
-    sections = []
-    for frequency, q, db in curves:
-        w = TAU*frequency/RATE
-        k = 10**(db/40)
-        alpha = np.sin(w)/(2*q)
-        b = -2*np.cos(w)
-        coef = [1+alpha*k,b,1-alpha*k,1+alpha/k,b,1-alpha/k]
-        sections.append(np.array(coef)/coef[3])
-    for i in range(2):
-        y = np.concatenate((song[-RATE:,i],song[:,i]))
-        song[:,i] = signal.sosfilt(sections,y)[RATE:]
-
-
 def score(name):
     bars = [(tag,i,chords.split('/'),line)
             for tag,section in PIECES[name] for i,(chords,line) in enumerate(section)]
@@ -532,6 +556,11 @@ def score(name):
         delay(guitar,3,.24,.63)
     delay(lead,3,.214 if dreamy else .082 if not intimate else .047,.66)
     bed = keys+guitar*1.22+echo
+    if dreamy:
+        low*=.88
+        lead*=1.09
+    if name in ('ticket','encore'):
+        low*=.90
     equalize(bed,[(395,.78,-1.2),(1700,.6,3.3)])
     equalize(lead,[(455,.89,-1.7),(1360,.52,4.0)])
     if not intimate:
@@ -559,7 +588,7 @@ def score(name):
     song *= gain[:,None]
     song = np.tanh(song/(reference*4.65))
     encode(song,name,{'shop':-19.8,'title':-20.7,'story':-22.4,'report':-23.2,
-                      'night':-23.8,'cafe':-21.6,'ticket':-21.4,'encore':-22.3}[name])
+                      'night':-23.8,'cafe':-21.6,'ticket':-21.4,'encore':-22.3}[name],bitrate='108k')
     if name=='encore':
         from listening import intros
         intros()

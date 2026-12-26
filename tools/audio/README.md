@@ -9,7 +9,9 @@
 ```sh
 python -m pip install numpy scipy soundfile
 python tools/audio/fetch.py
+python tools/audio/check_samples.py
 python tools/audio/render.py
+python tools/audio/beat_parts.py
 python tools/audio/street_render.py -j 3
 python tools/audio/charts.py
 node tools/prepare-boot-media.mjs
@@ -22,7 +24,16 @@ python tests/test_game.py -v
 - `render.py` 负责编曲，`engine.py` 处理采样、混音和响度。混响、滤波和延迟按整首长度循环。`shop` 是《店门口的风》，`cafe` 是《猫压着我手机了》。`title`、`story`、`night` 和 `report` 分别用于标题、日常剧情、失窃和报案。`ticket` 是《零号票》，在街口放映会使用。读完这一场后，同一存档的留声机可以切换到它。单独渲染时用 `python tools/audio/render.py ticket`。
 - `foley.py` 裁剪叠加拟音，并以秒为单位生成 `cues.js` 的偏移量。改营业曲时要一起更新试听片段，如 `python tools/audio/render.py shop cues`。仅改其他曲目时可按名称单独导出。
 - `chunks.mjs` 由资源构建脚本调用，读取完整的 Ogg 文件并生成 `parts.js` 中的页偏移、采样位置和校验和。客户端提前解码下一段，用音频时钟衔接。旧 WebView 如果无法单独解码这些片段，会使用原文件播放。
-- `check.py` 逐项检查成品声道、时长、峰值、循环接缝和音效边界，核对分段解码波形，并从有鼓的成品音频反测拍速。任何资源改动后都需要先重新生成 `wc/assets/resources.json`。
+- `check.py` 逐项检查成品声道、时长、峰值、循环接缝、试听和音效边界，核对分段解码波形，并从成品音频反测拍速。三首带独立打击乐的配乐按游戏内演奏时的方式叠加后测量。资源改动后先运行 `node tools/prepare-boot-media.mjs`。
+
+## 01469 配器与混音
+
+42 首沿用 01468 的曲长、速度、调性、谱面和存档键。两种模式共用的 8 首循环也重新配器，剧情和经营播放时保持循环接缝。整曲用 48 kHz 立体声 Opus，编码目标 108 kb/s VBR。三个独立演奏声部及拟音另行导出。
+
+- `ensemble.json` 固定新增的 573 条单音与敲击录音。每行依次存实际 MIDI 音高或打击乐序号、测量出的音分偏差、原文件名、Git blob。长弓、跳弓和不同力度的录音分开存放。制作用 `WC_SAMPLES` 缓存，客户端只下载混音成品。
+- `instruments.py` 对齐起音，按实音选择和调准采样区，根据时值、力度及重复次数安排演奏法和替换录音。`check_samples.py` 在下载后检查每段的波形、起音及最初的能量。
+- `orchestration.py` 按段落和乐句安排 34 首委托曲的主奏、和弦、低音、打击乐和插句。例子有《糖人的第四面》中的二胡与小提琴、《六点的玻璃》中的次中音萨克斯与电吉他，以及《铅笔绕着爪子走》里口哨和单簧管的应答。其余 8 首的演奏者见 `render.py` 的 `PHRASES` 和 `REPLIES`。
+- `street_render.py` 分别混合主奏、应答、和弦、铺底、低音和打击乐。手动控制分曲电平、空间、滤波和节拍延迟。在 `check_charts.py` 中检查所有原有事件仍由对应声部演奏，并检查音域和乐器名称。仅改配器无需改动 `rhythm-maps.js`。
 
 ## 节奏物语
 
@@ -53,6 +64,8 @@ node tools/prepare-boot-media.mjs
 《最后一排》用 `encore.ogg` 作为 24 小节的母带。`listening.py` 合成三小节的雨声和掌声，分别保存在 `encore-rain.ogg`、`encore-clap.ogg` 里。两条支线各用一段，开头叠入 7.2 秒。重听故事仍保留当时选择，切到店内配乐后只循环母带。
 
 ## 音源与许可
+
+- 新增管弦乐、键盘、拨弦与打击乐单音来自 Versilian Studios 的 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) 与 [VCSL](https://github.com/sgossner/VCSL)。另使用 [AliExpress Erhu](https://github.com/sfzinstruments/aliexpress-erhu)、Karoryfer 的 [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass)、[Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) 和 [Weresax](https://github.com/sfzinstruments/karoryfer.weresax)。这六组录音均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。实际使用的录音及版本见 `ensemble.json`。
 
 - 木吉他使用 [University of Iowa Electronic Music Studios](http://theremin.music.uiowa.edu/) 的录音，由 Nicholaus P. Brosowsky 收录于 [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments/tree/master/samples/guitar-acoustic)。按[采样许可 CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)使用。已裁剪、滤波、变调、重新编排并混音。客户端的「设置 → 配乐与音源」和音频文件的注释内也保留了署名。
 - 电钢琴使用 Jeff Learman 的 [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)。[作者许可](https://github.com/sfzinstruments/jlearman.jRhodes3d/blob/master/LICENSE)对演奏创作的音乐适用 CC0。原始采样如单独再分发适用 CC BY 4.0。
