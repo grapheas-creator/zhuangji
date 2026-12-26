@@ -1647,7 +1647,7 @@
   {
     "path": "assets/rhythm-ui.js",
     "size": 17458,
-    "sha256": "90598ee8bb5c90bbc03618a7d6b295620fcf34293d65941e2e8be4a95bb1600a"
+    "sha256": "031cb4b4879b6d814ed97aed07dd0c61a7452ee783e1e7690854da1bf8920c50"
   },
   {
     "path": "assets/rhythm.js",
@@ -1656,8 +1656,8 @@
   },
   {
     "path": "assets/game.js",
-    "size": 668919,
-    "sha256": "9119785612c62c850c68c70c100799245a477e8b98efeaf7d9f3f0e8cf075195"
+    "size": 671243,
+    "sha256": "f5a6bfaa8db542bc46dbb650eeec3a973a2828372df99446fc23cc3db4930ec6"
   },
   {
     "path": "assets/misc-stats.js",

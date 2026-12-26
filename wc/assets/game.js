@@ -4,7 +4,27 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01465';
+const APP_BUILD='01466';
+const motionSystem=window.matchMedia('(prefers-reduced-motion: reduce)');
+let motionChoice='system';
+try{motionChoice=localStorage.getItem('wcMotion')||'system';}catch{}
+const motionRules=new Map();
+function applyMotion(){
+  for(const sheet of document.styleSheets){
+    let rules;
+    try{rules=sheet.cssRules;}catch{continue;}
+    for(const rule of rules){
+      if(rule.type!==CSSRule.MEDIA_RULE)continue;
+      const query=rule.media.mediaText;
+      if(/^\(prefers-reduced-motion: *(reduce|no-preference)\)$/.test(query))motionRules.set(rule,query);
+    }
+  }
+  for(const [rule,query] of motionRules){
+    rule.media.mediaText=motionChoice==='system'?query:
+      (motionChoice==='on')===query.includes('no-preference')?'all':'not all';
+  }
+}
+applyMotion();
 // 缓存的旧入口会直接加载 game.js。只刷新一次，避免 CDN 更新期间反复跳转。
 if(!window.WCAssets){
   const entry=new URL(location.href);
@@ -2557,7 +2577,8 @@ const SpriteVid=(function(){
     const W=9*scale,H=16*scale;
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
     const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});
-    if(!gl||gl.isContextLost())return null;
+    if(!gl)return softwarePortrait(canvas,key,uri);
+    if(gl.isContextLost())return null;
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const prog=gl.createProgram();
@@ -2575,6 +2596,31 @@ const SpriteVid=(function(){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'tex'),0);
     const px=gl.getUniformLocation(prog,'px');
+    return videoLoop(canvas,key,uri,v=>{
+      gl.uniform2f(px,1/v.videoWidth,1/v.videoHeight);
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
+      gl.viewport(0,0,W,H);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    },()=>{gl.deleteBuffer(buf);gl.deleteTexture(tex);gl.deleteProgram(prog);});
+  }
+  function softwarePortrait(canvas,key,uri){
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return null;
+    const w=canvas.width=Math.min(canvas.width,288),h=canvas.height=w*16/9;
+    return videoLoop(canvas,key,uri,v=>{
+      ctx.drawImage(v,0,0,w,h);
+      const img=ctx.getImageData(0,0,w,h),d=img.data;
+      for(let i=0;i<d.length;i+=4){
+        const edge=Math.max(d[i],d[i+2]),green=d[i+1]-edge;
+        if(green>0)d[i+1]=edge;
+        const t=Math.min(1,Math.max(0,(green+5)/46));
+        d[i+3]=255*(1-t*t*(3-2*t));
+      }
+      ctx.putImageData(img,0,0);
+    });
+  }
+  function videoLoop(canvas,key,uri,render,release){
     let v=(window.PORTRAIT_VIDS||{})[key];
     if(!v){
       v=document.createElement('video');
@@ -2591,11 +2637,7 @@ const SpriteVid=(function(){
       frame=null;
       if(dead||v.paused)return;
       if(v.readyState>=2){
-        if(!painted)gl.uniform2f(px,1/(v.videoWidth||1080),1/(v.videoHeight||1920));
-        gl.bindTexture(gl.TEXTURE_2D,tex);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
-        gl.viewport(0,0,W,H);
-        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        render(v);
         if(!painted){painted=true;canvas.style.background='';}
       }
       schedule();
@@ -2616,7 +2658,7 @@ const SpriteVid=(function(){
       },
       destroy(){
         dead=true;api.pause();
-        gl.deleteBuffer(buf);gl.deleteTexture(tex);gl.deleteProgram(prog);
+        release?.();
       }
     };
     return api;
@@ -8260,7 +8302,7 @@ function applyPaste(){
 /* 安装和存档在点按时完成。特写只负责这次画面交接，不持有订单数据。 */
 let _benchDemoT=0,_benchStageT=0,_benchDemoOn=false;
 function reducedMotion(){
-  return document.body.classList.contains('no-motion')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return document.body.classList.contains('no-motion')||motionChoice==='off'||(motionChoice!=='on'&&motionSystem.matches);
 }
 function clearBenchDemo(){
   clearTimeout(_benchDemoT);
@@ -9672,7 +9714,7 @@ function playDayOpen(info,onDone){
   };
   /* 系统关了动画也照样显示这一页，只是不做淡入淡出：
      换天的日期对玩家是信息，不该因为「减少动态效果」就整个跳过。 */
-  const reduce=(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduce=reducedMotion();
   if(document.getElementById('dayOpen')){finish();return;}
   const ov=document.createElement('div');
   ov.className='dayopen';ov.id='dayOpen';
@@ -9801,6 +9843,12 @@ function openSettings(replayGuide=false){
       <button type="button" id="setMute"></button>
     </div>
     ${row('music','音乐')+row('sfx','音效')+row('voice','语音')}
+    <label class="setVersion">游戏动效
+      <select id="setMotion" style="color:inherit;font:inherit;padding:6px;background:#fff7fa;border:1px solid #eeb8cc;border-radius:10px">
+        <option value="system">跟随系统（${motionSystem.matches?'已关闭':'已开启'}）</option>
+        <option value="on">始终开启</option><option value="off">关闭</option>
+      </select>
+    </label>
     <div class="setVersion">
       <div>内容 ${APP_BUILD}　客户端 ${shell}</div>
       <button type="button" id="setCheckUpd">检查更新</button>
@@ -9830,6 +9878,13 @@ function openSettings(replayGuide=false){
   document.body.appendChild(ov);
   requestAnimationFrame(()=>ov.classList.add('on'));
   const mute=ov.querySelector('#setMute');
+  const motion=ov.querySelector('#setMotion');
+  motion.value=motionChoice;
+  motion.onchange=()=>{
+    motionChoice=motion.value;
+    applyMotion();
+    try{localStorage.setItem('wcMotion',motionChoice);}catch{toast('本次生效，无法保存动效设置');}
+  };
   function refresh(){
     mute.textContent=WCAudio.muted?'解除静音':'全部静音';
     mute.setAttribute('aria-pressed',String(WCAudio.muted));
@@ -10659,6 +10714,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01466':['修复尚未完成手办合影时街坊番外打不开的问题。','设置中可将游戏动效设为始终开启。显卡加速不可用时，动态立绘会切换到软件绘制。'],
     '01465':['旺财的剧情头像露出双耳，保留每句对白对应的神态。'],
     '01464':['某菇和神秘人的 60 句对白换成日语配音，台词仍然显示中文。','手办铺、街坊番外和短片《再来两遍》同步更新，可以在「回忆」中重温。'],
     '01463':['四档恢复原有菱形标记，曲名旁单独标注整首歌的难度。','同一首歌在剧情和自由演奏里共用评级。谱面、判定和成绩保持不变。'],

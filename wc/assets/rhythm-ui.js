@@ -131,13 +131,13 @@ window.WCRhythmUI=(()=>{
           <i>${iconArt}</i><span><b>${item.title}</b>
           <small>${item.figures?'手办合影':'第 '+(job.index+1)+' 话之后'} · ${item.who}</small></span>
           ${unread(item)?'<em>未读</em>':icon('done')}</button>`;
-      }).join('');
+      });
       if(state.journal.completed.seat&&!state.life.catTogether)
         rows.push(`<button class="rh-entry" data-act="figure"><i>${icon('book')}</i><span>
           <b>手办合影</b><small>${WCFriends.together(state)?'让「不是阿妈」用四足或坐姿和旺财同框。':'收集旺财和不是阿妈，解锁合影番外。'}</small>
           </span><em>去看看</em></button>`);
       return panel('街坊番外',`已读 ${open.length-n} / ${WCRhythmShorts.stories.length} 篇`,
-        switcher+(rows||empty('读完第 2 话，就有第一篇番外了。')));
+        switcher+(rows.join('')||empty('读完第 2 话，就有第一篇番外了。')));
     }
     const items=[], b=state.journal.completed;
     const entry=(t,s,act,k='book',unread=false)=>`<button class="rh-entry${unread?' rh-unread':''}" ${act}>${icon(k)}<span>${t}<small>${s}</small></span>${icon('next')}</button>`;
