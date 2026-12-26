@@ -28,6 +28,8 @@ aside{position:sticky;top:clamp(28px,4.5vw,60px);align-self:start;min-width:0}
 .brand:after{width:40px}
 h1{font:900 clamp(48px,5vw,66px)/1.17 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.08em;margin:9px 0 12px}
 .summary{color:var(--faint);margin:0 0 24px;font-size:14px}
+.five{display:inline-flex;align-items:center;gap:7px;color:var(--petal);font-weight:600;font-size:14px;text-decoration:none;padding:7px 0;margin:-14px 0 15px}
+.five svg{width:1.22em;height:1.22em}
 .links{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--faint)}
 .download{display:inline-flex;align-items:center;gap:8px;border-radius:32px;padding:12px 20px;text-decoration:none;color:#331a28;background:#ffc0b5;font-weight:700}
 a:hover{color:white;text-decoration-color:currentColor}
@@ -80,7 +82,7 @@ aside{position:static;padding-bottom:28px;display:grid;align-items:center;grid-t
 .cover{width:88%;margin:0}
 h1{font-size:clamp(30px,8.5vw,48px);letter-spacing:.04em;margin:9px 0}
 .brand{font-size:12px;letter-spacing:.08em;gap:6px}.brand:before{width:10px}.brand:after{display:none}
-.summary{margin:0;font-size:13px}
+.summary{margin:0;font-size:13px}.five{margin:2px 0 -5px;font-size:13px}
 .links{grid-column:1/-1;gap:16px}
 .heading{margin-bottom:10px}
 .filter{margin-bottom:8px}
@@ -106,7 +108,8 @@ footer{padding-top:10px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
 <main>
 <aside>
 <div class="cover"><img src="../wc/assets/rhythm/screw.webp" alt="旺财在落满樱花的工作台前" width="460" height="460"></div>
-<div><div class="brand">旺财装机店 · 原声集</div><h1>节奏物语</h1><p class="summary">42 首曲目 · 42 分 07 秒</p></div>
+<div><div class="brand">旺财装机店 · 原声集</div><h1>节奏物语</h1><p class="summary">42 首曲目 · 42 分 07 秒</p>
+<a class="five" href="five/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M9.5 6.9 17 12l-7.5 5.1z"/></svg>看五首连播 · 38 秒</a></div>
 <div class="links">
 <a class="download" id="zip" href="https://raw.githubusercontent.com/grapheas-creator/zhuangji/f40bf4905d8ad5831d77c385f2fc2152c512fff1/01470/Wangcai-01470-Music-42.zip">
 <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>下载全曲 · 61 MB</a>
