@@ -23,18 +23,20 @@ window.WCRhythmUI=(()=>{
   const badge=x=>String(x).padStart(2,'0');
   const tabs={orders:'故事',tunes:'曲目',book:'回忆',life:'生活',shelf:'收藏'};
   const divider=`<i class="rh-star">✦</i>`;
-  const track=k=>WCAudio.tracks[k];
-  // 旺财同谱沿用成绩。更换谱面的三档分开记分，旧档不影响新纪录。
+  const track=k=>WCBeat.songs[k]?.title||WCAudio.tracks[k];
+  // 换歌的章节仍展示旧成绩。原曲和自由演奏保留各自的存档键。
   const originalKey=(job,level)=>job.key+'_'+level;
-  const storageKey=(job,level)=>originalKey(job,level)+(level?'_v2':'');
+  const oldKey=(job,level)=>originalKey(job,level)+(level?'_v2':'');
+  const replaced=job=>WCBeat.songs[job.song]?.chapter===job.key;
+  const storageKey=(job,level)=>replaced(job)?originalKey(job,level)+'_'+job.song:oldKey(job,level);
   function difficultyTag(song){
     const label=WCBeat.songDifficulty[song];
     return `<i class="rh-difficulty" data-difficulty="${label}" aria-label="曲目难度 ${label}">${label}</i>`;
   }
   function record(job,level,r){
     const best=r.best[storageKey(job,level)];
-    const old=level&&r.best[originalKey(job,level)];
-    return {best,old,label:best?'最佳 '+best.grade:old?'旧谱 '+old.grade:''};
+    const old=(replaced(job)&&r.best[oldKey(job,level)])||(level&&r.best[originalKey(job,level)]);
+    return {best,old,label:best?'最佳 '+best.grade:old?(replaced(job)?'旧曲 ':'旧谱 ')+old.grade:''};
   }
   function shell(tab,body,r,origin){
     const bell=key=>{
@@ -94,19 +96,45 @@ window.WCRhythmUI=(()=>{
       <i class="rh-thumb"><img src="${k==='record'?WCPeople.picture(k):WCRhythmArt.path(k)}" alt="">${top?`<i>${top}</i>`:''}</i>
       <span><b>${title}</b><small>${sub}</small></span><strong>${line}</strong>${icon('next')}</button>`;
   }
-  const rowArt={shop:'screw',story:'cpu',cafe:'wire',title:'office',ticket:'light',encore:'light',night:'card',report:'card'};
-  function tunes(r,jobs){
-    const unique=[...new Set(jobs.slice(0,r.cursor).map(x=>x.song))];
-    const list=unique.map(song=>{
+  const rowArt={shop:'screw',story:'cpu',cafe:'wire',title:'office',ticket:'light',encore:'light',night:'card',report:'card',
+    ...Object.fromEntries(Object.entries(WCBeat.songs).filter(([,s])=>s.art).map(([id,s])=>[id,s.art]))};
+  function tuneCover(song,ep,photosSeen){
+    if(ep?.cover)return ep.cover;
+    const photos={reserve:'butter',paw:'trace',margin:'call',ticket:'record',sheet:'mojie',
+      voucher:'chenmo',butter:'cafe',rewind:'dad'};
+    if(photosSeen.has(photos[song]))return WCPeople.picture(photos[song]);
+    const scenes={title:'wangcai-footage',story:'wangcai-shaken',report:'rhythm/office',menu3:'ama-cups',night:'people-mogu',
+      silent:'wangcai-call',dot:'wangcai-tease',bleachers:'officer-liu',drawer:'wangcai-listen',
+      lesson:'vlog/fasten',invite:'vlog/setup',encore:'vlog/reveal',dawn:'vlog/power'};
+    return scenes[song]?WCAssets.url('assets/'+scenes[song]+'.webp'):WCRhythmArt.path(rowArt[song]);
+  }
+  function tunes(r,jobs,rank='全部'){
+    const unlocked=jobs.slice(0,r.cursor);
+    const photosSeen=new Set(WCPeople.unlocked(state.journal));
+    const entries=unlocked.filter(({song})=>rank==='全部'||rank===WCBeat.songDifficulty[song]||
+      rank==='新曲'&&WCBeat.songs[song].chapter);
+    const list=entries.map(({song,index,ep})=>{
       const {best,old}=record({key:'song_'+song},r.level,r);
-      const duration=WCBeat.bar*WCBeat.songs[song].bars;
+      const {bar,bpm}=WCBeat.timing(song);
+      const duration=bar*WCBeat.songs[song].bars;
       const score=best?best.score.toLocaleString('zh-CN'):old?'旧谱 '+old.grade:'尚未挑战';
-      return row(rowArt[song],track(song)+difficultyTag(song),`整曲 · ${Math.round(duration)} 秒 · ${score}`,
-        'data-song="'+song+'"','',best?.grade||'');
+      return `<div class="rh-tune">
+        <button class="rh-audition" data-listen="${song}" aria-label="试听《${track(song)}》" aria-pressed="false">
+          <img loading="lazy" src="${tuneCover(song,ep,photosSeen)}" alt=""><i>${icon('play')}<b></b></i>
+        </button>
+        <button class="rh-row" data-song="${song}"><span><b>${track(song)}</b>${difficultyTag(song)}
+          <small>${bpm} BPM · ${Math.round(duration)} 秒 · ${score}</small></span>
+          <strong>${best?.grade||'<i>'+badge(index+1)+'</i>'}</strong>${icon('next')}</button></div>`;
     }).join('');
-    return panel('自由演奏',unique.length+' / 8 首',`<p>过关后解锁整曲。曲名旁标注的是整首歌的难度。</p>
+    const filters=['全部','新曲','简单','适中','较难','挑战'];
+    return `<section class="rh-list rh-album">
+      <div class="rh-label"><b>自由演奏</b><span>已解锁 ${unlocked.length} / ${jobs.length} 首</span></div>
       <div class="rh-badges">${WCBeat.levels.map((m,i)=>`<button data-level="${i}" aria-pressed="${i===r.level}">${m.name}</button>`).join('')}</div>
-      ${list||empty('先去看第一话吧。')}`);
+      <div class="rh-ranks" role="group" aria-label="按曲目难度筛选">${filters.map(k=>`<button data-rank="${k}" aria-pressed="${rank===k}">${k}</button>`).join('')}</div>
+      <div class="rh-sampler"><span>点封面试听 · 点曲名演奏</span>
+        <button data-act="shuffle" ${entries.length?'':'disabled'}>${icon('tunes')}随机一首</button></div>
+      <div class="rh-scroll">${list||empty(rank==='新曲'?'完成第五话，解锁第一首新曲。':unlocked.length?'还没有解锁这个难度的曲子。':'每完成一话，解锁一首整曲。')}</div>
+    </section>`;
   }
   const empty=line=>`<div class="rh-empty">${divider}<p>${line}</p><button class="rh-go" data-tab="orders">前往故事</button></div>`;
   function memoryLabel(id,seen){
@@ -145,7 +173,7 @@ window.WCRhythmUI=(()=>{
       const {ep,index,key}=job, route=WCRhythmBook.prompt(ep)?.labels[b[key]?.choice];
       const flags=WCBeat.levels.map((m,i)=>{
         const {best,old}=record(job,i,r);
-        return best?m.name+' '+best.grade:old?m.name+' 旧谱 '+old.grade:'';
+        return best?m.name+' '+best.grade:old?m.name+(replaced(job)?' 旧曲 ':' 旧谱 ')+old.grade:'';
       }).filter(Boolean).join(' · ');
       items.push(`<div class="rh-page-entry">
         <div class="rh-label"><b>${badge(index+1)}　${job.title}</b><span>${job.who}</span></div>

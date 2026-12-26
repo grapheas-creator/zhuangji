@@ -398,7 +398,7 @@
 
   // 在一串对白、微信和选择卡之间保留当前配乐，不短暂切回营业曲。
   function scene(){
-    if(byId('rhStage'))return 'rhythm';
+    if(byId('rhStage')||byId('rhHome')?.dataset.audition)return 'rhythm';
     const plot=byId('plotEvent');
     if(plot){
       if(plot.dataset.music)return plot.dataset.music;

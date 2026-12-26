@@ -9,6 +9,11 @@ window.WCBeat=(()=>{
   ];
   const beat=WCRhythmMaps.step*4, bar=beat*4;
   const songs=WCRhythmMaps.songs;
+  function timing(song){
+    const track=songs[song], bpm=track.bpm||60/beat;
+    const step=track.bpm?15/bpm:WCRhythmMaps.step;
+    return {bpm,step,beat:step*4,bar:step*16};
+  }
   // 按完整乐曲的节奏、乐句变化和持续时间评定。同曲的节选和四档共用。
   const songDifficulty=Object.freeze({
     night:'简单',    // 短曲，低音的脉搏清楚
@@ -18,27 +23,32 @@ window.WCBeat=(()=>{
     title:'较难',    // 从平缓前奏进入密集副歌
     story:'较难',    // 吉他 3+3+2 与正拍交错
     encore:'较难',   // 独奏后逐层加入声部
-    shop:'挑战'      // 48 小节，副歌切分连续出现
+    shop:'挑战',     // 48 小节，副歌切分连续出现
+    ...Object.fromEntries(Object.entries(songs).filter(([,t])=>t.rank).map(([id,t])=>[id,t.rank]))
   });
   function sheet(song,level=0,from=0,bars=songs[song].bars-from){
     const mode=levels[level], track=songs[song];
     if(!mode||!track||!Number.isInteger(from)||!Number.isInteger(bars)||
       from<0||bars<1||from+bars>track.bars)throw new Error('谱面段落无效');
+    const {step,beat,bar,bpm}=timing(song), swing=track.swing||0;
+    // 与离线演奏共用同一个摇摆网格。长按尾部也要按实际拍位换算。
+    const time=t=>(t+Math.min(t%4,4-t%4)*swing)*step;
     const notes=[];
     for(const v of track.notes[level]){
       const tick=Math.floor(v/32)-16*from;
       if(tick<0||tick>=bars*16)continue;
-      const at=tick*WCRhythmMaps.step, hand=v>>4&1, hold=v&15;
+      const at=time(tick), hand=v>>4&1, hold=v&15;
       const both=notes.length&&notes.at(-1).at===at;
       if(both)notes.at(-1).both=true;
-      notes.push({at,hand,end:at+hold*WCRhythmMaps.step,hold:hold>0,both:!!both});
+      notes.push({at,hand,end:time(tick+hold),hold:hold>0,both:!!both});
     }
     const duration=bars*bar;
-    return {notes,song,level,mode,from,bars,start:from*bar,duration,
+    return {notes,song,level,mode,from,bars,beat,bar,bpm,start:from*bar,duration,
       percussion:level>=track.percussionFrom};
   }
   const goal=(n,level)=>Math.ceil(n*[20,50,65,80][level]/100);
-  const ceiling=page=>Math.round(300*page.bars*page.mode.rate);
+  // 旧曲每 2.4 秒 300，变速曲按相同的每秒报酬结算。
+  const ceiling=page=>Math.round(125*page.duration*page.mode.rate);
   function tally(page,stats){
     const {perfect,good,ok,best,extra}=stats, total=page.notes.length;
     const hits=perfect+good+ok;
@@ -135,5 +145,5 @@ window.WCBeat=(()=>{
     }
     return {advance,down,up,finish,notes,stats,keys,get first(){return first;}};
   }
-  return {levels,songs,songDifficulty,beat,bar,sheet,goal,ceiling,tally,create,suggestOffset};
+  return {levels,songs,songDifficulty,beat,bar,timing,sheet,goal,ceiling,tally,create,suggestOffset};
 })();

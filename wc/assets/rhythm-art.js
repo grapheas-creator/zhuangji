@@ -262,7 +262,14 @@ window.WCRhythmArt=(()=>{
       night:['card','wire','screw','office'],report:['wire','card','screw','light'],
       ticket:['office','screw','card','light'],encore:['screw','office','card','light']
     };
-    return car==='tractor'?[...list[song].slice(0,3),'tractor']:list[song];
+    let shots=list[song];
+    if(!shots){
+      const {art,bpm}=WCBeat.songs[song];
+      const middle=['screw','cpu','wire','card'].filter(k=>k!==art);
+      shots=[art,middle[bpm%middle.length],middle[(bpm+1)%middle.length],
+        art==='light'||art!=='office'&&bpm%2?'office':'light'];
+    }
+    return car==='tractor'?[...shots.slice(0,3),'tractor']:shots;
   }
   return {path,scene,picture,prepare,sequence,cover};
 })();

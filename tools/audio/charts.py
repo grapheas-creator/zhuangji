@@ -5,6 +5,7 @@ from pathlib import Path
 
 from arrangement import PIECES, STEP
 from beat_parts import PARTS
+import street_charts
 
 DEST = Path(__file__).resolve().parents[2] / "wc/assets/rhythm-maps.js"
 
@@ -201,6 +202,7 @@ def build(song, sections):
 
 if __name__ == '__main__':
     data = dict(step=STEP, songs={k:build(k, v) for k, v in PIECES.items()})
+    data['songs'].update(street_charts.all_songs())
     out = ('// 由 tools/audio/charts.py 导出。每个数为拍位 × 32 + 轨道 × 16 + 长度。\n'
            'window.WCRhythmMaps='+json.dumps(data, separators=(',', ':'))+';\n')
     if '--check' in sys.argv:

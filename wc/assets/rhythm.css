@@ -161,6 +161,29 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhHome :is(.rh-row,.rh-entry,.rh-disc)>span{flex:1}
 #rhHome .rh-thumb{height:3.52em;width:3.52em;border-radius:.87em;overflow:hidden;box-shadow:0 4px 6px #97617247}
 #rhHome .rh-thumb img{width:100%;height:100%;object-fit:cover}
+/* 曲库固定筛选区，列表独立滚动。封面只试听，点右侧才进选曲。 */
+#rhHome .rh-album{gap:.46em}
+#rhHome .rh-album .rh-badges{margin-top:.16em}
+#rhHome .rh-ranks,#rhHome .rh-sampler,#rhHome .rh-tune{display:flex;align-items:center}
+#rhHome .rh-ranks{gap:.2em;padding:.18em;background:#f2e1de;border-radius:1.2em}
+#rhHome .rh-ranks button{flex:1;--rad:1.2em;padding:.46em 0;font-size:.82em;color:#895869}
+#rhHome .rh-ranks button[aria-pressed=true]{color:#9b2b50;background:#fffdf9;box-shadow:0 2px 6px #60264227}
+#rhHome .rh-sampler{justify-content:space-between;color:var(--muted);font-size:.79em;border-bottom:1px dashed #e5c5c0}
+#rhHome .rh-sampler button{color:#aa2e53;padding:.5em .16em .62em .6em}
+#rhHome .rh-tune{gap:.72em;border-bottom:1px dashed #ebcbca}
+#rhHome .rh-tune .rh-row{flex:1;gap:.27em;min-height:5.04em;padding:.55em 0;border:none}
+#rhHome .rh-tune strong i{font:700 .76em var(--num);color:#aa7c88}
+#rhHome .rh-tune .rh-row span{min-width:0}
+#rhHome .rh-tune .rh-row small{font-size:.75em}
+#rhHome .rh-audition{--rad:.84em;width:3.65em;height:3.65em;overflow:hidden;box-shadow:0 .15em .4em #80456236}
+#rhHome .rh-audition img{width:100%;height:100%;object-fit:cover}
+#rhHome .rh-audition i{position:absolute;inset:0;display:grid;place-items:center;background:#361d3e44;color:#fff}
+#rhHome .rh-audition svg{width:1.75em;height:1.75em;padding:.38em;background:#32192cad;border-radius:50%;border:1px solid #fff9}
+#rhHome .rh-audition[aria-pressed=true] i{background:#962548ab}
+#rhHome .rh-audition[aria-pressed=true] svg{display:none}
+#rhHome .rh-audition[aria-pressed=true] b{width:1em;height:1em;border-radius:.18em;background:white}
+#rhHome .rh-audition[aria-pressed=true]{box-shadow:0 0 0 2px #ffeff2,0 0 0 4px #c54469}
+#rhHome .rh-album .rh-scroll{padding:.28em .28em 1em;margin:-.24em}
 #rhHome :is(.rh-row,.rh-entry) small{font:500 .81em/1.48 var(--ui);display:block;color:var(--muted);margin-top:.25em}
 #rhHome .rh-row>strong{color:#bf3956;font:bold italic 1.28em var(--num)}
 #rhHome :is(.rh-entry,.rh-disc)>svg,#rhHome .rh-row>svg{color:#c05266}

@@ -8,6 +8,7 @@ window.WCRhythm=(()=>{
   let root,previous,jobs,r,stage,tab,extra,artFrame,choiceHandler,screen;
   // 设置和返场只保留当前会话的来源页，返回后回到原来的歌或手记。
   let fromSettings,fromList,showShorts;
+  let rank='全部',audition=null,lastPick='';
   const current=()=>jobs[r.cursor];
   function store(){
     if(!root)return;
@@ -126,6 +127,7 @@ window.WCRhythm=(()=>{
     r=data?.r||{cursor:0,level:0,plays:0,speed:1,offset:0,heard:{},choices:{},best:{}};
     WCJournal.restore(state);
     extra=null;stage=null;choiceHandler=null;fromList=fromSettings=null;
+    rank='全部';lastPick='';
     root=document.createElement('div');root.id='rhHome';
     root.setAttribute('aria-label','节奏物语');
     const wings=document.createElement('div');
@@ -145,6 +147,7 @@ window.WCRhythm=(()=>{
     else home();
   }
   function leave(){
+    stopListen();
     store();cancelAnimationFrame(artFrame);
     window.MusicPlayer?.pause();window.MusicPlayer?.close();
     root.remove();root=null;document.getElementById('rhWings')?.remove();
@@ -154,6 +157,7 @@ window.WCRhythm=(()=>{
     __GRAMO.sync();showTitle();WCAudio.checkScene();
   }
   function view(which,html,pic){
+    stopListen();
     cancelAnimationFrame(artFrame);
     screen=which;
     root.dataset.screen=which;
@@ -196,7 +200,7 @@ window.WCRhythm=(()=>{
     if(which==='orders'){
       body=ui.details(job,r,done);
       if(done)body=`<div class="rh-final">故事已读完 · 去回忆重温吧</div>`+body;
-    }else body=ui[which](r,jobs,showShorts);
+    }else body=ui[which](r,jobs,which==='tunes'?rank:showShorts);
     const origin=which==='settings'?fromSettings:fromList;
     view('menu',ui.shell(which,body,r,origin?.tab),shot);
     if(which==='orders')WCFigure.decorate(root,state);
@@ -459,12 +463,82 @@ window.WCRhythm=(()=>{
       remember(ep.key,0);store();home('shelf');WCFigure.open(state);
     });
   }
+  // 试听也走演奏的音频总线。切歌时旧片段即使稍后解码完也不能出声。
+  function stopListen(){
+    if(!audition)return;
+    const {button,sources,gain}=audition;
+    audition=null;
+    document.removeEventListener('visibilitychange',stopListen);
+    for(const node of sources){
+      node.onended=null;
+      node.stop();
+      node.disconnect();
+    }
+    gain?.disconnect();
+    button.setAttribute('aria-pressed','false');
+    delete root.dataset.audition;
+    WCAudio.checkScene();
+  }
+  async function listen(button){
+    const song=button.dataset.listen;
+    if(!jobs.slice(0,r.cursor).some(x=>x.song===song))return;
+    const same=audition?.button===button;
+    stopListen();
+    if(same)return;
+    if(WCAudio.muted||!WCAudio.levels.music){toast('请先在设置里开启音乐');return;}
+    const entry=audition={button,sources:[]};
+    const alive=()=>entry===audition;
+    root.dataset.audition=song;
+    document.addEventListener('visibilitychange',stopListen);
+    button.setAttribute('aria-pressed','true');
+    try{
+      const {ctx,music}=WCAudio.beatBus();
+      const track=WCBeat.songs[song],{bar}=WCBeat.timing(song);
+      const at=track.hook??Math.floor(track.bars/8)*4;
+      const duration=bar*Math.min(Math.round(10/bar),track.bars-at);
+      const clips=await WCScore.excerpt(ctx,song,at*bar,duration,alive);
+      if(!alive())return;
+      const start=ctx.currentTime+.035, gain=entry.gain=ctx.createGain();
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(1,start+.065);
+      gain.gain.setValueAtTime(1,start+duration-.48);
+      gain.gain.linearRampToValueAtTime(0,start+duration);
+      gain.connect(music);
+      for(const c of clips){
+        const node=ctx.createBufferSource();
+        node.buffer=c.buffer;
+        node.connect(gain);
+        node.start(start+c.at,c.offset,c.length);
+        entry.sources.push(node);
+      }
+      entry.sources.at(-1).onended=()=>{if(alive())stopListen();};
+    }catch{
+      if(alive()){stopListen();toast('试听没有加载成功，请再试一次');}
+    }
+  }
+  function selectSong(song){
+    if(!jobs.slice(0,r.cursor).some(x=>x.song===song))return;
+    lastPick=song;
+    fromList=locationInMenu();
+    extra={extra:true,key:'song_'+song,song,from:0,bars:WCBeat.songs[song].bars,who:'街坊'};
+    home();
+  }
   function click(e){
     if(!root||stage||Scene.busy()||document.getElementById('figureView'))return;
     const btn=e.target.closest('button');
     if(!btn?.isConnected||btn.disabled)return;
     const d=btn.dataset,job=extra||current(),b=state.journal;
     const old=k=>jobs.find(x=>x.key===k&&x.index<r.cursor);
+    if(tab==='tunes'){
+      if(d.listen)return listen(btn);
+      if(d.rank){rank=d.rank;return home('tunes');}
+      if(d.act==='shuffle'){
+        const songs=[...root.querySelectorAll('[data-song]')].map(el=>el.dataset.song);
+        const skip=audition?.button.dataset.listen||lastPick;
+        const pool=songs.filter(k=>k!==skip||songs.length===1);
+        return selectSong(pool[Math.floor(Math.random()*pool.length)]);
+      }
+    }
     if(tab==='book'&&d.collection){
       showShorts=d.collection==='shorts';
       home('book');
@@ -481,6 +555,7 @@ window.WCRhythm=(()=>{
     }
     if(d.life&&tab==='life')return WCRhythmLife.click(d,state,()=>{store();home('life',true);});
     if(d.tab){
+      if(d.tab==='tunes'&&tab==='orders'&&fromList?.tab==='tunes')return goBack();
       if(d.tab==='life')WCRhythmLife.reset(state);
       if(d.tab!=='book')showShorts=false;
       fromSettings=fromList=extra=null;
@@ -496,14 +571,8 @@ window.WCRhythm=(()=>{
     else if(d.side&&tab==='book')catchup(d.side);
     else if(d.fill&&tab==='book')catchup(d.fill,true);
     else if(d.serial&&tab==='book')serial();
-    else if(d.song){
-      const song=d.song;
-      if(jobs.slice(0,r.cursor).some(x=>x.song===song)){
-        fromList=locationInMenu();
-        extra={extra:true,key:'song_'+song,song,from:0,bars:WCBeat.songs[song].bars,who:'街坊'};
-        home();
-      }
-    }else if(d.letter)letter(d.letter);
+    else if(d.song)selectSong(d.song);
+    else if(d.letter)letter(d.letter);
     else if(d.replay){
       const item=old(d.replay);
       if(item){

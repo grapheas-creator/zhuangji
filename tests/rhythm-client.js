@@ -40,7 +40,7 @@ async ({route=0,caseName='journey'})=>{
     const page=WCBeat.sheet(job.song,level,job.from,job.bars);
     const begin=performance.now();
     let value=begin;
-    const at=seconds=>value=begin+(WCBeat.bar+.07+seconds)*1000;
+    const at=seconds=>value=begin+(page.bar+.07+seconds)*1000;
     performance.now=()=>value;
     try{
       action(options.again?'again':'start');
@@ -269,7 +269,7 @@ async ({route=0,caseName='journey'})=>{
   click('[data-tab=shelf]');
   need('[data-act=figure]:enabled');need('[data-act=film]');
   click('[data-tab=tunes]');
-  ensure(document.querySelectorAll('[data-song]').length===8,'曲目');
+  ensure(document.querySelectorAll('[data-song]').length===42,'曲目');
   click('[data-tab=orders]');
   need('.rh-final');
   return [save().r.cursor,Object.keys(save().r.best).length,WCPeople.unlocked(state.journal).length,

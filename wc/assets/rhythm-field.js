@@ -42,9 +42,9 @@ window.WCBeatField=(canvas,page,game,speed,calm)=>{
     c.fillStyle=plate;c.fillRect(0,line,W,H-line);
     const l=x(-.5,line),r=x(.5,line),m=W/2;
     poly([x(-.5,0),0,x(.5,0),0,r,line,l,line],road);
-    const first=Math.floor(t/WCBeat.beat);
-    for(let beat=first;beat<first+Math.ceil(travel/WCBeat.beat)+1;beat++){
-      const f=1-(beat*WCBeat.beat-t)/travel;
+    const first=Math.floor(t/page.beat);
+    for(let beat=first;beat<first+Math.ceil(travel/page.beat)+1;beat++){
+      const f=1-(beat*page.beat-t)/travel;
       if(f<0||f>1)continue;
       const low=y(f);
       stroke(x(-.5,low),low,x(.5,low),low,beat%4?'#eecbff30':'#ffe8d56b',unit*(beat%4?1:1.8));

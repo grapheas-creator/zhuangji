@@ -454,6 +454,54 @@ class GameTests(unittest.TestCase):
     def test_rhythm_job_scenes_and_routes(self):
         self.assertEqual(self.rhythm_run("steps"), [42, 6])
 
+    def test_rhythm_new_tunes_on_legacy_save(self):
+        self.rhythm_run('steps')
+        self.js("""()=>{
+          WCRhythm.back();
+          if(WCAudio.muted)WCAudio.toggleMute();
+          const d=JSON.parse(localStorage.pcbs2_rhythm_v1);
+          d.r.cursor=42;
+          d.r.best.c1d4_0={score:991000,grade:'S',combo:21};
+          d.r.best.c1d4_1_v2={score:835000,grade:'B',combo:36};
+          d.r.best.song_title_0={score:1000000,grade:'AP',combo:60};
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(d);
+        }""")
+        p=self.p
+        p.set_viewport_size({"width":390,"height":844})
+        p.click('#tRhythm')
+        p.click('.rh-nav [data-tab=tunes]')
+        self.assertEqual(p.locator('[data-song]').count(),42)
+        self.assertIn('AP',p.locator('[data-song=title]').inner_text())
+        self.assertTrue(self.js("""async()=>{
+          const images=Array.from(document.querySelectorAll('[data-listen] img'));
+          await Promise.all(images.map(im=>{im.loading='eager';return im.decode();}));
+          return images.length===42&&images.every(im=>im.naturalWidth>0);
+        }"""))
+        p.click('[data-rank=新曲]')
+        self.assertEqual(p.locator('[data-song]').count(),34)
+        p.click('[data-listen=invite]')
+        p.click('[data-listen=watch]')
+        p.wait_for_function("rhHome.dataset.audition==='watch'&&WCAudio.status.theme==='rhythm'")
+        self.assertEqual(p.locator('[data-listen][aria-pressed=true]').count(),1)
+        p.click('[data-rank=挑战]')
+        self.assertTrue(self.js("!rhHome.dataset.audition&&WCAudio.status.theme==='shop'"))
+        self.assertTrue(self.js("""Array.from(document.querySelectorAll('[data-song]')).every(
+            el=>WCBeat.songDifficulty[el.dataset.song]==='挑战')"""))
+        p.click('[data-listen=orbit]')
+        p.click('[data-act=shuffle]')
+        self.assertNotEqual(p.locator('.rh-order h2').inner_text(),'耳机里的失重区')
+        self.assertIn('挑战',p.locator('.rh-ticket .rh-difficulty').inner_text())
+        p.click('.rh-ticket [data-tab=tunes]')
+        self.assertEqual(p.locator('[data-rank=挑战]').get_attribute('aria-pressed'),'true')
+        p.click('.rh-nav [data-tab=book]')
+        text=p.locator('[data-repeat=c1d4]').inner_text()
+        self.assertIn('旺财 旧曲 S',text)
+        self.assertIn('墨桀 旧曲 B',text)
+        p.click('[data-repeat=c1d4]')
+        self.assertIn('旧曲 S',p.locator('.rh-ticket').inner_text())
+        self.assertEqual(self.js('state.cash'),0)
+        self.assertEqual(self.errors,[])
+
     def test_rhythm_rewards_resume_and_business_save(self):
         self.p.set_viewport_size({"width": 390, "height": 844})
         self.js("localStorage.pcbs2_biz_v17=JSON.stringify({day:8,cash:123456})")

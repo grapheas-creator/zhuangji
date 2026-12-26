@@ -1,6 +1,6 @@
 # 旺财装机店配乐与音效
 
-这些脚本只在制作资源时运行。客户端从校验过的本地资源播放八条立体声循环、两段剧情录音和一个单声道音效文件。唱片商出售的录音仍从原 APK 配套的音乐包读取，制作配乐时无需该音乐包。
+这些脚本只在制作资源时运行。客户端从校验过的本地资源播放八条立体声循环、34 首节奏物语专用乐曲、剧情录音和音效。唱片商出售的录音仍从原 APK 配套的音乐包读取，制作配乐时无需该音乐包。
 
 ## 导出
 
@@ -10,13 +10,15 @@
 python -m pip install numpy scipy soundfile
 python tools/audio/fetch.py
 python tools/audio/render.py
+python tools/audio/street_render.py -j 3
+python tools/audio/charts.py
 node tools/prepare-boot-media.mjs
 python tools/audio/check.py
 python tests/test_game.py -v
 ```
 
 - `sources.json` 固定源仓库、提交和文件的 Git 对象哈希。`fetch.py` 下载并校验到 `~/.cache/wc-samples`，可以用环境变量 `WC_SAMPLES` 换目录。原始采样无需提交。
-- `arrangement.py` 写和弦、段落及旋律。所有曲子为 4/4 拍，每分钟 100 拍。音符如 `2:A4:3` 表示从小节内第 2 个十六分音符位置起，演奏 A4，时值为 3 个十六分音符。位置从 0 开始。
+- `arrangement.py` 写八首循环的和弦、段落及旋律。它们为 4/4 拍，每分钟 100 拍。音符如 `2:A4:3` 表示从小节内第 2 个十六分音符位置起，演奏 A4，时值为 3 个十六分音符。位置从 0 开始。
 - `render.py` 负责编曲，`engine.py` 处理采样、混音和响度。混响、滤波和延迟按整首长度循环。`shop` 是《店门口的风》，`cafe` 是《猫压着我手机了》。`title`、`story`、`night` 和 `report` 分别用于标题、日常剧情、失窃和报案。`ticket` 是《零号票》，在街口放映会使用。读完这一场后，同一存档的留声机可以切换到它。单独渲染时用 `python tools/audio/render.py ticket`。
 - `foley.py` 裁剪叠加拟音，并以秒为单位生成 `cues.js` 的偏移量。改营业曲时要一起更新试听片段，如 `python tools/audio/render.py shop cues`。仅改其他曲目时可按名称单独导出。
 - `chunks.mjs` 由资源构建脚本调用，读取完整的 Ogg 文件并生成 `parts.js` 中的页偏移、采样位置和校验和。客户端提前解码下一段，用音频时钟衔接。旧 WebView 如果无法单独解码这些片段，会使用原文件播放。
@@ -24,7 +26,11 @@ python tests/test_game.py -v
 
 ## 节奏物语
 
-01455 的 8 首曲子沿用上面的总谱和 Ogg 音频。每首有旺财、墨桀、某菇、486 四张谱。制作和校验谱面只需要前面列出的 Python 音频依赖和 Node.js，无需下载采样。
+01467 的 42 话各有一首曲子。早期的 8 首沿用上面的总谱和 Ogg 音频。每首有旺财、墨桀、某菇、486 四张谱。制作和校验谱面只需要前面列出的 Python 音频依赖和 Node.js，无需下载采样。
+
+- `street_scores.py` 记录 34 首新曲的调性、旋律、和弦、速度、段落和章节。每首有自己的一组主奏与应答。乐器组合、鼓点、低音和节奏型见 `street_band.py`。单独导出一首可运行 `python3 -B tools/audio/street_render.py orbit`。
+- `street_render.py` 和 `street_charts.py` 都读 `compose` 的事件。每个十六分音符的基准时长为 15 除以 BPM。摇摆曲的拍内位置由 `position` 转换，客户端在 `rhythm-score.js` 使用同样的换算。倒数和小节边界保持等距。整曲试听从 B 段开始。
+- 旧档按通关顺序解锁整曲。换曲章节用带曲名的成绩键，原记录单独标为旧曲。没有换曲的章节和整曲记录仍用原来的键。曲库筛选只影响列表，不写入进度。
 
 ```sh
 python3 -B tools/audio/charts.py
@@ -34,7 +40,7 @@ node tests/rhythm-score.js
 node tools/prepare-boot-media.mjs
 ```
 
-- 在 `charts.py` 的 `BEGINNER` 和 `PERFORMANCES` 中按乐句写节奏。每个十六分音符占 150 毫秒，`0`、`4`、`8`、`c` 是每小节的四个正拍。`build` 合并旋律、伴奏、长音和双押，检查同手间距与小节边界。`rhythm-maps.js` 由脚本生成，`--check` 只比对生成结果。
+- 八首循环在 `charts.py` 的 `BEGINNER` 和 `PERFORMANCES` 中按乐句写节奏。每个十六分音符占 150 毫秒，`0`、`4`、`8`、`c` 是每小节的四个正拍。`build` 合并旋律、伴奏、长音和双押，检查同手间距与小节边界。`rhythm-maps.js` 由脚本生成，`--check` 只比对生成结果。
 - `check_charts.py` 让原编曲程序记录各声部的发声时间，逐个检查落点。`beat_parts.py` 可用原采样库重制演奏专用的打击乐，检查脚本也会解码成品并核对起音。`tests/rhythm-score.js` 校验判定、分段、报酬和校准。`tests/rhythm-clock.js` 验证长音中途暂停、校音值和接续播放位置。
 - `wc/assets/rhythm-book.js` 按委托指定乐曲、起始小节和长度。`WCScore.excerpt` 只解码所需片段。音频时钟、下落速度和输入校准各自独立，调整速度只改变音符在画面中停留的时间。
 - 在仓库根目录运行 `python3 -B tests/test_game.py -v -k rhythm`，可用 Chromium 验证演奏、舞台镜头、选择分支、故事推进和自动存档。节奏模式读写 `pcbs2_rhythm_v1`，经营模式读写 `pcbs2_biz_v17`。

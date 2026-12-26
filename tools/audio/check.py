@@ -9,6 +9,7 @@ from scipy import signal
 
 from engine import RATE, ROOT
 from arrangement import BPM, PIECES, STEP
+from street_band import SCORE, length
 
 
 def assert_audio(path, channels):
@@ -27,7 +28,7 @@ def tempo(audio):
     onsets = np.maximum(0,np.diff(np.log(.04+spectra),axis=0)).mean(axis=1)
     onsets -= onsets.mean()
     ac = signal.correlate(onsets,onsets,method='fft')[len(onsets)-1:]
-    speeds = np.arange(65,155,.1)
+    speeds = np.arange(65,170,.1)
     strength = sum(np.interp(12000/speeds*i,np.arange(len(ac)),ac/ac[0])/(.5+i*.22)
                    for i in [1,2,3,4,6,8])
     return round(float(speeds[np.argmax(strength)]),1)
@@ -75,6 +76,21 @@ def check_music(name, parts, index):
     print(*info,flush=True)
 
 
+def check_street(name, song, index):
+    path=ROOT/(name+'.ogg')
+    x=assert_audio(path,2)
+    bars=sum(map(length,song.form))
+    assert len(x)==round(RATE*240*bars/song.bpm), name
+    assert np.mean(x.mean(axis=1)**2)>.53*np.mean(x*x),name
+    assert np.max(abs(x[[0,-1]]))<.015, name
+    check_parts(path,x,index)
+    # Estimate the tempo again from the decoded file. A swung tune
+    # can register in half or double time.
+    measured=tempo(x)
+    assert min(abs(measured*k-song.bpm) for k in (.5,1,2))<.5,(name,measured)
+    print(name,bars,'bars',round(len(x)/RATE,2),'s',song.bpm,'BPM, measured',measured,flush=True)
+
+
 def check_cues():
     bank = assert_audio(ROOT/'cues.ogg',1)[:,0]
     index = json.loads((ROOT/'cues.js').read_text().split('window.WC_EFFECTS=')[1].rstrip(';\n'))
@@ -99,9 +115,11 @@ def check_cues():
 
 if __name__=='__main__':
     table = json.loads((ROOT/'parts.js').read_text().split('window.WC_SCORE=')[1].rstrip(';\n'))
-    assert table.keys()==PIECES.keys()
+    assert table.keys()==PIECES.keys()|SCORE.keys()
     for name,parts in PIECES.items():
         check_music(name,parts,table[name])
+    for name,song in SCORE.items():
+        check_street(name,song,table[name])
     for key in ('encore-rain','encore-clap'):
         layer=assert_audio(ROOT/(key+'.ogg'),2)
         assert len(layer)==round(7.2*RATE) and np.max(abs(layer))<.4

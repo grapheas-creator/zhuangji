@@ -52,7 +52,7 @@ window.WCBeatStage=(()=>{
     }
     function current(){return ctx?ctx.currentTime:performance.now()/1000;}
     function launch(from){
-      const lead=WCBeat.bar, start=current()+lead+.07;
+      const lead=page.bar, start=current()+lead+.07;
       if(ctx){
         const master=ctx.createGain();
         master.connect(music);gains.add(master);
@@ -62,7 +62,7 @@ window.WCBeatStage=(()=>{
         const end=start+page.duration-from;
         master.gain.setValueAtTime(1,Math.max(end-.36,start+.012));
         master.gain.linearRampToValueAtTime(.0001,Math.max(end,start+.016));
-        for(let j=0;j<4;j++)tick(start-lead+j*WCBeat.beat,j===3?1220:810,.19,.078);
+        for(let j=0;j<4;j++)tick(start-lead+j*page.beat,j===3?1220:810,.19,.078);
         for(const p of clips){
           if(p.at+p.length<=from)continue;
           const node=ctx.createBufferSource(),skip=Math.max(0,from-p.at);
@@ -90,7 +90,7 @@ window.WCBeatStage=(()=>{
     const help=level?pc?'D 左轨　K 右轨　长音按住':'左右分开点，长音按住':pc?'D 或 K 跟拍，空格也能打':'音符碰到亮线时，点任意一边';
     root.innerHTML=`<div class="rh-pic"></div>
       <div class="rh-status">
-        <div class="rh-score"><small>${mode.name}　·　${WCAudio.tracks[page.song]}</small>
+        <div class="rh-score"><small>${mode.name}　·　${WCBeat.songs[page.song].title||WCAudio.tracks[page.song]}</small>
           <strong>0000000</strong></div>
         <div class="rh-metric"><small>连击</small><b>0</b></div>
         <button class="rh-pause" aria-label="暂停演奏"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
@@ -103,7 +103,7 @@ window.WCBeatStage=(()=>{
         <div class="rh-keys"><button aria-label="左轨 D">${pc?'<i>D</i>':paw}<span>左</span></button>
           <button aria-label="右轨 K">${pc?'<i>K</i>':paw}<span>右</span></button></div>
       </div>
-      <div class="rh-curtain"><div class="rh-prompt"><small>${WCAudio.tracks[page.song]}</small>
+      <div class="rh-curtain"><div class="rh-prompt"><small>${WCBeat.songs[page.song].title||WCAudio.tracks[page.song]}</small>
         <strong>准备乐谱中…</strong><span></span>
         <div hidden><button class="rh-go">继续演奏</button><button class="rh-reset">重新开始</button>
         <button class="rh-leave">回到委托</button></div></div></div>`;
@@ -152,7 +152,7 @@ window.WCBeatStage=(()=>{
     function backdrop(t){
       // 镜头只跟随音乐乐句。连击和失误均不打断演出。
       const time=Math.max(0,Math.min(t,page.duration));
-      const bar=time/WCBeat.bar, span=page.bars<=12?2:4;
+      const bar=time/page.bar, span=page.bars<=12?2:4;
       const phase=Math.min(Math.floor(bar/span),Math.ceil(page.bars/span)-1);
       if(step!==phase){
         step=phase;
@@ -169,7 +169,7 @@ window.WCBeatStage=(()=>{
       const lead=clock(),t=chartTime(lead);
       if(lead<0){
         counter.hidden=false;
-        const count=Math.ceil(-lead/WCBeat.beat);
+        const count=Math.ceil(-lead/page.beat);
         const label=count>4?'♪':String(count);
         if(counter.firstElementChild.textContent!==label){
           counter.firstElementChild.textContent=label;
@@ -292,7 +292,7 @@ window.WCBeatStage=(()=>{
       if(!e.repeat)down(hand,e.code,e);
     },{capture:true});
     on(window,'keyup',e=>up(e.code,e),{capture:true});
-    backdrop(0);field.draw(-WCBeat.bar,pressed);
+    backdrop(0);field.draw(-page.bar,pressed);
     Promise.all([song.prepare(),WCRhythmArt.prepare(frames,calm)]).then(()=>{
       if(!alive())return;
       ready=true;

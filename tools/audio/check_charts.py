@@ -8,6 +8,8 @@ import render
 import beat_parts
 import soundfile as sf
 from engine import ROOT, RATE
+from street_band import SCORE, BANDS, compose, position
+import street_charts
 
 
 def timing(name):
@@ -60,6 +62,31 @@ def check_percussion(name, bars):
     return found
 
 
+def check_street():
+    total=0
+    for attribute in ('title','chapter','style','a','b'):
+        assert len({getattr(s,attribute) for s in SCORE.values()})==len(SCORE),attribute
+    for name,s in SCORE.items():
+        plan,events=compose(name)
+        ticks={e.tick for e in events if e.lag==0}
+        track=street_charts.build(name)
+        assert track['bars']==len(plan)
+        assert plan[track['hook']][0]=='B'
+        def at(t):
+            return position(t,BANDS[s.style].swing)*15/s.bpm
+        for tier,chart in enumerate(track['notes']):
+            last=[-1.,-1.]
+            for event in chart:
+                t,h,n=event//32,event>>4&1,event%16
+                assert t in ticks and t%16+n<=16,(name,tier,t)
+                assert not n or tier and at(t+n)-at(t)>.27,(name,tier,t)
+                previous=max(last) if tier==0 else last[h]
+                assert at(t)-previous>=(.364,.268,.210,.158)[tier],(name,tier,t)
+                last[h]=at(t+n)
+            total+=len(chart)
+    return total
+
+
 if __name__ == '__main__':
     total = 0
     for name, sections in render.PIECES.items():
@@ -74,4 +101,4 @@ if __name__ == '__main__':
             if missed:
                 raise ValueError((name, tier, missed))
             total += len(chart)
-    print(total, '个落点均与对应档位的原曲或演奏声部相符')
+    print(total+check_street(), '个落点均与对应档位的原曲或演奏声部相符')

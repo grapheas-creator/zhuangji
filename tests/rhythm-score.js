@@ -78,12 +78,24 @@ for(const [song,track] of Object.entries(B.songs)){
 console.log(Object.keys(B.songs).length+' 首，'+count+' 个音符，分段、长按、判定和报酬验证通过');
 
 // 固定 01461 的旺财完整输入序列。每个故事剪辑都可按原方式演奏。
-const beginner=Object.entries(B.songs).map(([k,s])=>[k,s.notes[0]]);
+const beginner=Object.entries(B.songs).filter(([,s])=>!s.chapter).map(([k,s])=>[k,s.notes[0]]);
 assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(beginner)).digest('hex'),
   '978612c41cbfa81a5ce5813cad675b852bb5785608d2167809eb3b787b40f147');
 const book=require('node:fs').readFileSync(require.resolve('../wc/assets/rhythm-book.js'),'utf8');
 const cuts=Array.from(book.matchAll(/^\s*\['(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)[,\]]/gm));
 assert.equal(cuts.length,42);
+assert.equal(new Set(cuts.map(x=>x[2])).size,42);
+assert.equal(Object.keys(B.songs).length,42);
+for(const [,key,song] of cuts){
+  const track=B.songs[song];
+  if(!track.chapter)continue;
+  assert.equal(key,track.chapter);
+  const page=B.sheet(song);
+  assert(page.duration>54&&page.duration<67);
+  assert.equal(B.ceiling(page),Math.round(125*page.duration));
+  assert.equal(page.bpm,track.bpm);
+  for(let i=1;i<4;i++)assert(track.notes[i].length>track.notes[i-1].length);
+}
 for(const [song,track] of Object.entries(B.songs))cuts.push([null,song,song,0,track.bars]);
 assert.deepEqual(Object.keys(B.songDifficulty).sort(),Object.keys(B.songs).sort());
 assert.equal(new Set(Object.values(B.songDifficulty)).size,4);

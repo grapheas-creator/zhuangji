@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01466';
+const APP_BUILD='01467';
 const motionSystem=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motionChoice='system';
 try{motionChoice=localStorage.getItem('wcMotion')||'system';}catch{}
@@ -10714,6 +10714,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01467':['节奏物语新增 34 首原创曲和 136 张谱面，42 话各有一首曲子。已通关的章节直接解锁对应整曲。','曲目页点封面试听，点曲名进入演奏。可以按曲目难度筛选，也可以随机挑一首。','倒数、判定和长按跟随每首曲子的节拍。换曲前的成绩保留为旧曲记录。'],
     '01466':['修复尚未完成手办合影时街坊番外打不开的问题。','设置中可将游戏动效设为始终开启。显卡加速不可用时，动态立绘会切换到软件绘制。'],
     '01465':['旺财的剧情头像露出双耳，保留每句对白对应的神态。'],
     '01464':['某菇和神秘人的 60 句对白换成日语配音，台词仍然显示中文。','手办铺、街坊番外和短片《再来两遍》同步更新，可以在「回忆」中重温。'],
