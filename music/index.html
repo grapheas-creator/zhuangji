@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#201622">
+<title>节奏物语 · 旺财装机店游戏原声集</title>
+<meta name="description" content="听《旺财装机店》的 42 首原声。随时切换完整编曲与钢琴旋律，下载 MP3 和合奏和弦表。">
+<link rel="icon" href="../wc/assets/rhythm/screw.webp">
+<style>
+:root{color-scheme:dark;--cream:#fff4e5;--faint:#cfbacc;--petal:#ffafab;--gold:#f7cb88;--rule:#ffdcc422}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#1c1520;color:var(--cream);font-variant-numeric:tabular-nums}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 19% 20%,#562c39 0%,transparent 55%),radial-gradient(ellipse at 98% 60%,#37203690,transparent 68%)}
+a,button,select,input{color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+button,select{cursor:pointer}
+button{background:none;border:0;padding:0}
+a{text-underline-offset:4px;text-decoration-color:var(--rule)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{width:1.35em;height:1.35em;display:block;fill:currentColor;flex-shrink:0}
+main{max-width:1180px;margin:auto;display:grid;grid-template-columns:39% 1fr;gap:clamp(35px,6vw,85px);padding:clamp(28px,5vw,76px) 5% calc(175px + env(safe-area-inset-bottom))}
+aside{position:sticky;top:clamp(28px,4.5vw,60px);align-self:start;min-width:0}
+.cover{position:relative;width:88%;margin:2px 0 35px;isolation:isolate}
+.cover:after{content:"";position:absolute;width:97%;top:2%;left:17%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#fff1 0 1px,transparent 1px 3px),conic-gradient(#130f18,#30242a 14%,#170f17 17%,#786472 25%,#1a131c 33%,#584449 35%,#0d0d11 40%,#271922 76%,#101018);box-shadow:0 0 0 1px #edc09c90,0 14px 26px #110b1290;z-index:-1}
+.cover img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:52% center;border-radius:5px;box-shadow:0 2px 2px #ffdec052,2px 18px 32px #11091694}
+.brand{color:var(--gold);display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.18em;font-weight:600}
+.brand:before,.brand:after{content:"";background:currentColor;width:18px;height:1px}
+.brand:after{width:40px}
+h1{font:900 clamp(48px,5vw,66px)/1.17 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.08em;margin:9px 0 12px}
+.summary{color:var(--faint);margin:0 0 24px;font-size:14px}
+.links{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--faint)}
+.download{display:inline-flex;align-items:center;gap:8px;border-radius:32px;padding:12px 20px;text-decoration:none;color:#331a28;background:#ffc0b5;font-weight:700}
+a:hover{color:white;text-decoration-color:currentColor}
+.download:hover{color:#331a28;background:#ffdbca}
+section{min-width:0}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 17px}
+h2{margin:0;font-size:21px;letter-spacing:.04em}
+#found{color:var(--petal);font-size:14px;margin-left:7px}
+#order{font-size:13px;display:flex;align-items:center;gap:6px;color:var(--faint);padding:7px 0}
+#order svg{width:18px}
+.filter{display:flex;align-items:center;gap:9px;background:#180f1880;border:1px solid var(--rule);border-radius:12px;padding:6px 13px;margin-bottom:15px}
+.filter svg{color:var(--faint)}
+input[type=search]{background:transparent;border:none;width:100%;min-width:0;height:36px;font-size:16px}
+input::placeholder{color:#b79eb4;font-size:14px}
+select{border:0;border-left:1px solid var(--rule);background:transparent;padding:3px 0 3px 8px;font-size:14px;max-width:46%}
+option{background:#2c1b29}
+.row{display:grid;grid-template-columns:34px 1fr 49px 42px;gap:14px;align-items:center;padding:14px 12px;border-bottom:1px solid var(--rule);text-align:left;width:100%;transition:background-color .18s}
+.row .no,.time{color:var(--faint);font-size:13px}
+.row .no{display:grid;place-items:center;height:30px}
+.row b,.current b{display:block;font-size:17px;line-height:1.45;letter-spacing:.02em}
+.row small,.current small{display:block;font-size:13px;color:var(--faint);margin-top:4px}
+.time{text-align:right}
+.level{padding:3px 0;border:1px solid currentColor;border-radius:7px;font-size:12px;letter-spacing:.08em;text-align:center}
+.l0{color:#94dbbe}.l1{color:#b6cffd}.l2{color:#f5c78b}.l3{color:#ffa7b5}
+.row[aria-current=true]{background:#fda9991b;border-radius:12px;border-color:transparent;color:#ffbcb4}
+@media(hover:hover){.row:hover{background:#ffb5b010;border-radius:12px}}
+#empty{padding:22px;text-align:center;color:var(--faint)}
+footer{position:fixed;bottom:0;left:0;right:0;padding:16px 5% calc(16px + env(safe-area-inset-bottom));background:#241925f5;backdrop-filter:blur(17px);border-top:1px solid #ffba982d;box-shadow:0 -12px 30px #0f0d171f;z-index:5}
+.dock{margin:auto;max-width:1120px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(240px,1.45fr) auto;gap:clamp(10px,3vw,36px)}
+.current{display:block;text-align:left;min-width:0}
+.current b,.current small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.controls,.timeline,.mix{display:flex;align-items:center}
+.controls{gap:6px}
+.controls button{width:40px;height:44px;display:grid;place-items:center}
+.controls #play{background:var(--petal);color:#271320;width:48px;height:48px;border-radius:50%;font-size:19px}
+.timeline{gap:10px;color:var(--faint);font-size:12px}
+input[type=range]{padding:0;margin:0;min-width:0;width:100%;height:26px;cursor:pointer;background:transparent;accent-color:var(--petal)}
+.mix{padding:3px;background:#150d18ab;border-radius:24px;gap:2px}
+.mix button{font-weight:600;border-radius:22px;padding:8px 12px;color:var(--faint);font-size:14px}
+.mix [aria-pressed=true]{color:#ffe3ca;background:#653747}
+#status{font-size:13px;color:var(--gold);text-align:center}
+#status:not(:empty){padding:0 0 10px}
+[hidden]{display:none!important}
+@media(min-width:801px) and (max-height:795px){.cover{max-width:40vh;margin-bottom:24px}aside{top:28px}h1{font-size:44px}.summary{margin-bottom:16px}}
+@media(min-width:801px) and (max-height:630px){aside{position:static}}
+@media(max-width:970px){.links{gap:10px}.download{padding:11px 15px}.dock{gap:12px}.mix button{padding:8px}.controls{gap:1px}.row{gap:9px}}
+@media(max-width:800px){
+main{display:block;padding:23px 5% calc(201px + env(safe-area-inset-bottom));max-width:620px}
+aside{position:static;padding-bottom:28px;display:grid;align-items:center;grid-template-columns:41% 1fr;column-gap:5%;row-gap:20px}
+.cover{width:88%;margin:0}
+h1{font-size:clamp(30px,8.5vw,48px);letter-spacing:.04em;margin:9px 0}
+.brand{font-size:12px;letter-spacing:.08em;gap:6px}.brand:before{width:10px}.brand:after{display:none}
+.summary{margin:0;font-size:13px}
+.links{grid-column:1/-1;gap:16px}
+.heading{margin-bottom:10px}
+.filter{margin-bottom:8px}
+.row{padding:13px 6px;gap:8px;grid-template-columns:25px 1fr 42px 37px}
+.row b,.current b{font-size:16px}.row small,.current small{font-size:12px}
+footer{padding-top:10px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+.dock{max-width:560px;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+.timeline{grid-column:1/-1;grid-row:2}
+.mix{grid-column:1/-1;justify-self:stretch}
+.mix button{flex:1;padding:7px}
+.controls #play{width:42px;height:42px}
+}
+@media(max-width:374px){.links{gap:12px;font-size:13px}.download{padding:11px}.row{grid-template-columns:20px 1fr 36px 33px;gap:6px}.row small,.time{font-size:11px}.controls button{width:34px}.summary{font-size:12px}.brand{font-size:11px}.row b{font-size:15px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="icon-play" viewBox="0 0 24 24"><path d="M6 4.5Q6 2.1 8.4 3.5L21 11q1.7 1 0 2L8.4 20.5Q6 22 6 19.5Z"/></symbol>
+<symbol id="icon-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></symbol>
+<symbol id="icon-next" viewBox="0 0 24 24"><path d="M4 4v16l12-8zM17 5h3v14h-3z"/></symbol>
+<symbol id="icon-prev" viewBox="0 0 24 24"><path d="M20 4v16L8 12zM4 5h3v14H4z"/></symbol>
+</svg>
+<main>
+<aside>
+<div class="cover"><img src="../wc/assets/rhythm/screw.webp" alt="旺财在落满樱花的工作台前" width="460" height="460"></div>
+<div><div class="brand">旺财装机店 · 原声集</div><h1>节奏物语</h1><p class="summary">42 首曲目 · 42 分 07 秒</p></div>
+<div class="links">
+<a class="download" id="zip" href="https://raw.githubusercontent.com/grapheas-creator/zhuangji/f40bf4905d8ad5831d77c385f2fc2152c512fff1/01470/Wangcai-01470-Music-42.zip">
+<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>下载全曲 · 61 MB</a>
+<a href="https://raw.githubusercontent.com/grapheas-creator/zhuangji/f40bf4905d8ad5831d77c385f2fc2152c512fff1/01470/chords.txt" target="_blank" rel="noopener">和弦表</a>
+<a href="https://raw.githubusercontent.com/grapheas-creator/zhuangji/f40bf4905d8ad5831d77c385f2fc2152c512fff1/01470/credits.txt" target="_blank" rel="noopener">采样说明</a>
+</div>
+</aside>
+<section aria-labelledby="tracks">
+<div class="heading"><h2 id="tracks">曲目<span id="found"></span></h2>
+<button id="order"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>顺序播放</span></button></div>
+<div class="filter"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></g></svg>
+<input id="filter" type="search" placeholder="搜歌名、风格或 BPM" aria-label="搜索曲目">
+<select id="rank" aria-label="曲子难度"><option value="">所有难度</option><option>简单</option><option>适中</option><option>较难</option><option>挑战</option></select></div>
+<div id="tracks-list"></div><p hidden id="empty">没有符合条件的曲子。<button id="reset">清除筛选</button></p>
+<noscript>请开启 JavaScript 试听，或直接下载全曲。</noscript>
+</section>
+</main>
+<footer>
+<div role="status" id="status"></div>
+<div class="dock">
+<button class="current" id="now" title="定位到当前曲目"><b></b><small></small></button>
+<div class="controls">
+<button id="prev" aria-label="上一首"><svg><use href="#icon-prev"/></svg></button>
+<button id="play" aria-label="播放"><svg><use href="#icon-play"/></svg></button>
+<button id="next" aria-label="下一首"><svg><use href="#icon-next"/></svg></button>
+</div>
+<div class="timeline"><span id="at">0:00</span><input id="seek" aria-label="播放进度" type="range" min="0" max="100" step=".01" value="0"><span id="end"></span></div>
+<div role="group" aria-label="试听版本" class="mix">
+<button id="band" aria-pressed="true">完整编曲</button>
+<button id="solo" aria-pressed="false">钢琴旋律</button>
+</div>
+</div>
+</footer>
+<audio id="audio" preload="none"></audio>
+<script src="tracks.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const a=$('audio'), seek=$('seek'), root=new URL('.', $('zip').href);
+const duration=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+const info=r=>r.style+' · '+r.meter+' · '+r.bpm+' BPM';
+const byHash=()=>Math.max(0,songs.findIndex(s=>'#'+s.id===location.hash));
+let index=byHash(),solo=false,order=0,queue=[],pending=null;
+const rows=songs.map((r,i)=>{
+  const b=document.createElement('button');
+  b.className='row';
+  const rank=['简单','适中','较难','挑战'].indexOf(r.rank);
+  b.innerHTML='<span class="no"></span><span><b>'+r.title+'</b><small>'+info(r)+'</small></span><span class="level l'+rank+'">'+r.rank+'</span><span class="time">'+duration(Math.round(r.duration))+'</span>';
+  b.onclick=()=>i===index?toggle():go(i,true,0);
+  $('tracks-list').appendChild(b);
+  return b;
+});
+function filter(){
+  const q=$('filter').value.trim().toLowerCase(), rank=$('rank').value;
+  queue=[];
+  songs.forEach((r,i)=>{
+    const match=(!rank||r.rank===rank)&&[r.title,info(r),String(r.no).padStart(2,'0')].join(' ').toLowerCase().includes(q);
+    rows[i].hidden=!match;
+    if(match)queue.push(i);
+  });
+  $('found').textContent=queue.length;
+  $('empty').hidden=!!queue.length;
+}
+function clear(){ $('filter').value=$('rank').value='';filter(); }
+$('filter').oninput=$('rank').onchange=filter;
+$('reset').onclick=clear;
+$('now').onclick=()=>{
+  if(rows[index].hidden)clear();
+  rows[index].scrollIntoView({block:'center'});
+};
+function buttons(){
+  $('play').firstElementChild.firstElementChild.setAttribute('href',a.paused?'#icon-play':'#icon-pause');
+  $('play').setAttribute('aria-label',a.paused?'播放':'暂停');
+  rows.forEach((row,i)=>{
+    row.setAttribute('aria-current',i===index);
+    const badge=row.firstElementChild;
+    if(i===index)badge.innerHTML='<svg><use href="'+(a.paused?'#icon-play':'#icon-pause')+'"/></svg>';
+    else badge.textContent=String(i+1).padStart(2,'0');
+  });
+}
+function progress(){
+  const pos=pending??a.currentTime;
+  seek.value=pos;
+  $('at').textContent=duration(pos);
+}
+function play(){
+  const started=a.src;
+  $('status').textContent='';
+  a.play().catch(e=>{
+    if(started===a.src&&e.name!=='AbortError')$('status').textContent='播放中断，点播放重试';
+  });
+}
+function go(i,run,t){
+  index=i;
+  const r=songs[i];
+  pending=t;
+  $('now').firstElementChild.textContent=r.title;
+  $('now').lastElementChild.textContent=info(r);
+  $('band').setAttribute('aria-pressed',!solo);
+  $('solo').setAttribute('aria-pressed',solo);
+  $('end').textContent=duration(Math.round(r.duration));
+  seek.max=r.duration;
+  $('status').textContent='';
+  a.src=new URL((solo?'solo/':'')+r.id+'.mp3',root);
+  a.preload=run||t?'auto':'none';
+  progress();buttons();
+  if(run)play();
+  if(location.hash||run)history.replaceState(null,'','#'+r.id);
+  if(navigator.mediaSession && window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({
+    title:r.title+(solo?' · 钢琴':''),artist:'旺财装机店',album:'节奏物语',
+    artwork:[{src:new URL(document.querySelector('.cover img').src).href,type:'image/webp'}]
+  });
+}
+function toggle(){
+  if(!a.paused)return a.pause();
+  if(a.error||a.ended)return go(index,true,a.ended?0:pending??a.currentTime);
+  history.replaceState(null,'','#'+songs[index].id);
+  play();
+}
+function step(d,auto=false){
+  const seq=queue.length?queue:songs.map((_,i)=>i), at=seq.indexOf(index);
+  if(auto&&order===1)return go(index,true,0);
+  if(order===2&&seq.length>1)d=1+Math.floor(Math.random()*(seq.length-1));
+  go(seq[at<0?(d<0?seq.length-1:0):(at+d+seq.length)%seq.length],true,0);
+}
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('order').onclick=()=>{order=(order+1)%3;$('order').lastElementChild.textContent=['顺序播放','单曲循环','随机播放'][order]};
+$('play').onclick=toggle;
+for(const id of ['solo','band'])$(id).onclick=()=>{
+  if(solo===(id==='solo'))return;
+  solo=id==='solo';
+  go(index,!a.paused,pending??a.currentTime);
+};
+seek.oninput=()=>{
+  if(a.readyState<1)pending=Number(seek.value);
+  else{pending=null;a.currentTime=Number(seek.value)}
+  $('at').textContent=duration(Number(seek.value));
+};
+a.onloadedmetadata=()=>{if(pending!==null&&a.readyState>=1){a.currentTime=pending;pending=null}};
+a.onplay=a.onpause=buttons;
+a.ontimeupdate=progress;
+a.onended=()=>step(1,true);
+a.onwaiting=()=>{if(!a.paused)$('status').textContent='正在缓冲…'};
+a.onplaying=()=>{$('status').textContent=''};
+a.onerror=()=>{$('status').textContent='暂时无法载入，点播放重试';buttons()};
+window.onhashchange=()=>go(byHash(),!a.paused,0);
+filter();go(index,false,0);
+if(navigator.mediaSession?.setActionHandler){
+  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+}
+</script>
+</body>
+</html>
