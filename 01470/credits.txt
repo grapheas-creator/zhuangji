@@ -1,0 +1,55 @@
+﻿旺财装机店 · 节奏物语
+
+按故事出场顺序收录，MP3 192 kbps 立体声。
+
+01 开门之前   钢琴小品   4/4   100 BPM
+02 店门口的风   城市流行   4/4   108 BPM
+03 柜台边的闲话   木吉他小品   4/4   94 BPM
+04 猫压着我手机了   咖啡爵士   4/4   97 BPM
+05 是谁按的邀请   芯片音乐   4/4   126 BPM
+06 手表留白   五拍爵士   5/4   110 BPM
+07 凌晨两点十七分   悬疑弦乐   4/4   80 BPM
+08 空投迟到三秒   碎拍电子   4/4   154 BPM
+09 靠窗留一个   波萨诺瓦   4/4   93 BPM
+10 一屉云   国风小调   4/4   112 BPM
+11 等一个电话   室内乐   4/4   89 BPM
+12 蓝底三十六张   拨弦小品   4/4   106 BPM
+13 相纸的另一面   灵魂乐   12/8   78 BPM
+14 名字后面加个点   放克   4/4   132 BPM
+15 六点的玻璃   R&B   4/4   101 BPM
+16 咔哒两下   工业电子   4/4   142 BPM
+17 糖人的第四面   国风民谣   2/4   117 BPM
+18 凉席花纹   英式车库   4/4   136 BPM
+19 第三页不点单   摇摆爵士   4/4   104 BPM
+20 十七路进站   车库摇滚   4/4   148 BPM
+21 镜头往左   圆舞曲   3/4   124 BPM
+22 桌角乘法表   进行曲   2/4   121 BPM
+23 第九十九个窗口   浩室   4/4   127 BPM
+24 铅笔绕着爪子走   小爵士乐队   4/4   95 BPM
+25 空椅子也鼓掌   铜管进行曲   2/4   113 BPM
+26 窗沿的雨拍   民谣   6/8   82 BPM
+27 耳机里的失重区   鼓打贝斯   4/4   162 BPM
+28 飞行模式   梦幻流行   6/8   91 BPM
+29 半厘米以外   迪斯科   4/4   123 BPM
+30 别剪掉笑声   斯卡摇滚   4/4   145 BPM
+31 往左一小格   木琴进行曲   2/4   109 BPM
+32 零号票   口琴民谣   4/4   96 BPM
+33 半扇门的风   手风琴民谣   6/8   102 BPM
+34 白墙亮起来   管弦乐   4/4   116 BPM
+35 最后一排   室内乐   4/4   90 BPM
+36 钥匙和螺帽   低保真爵士   4/4   81 BPM
+37 请客不找零   摇摆爵士   4/4   134 BPM
+38 倒带到星期天   布鲁斯   12/8   98 BPM
+39 折痕对折痕   工业电子   4/4   139 BPM
+40 黄油小步舞   维也纳圆舞曲   3/4   180 BPM
+41 全员正在输入   芯片电子   4/4   151 BPM
+42 四点半的第一班车   流行摇滚   4/4   107 BPM
+
+音源与许可
+
+
+- 新增管弦乐、键盘、拨弦与打击乐单音来自 Versilian Studios 的 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) 与 [VCSL](https://github.com/sgossner/VCSL)。另使用 [AliExpress Erhu](https://github.com/sfzinstruments/aliexpress-erhu)、Karoryfer 的 [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass)、[Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) 和 [Weresax](https://github.com/sfzinstruments/karoryfer.weresax)。这六组录音均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。实际使用的录音及版本见 `ensemble.json`。
+
+- 木吉他使用 [University of Iowa Electronic Music Studios](http://theremin.music.uiowa.edu/) 的录音，由 Nicholaus P. Brosowsky 收录于 [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments/tree/master/samples/guitar-acoustic)。按[采样许可 CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)使用。已裁剪、滤波、变调、重新编排并混音。客户端的「设置 → 配乐与音源」和音频文件的注释内也保留了署名。
+- 电钢琴使用 Jeff Learman 的 [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d)。[作者许可](https://github.com/sfzinstruments/jlearman.jRhodes3d/blob/master/LICENSE)对演奏创作的音乐适用 CC0。原始采样如单独再分发适用 CC BY 4.0。
+- 电贝斯 [Karoryfer Black and Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)、[Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano)、[Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) 均按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 提供。
