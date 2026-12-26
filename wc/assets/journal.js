@@ -319,7 +319,7 @@ window.WCJournal=(()=>{
       delete b.heard[p.id];
       if(p.id==='night'||p.id==='encore')window.__GRAMO?.sync();
       save();backToJobs();
-      if(p.id==='night')toast('留声机 · 店内配乐收录了《零号票》');
+      if(p.id==='night')toast('留声机 · 店内配乐收录了《零号入场券》');
       if((ep.person||ep.key==='quiet')&&WCPeople.photoKeys(ep).length)PeopleBook.reward(ep);
     },p.mode);
   }
@@ -427,7 +427,7 @@ window.WCJournal=(()=>{
           ${ep.cover?`<img src="${ep.cover}" alt="">`:''}
           <span class="book-label">${ep.title}<small>${text(r.date)}</small></span>
           <span>${ep.note}</span>
-          ${ep.choices?`<small>那天选了「${ep.choices[r.choice].label}」<br>留声机里多了一曲《零号票》</small>`:''}
+          ${ep.choices?`<small>那天选了「${ep.choices[r.choice].label}」<br>留声机里多了一曲《零号入场券》</small>`:''}
           </button>`;
       }).join('')||'<p class="book-empty">老街上发生的小事，读完会收在这里。</p>'}
       ${b.regular.length?'<div class="book-label">老顾客的机器</div>':''}

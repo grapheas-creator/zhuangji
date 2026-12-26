@@ -88,6 +88,27 @@ window.WCRhythm=(()=>{
     panel.showModal();
     panel.querySelector('#modeRhythm').focus({preventScroll:true});
   }
+  // 旧版中途保存的三话先把当时的故事讲完，关卡、奖励和存档位置均不变。
+  // 通关后原文进番外，新戏从手记里补看。新存档直接按新版顺序演出。
+  function restoreChapters(legacy){
+    if(!r.story70){
+      r.story70=true;
+      if(legacy){
+        const key=current()?.key;
+        for(const {key:k} of jobs.slice(0,r.cursor)){
+          if(WCRhythmArchive[k])(r.read||={})['short_from_'+k]=1;
+        }
+        if(WCRhythmArchive[key]&&(r.pending||r.heard[key]||r.reading?.key===key))r.cameo=key;
+        const bookmark=r.serial?.key?.split('/')[0];
+        if(WCRhythmArchive[bookmark]&&['before','after'].includes(r.serial.key.split('/')[1])){
+          r.serial={key:bookmark+'/before',line:0};
+        }
+        if(r.seen&&book.unread(jobs,r).length)r.seen.book=0;
+      }
+    }
+    const s=WCRhythmArchive[r.cameo];
+    if(s&&r.cameo===current()?.key)jobs[r.cursor]={...current(),title:s.title,who:s.who,main:s};
+  }
   function start(reset=false){
     if(root||document.getElementById('titleScr')?.classList.contains('hide'))return;
     jobs=book.jobs();
@@ -126,6 +147,7 @@ window.WCRhythm=(()=>{
     WCRhythmLife.reset(state);
     build=newBuild();
     r=data?.r||{cursor:0,level:0,plays:0,speed:1,offset:0,heard:{},choices:{},best:{}};
+    restoreChapters(!!data);
     WCJournal.restore(state);
     extra=null;stage=null;choiceHandler=null;fromList=fromSettings=null;
     rank='全部';lastPick='';shuffled.clear();
@@ -305,6 +327,10 @@ window.WCRhythm=(()=>{
       }
     };
   }
+  function prerequisite(id){
+    const order=WCCourtyard.order,n=order.indexOf(id);
+    return n>0&&order.slice(0,n).find(k=>!r.read?.[k])||id;
+  }
   function interludes(job,phase,done){
     // 旧版刚通过第 1 话，可能直接从退款开始。只接回缺失的前情，不抢已经在读的第 2 话。
     const lead=job.index===1&&phase==='before'&&!r.heard[job.key]&&!r.read?.reopen&&
@@ -312,19 +338,22 @@ window.WCRhythm=(()=>{
     const currentSide=lead?book.unread(jobs,r)[0]:book.extras.find(([key,id,,when='after'])=>
       job.key===key&&when===phase&&!r.read?.[id]);
     if(!currentSide){done();return;}
-    const id=currentSide[1];
+    // 老存档可能正好落在两幕茶院戏之间。
+    const id=prerequisite(currentSide[1]);
     reading(job,(lead?'lead:':'side:')+id);
     book.side(id,()=>{
-      (r.read||={})[id]=1;
+      markRead(id);
       store();interludes(job,phase,done);
     });
   }
   function markRead(id){
+    if(WCCourtyard.cards[id]&&!r.read?.[id])r.freshShelf=true;
     (r.read||={})[id]=1;
     if(r.catchup?.key===id)delete r.catchup;
   }
   // 补看按钮连播漏掉的手记。单独点选某篇仍只看这一篇。
-  function catchup(id,chain=false){
+  function catchup(requested,chain=false){
+    const id=prerequisite(requested);
     const row=book.extras.find(([key,k])=>k===id&&jobs.slice(0,r.cursor).some(j=>j.key===key));
     if(!row&&!(id==='opening'&&r.cursor===0))return;
     if(r.catchup?.key!==id)r.catchup={key:id,line:0};
@@ -333,6 +362,7 @@ window.WCRhythm=(()=>{
     Scene.begin();
     book.side(id,()=>{
       markRead(id);store();
+      if(requested!==id)return catchup(requested,chain);
       const next=chain&&book.unread(jobs,r)[0];
       if(next)catchup(next[1],true);
       else{Scene.end();home('book',true);}
@@ -417,6 +447,10 @@ window.WCRhythm=(()=>{
       const added=job.key==='g5'?'某菇留了号码，可以在「收藏」里买唱片和手办了':WCFigure.releaseNote(state,job.letter||job.key);
       const photos=[job.ep,WCPeople.find(job.letter)].filter(Boolean).flatMap(WCPeople.photoKeys);
       if(photos.length||added||['c1d1','g5'].includes(job.key))r.freshShelf=true;
+      if(r.cameo===job.key){
+        markRead('short_from_'+job.key);
+        jobs[r.cursor]=book.jobs()[r.cursor];delete r.cameo;
+      }
       r.cursor++;delete r.pending;delete r.reading;
       state.day=Math.max(state.day+1,current()?.ep?.day||1);
       state.date=new Date(Date.UTC(2027,0,3+state.day)).toISOString().slice(0,10);
@@ -444,6 +478,7 @@ window.WCRhythm=(()=>{
       book.script(job,'after',choice,()=>{
         if(job.ep)remember(job.key,choice);
         if(job.main)state.story.done[job.key]=1;
+        if(job.main?.scope)markRead(job.main.scope);
         state.journal.total++;
         r.pending.after=true;
         store();
@@ -590,6 +625,7 @@ window.WCRhythm=(()=>{
     else if(d.letter)letter(d.letter);
     else if(d.replay){
       const item=old(d.replay);
+      if(item?.main?.scope)return catchup(item.main.scope);
       if(item){
         const choice=b.completed[item.key]?.choice||0;
         book.script(item,'before',choice,()=>book.script(item,'after',choice,()=>{}));
@@ -597,7 +633,7 @@ window.WCRhythm=(()=>{
     }else if(d.repeat){
       const item=old(d.repeat);
       if(item){fromList=locationInMenu();extra={...item,extra:true};home();}
-    }else if(d.photo)PeopleBook.view(state,d.photo);
+    }else if(d.photo)PeopleBook.view(state,d.photo,WCCourtyard.photos(r));
     else if(d.disc)__GRAMO.askForRecord(d.disc);
     else switch(d.act){
       case 'title':leave();break;

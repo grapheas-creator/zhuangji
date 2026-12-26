@@ -135,7 +135,7 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="1"]{background:linear-gradient(144deg,#c66039,#ac4133)}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="2"]{background:linear-gradient(144deg,#a967b7,#733893)}
 #rhHome :is(.rh-modes,.rh-badges) [aria-pressed=true][data-level="3"]{background:linear-gradient(144deg,#ec5060,#b3204a)}
-#rhHome .rh-advice{margin:.64em 0 1em;color:#755563;text-align:center;font-size:.8em}
+#rhHome .rh-ticket .rh-actions{margin-top:.94em}
 #rhHome .rh-actions{display:flex;gap:.68em;align-items:stretch}
 #rhHome .rh-go,#rhHome .rh-read,#rhHome .rh-prompt button,#rhHome .rh-choice button{--rad:1em;
   flex:1;min-height:3.04em;background:#fbe3de;color:#9b324f;padding:.72em 1em;font-weight:800;letter-spacing:.055em}
@@ -219,7 +219,9 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhHome .rh-choice h2{margin:.53em 0 1em}
 #rhHome .rh-choice button{width:100%;margin-top:.53em;justify-content:space-between}
 #rhHome .rh-choice button.rh-later{background:none;font-size:.81em;justify-content:center}
-#rhHome .rh-result .rh-rank{position:absolute;right:.11em;top:0;rotate:8deg;font:900 italic 3.78em/.94 var(--num);
+#rhHome .rh-result .rh-order{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.58em}
+#rhHome .rh-result .rh-client{flex-wrap:wrap;gap:.15em .4em}
+#rhHome .rh-result .rh-rank{grid-area:1/2/3/3;align-self:center;margin-right:.1em;rotate:8deg;font:900 italic 3.24em/.94 var(--num);
   color:#f37c36;-webkit-text-stroke:2px #fbde93;text-shadow:0 3px 0 #b64642,1px 4px 9px #e2583b55}
 #rhHome .rh-mark,#rhHome .rh-bill>div{display:flex;align-items:center;justify-content:space-between}
 #rhHome .rh-mark{border-top:1px dashed #dfbec1;padding:.63em 0}
@@ -275,6 +277,7 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
 #rhStage .rh-grade[data-grade=good]{color:#f2c1ff}
 #rhStage .rh-count{top:13%;display:grid;justify-items:center;gap:.32em}
 #rhStage .rh-count b{font:900 italic 4.2em/1.22 var(--num);text-shadow:0 4px 0 #e65673,0 2px 28px #f25588}
+#rhStage .rh-count span:empty{display:none}
 #rhStage .rh-count span{padding:.5em .97em;background:#25162fe8;border-radius:3em;color:#ffefd5;font-size:.89em;border:1px solid #ffebdc73}
 #rhStage .rh-curtain{position:absolute;inset:0;display:grid;place-items:center;background:#211633aa;backdrop-filter:blur(6px);z-index:4}
 #rhStage .rh-prompt{padding:1.69em;width:min(81%,23em);border-radius:1.73em;text-align:center;background:#fffbf3;color:var(--ink);box-shadow:0 7px 22px #180b3366;animation:rhAppear .22s ease-out}
@@ -310,7 +313,7 @@ body:not(.desktop) #titleScr .tBtns>button#tRhythm{order:4;flex-basis:70%;max-wi
   #rhHome .rh-ticket{bottom:calc(var(--bottom) + 4.2em);padding:.84em 1.18em .96em}
   #rhHome .rh-ticket h2{margin:.25em 0 .34em}
   #rhHome .rh-modes{margin-top:.74em}
-  #rhHome .rh-advice{margin:.47em 0 .72em}
+  #rhHome .rh-ticket .rh-actions{margin-top:.68em}
   #rhHome .rh-result,#rhHome .rh-choice{bottom:calc(var(--bottom) + .79em)}
   #rhHome .rh-track{padding:.53em 0}
 }

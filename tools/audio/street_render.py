@@ -3,12 +3,16 @@ from functools import lru_cache
 import argparse
 from multiprocessing import Pool
 import numpy as np
+from scipy import signal
 
 from engine import (PATCHES, RATE, ROOT, TAU, drum, encode, env, equalize, filter_audio, hz,
                     mode, noise, played, room, time)
+from expression import part as dynamics, shape, line_shape, blocks
 from instruments import HITS, PITCHED, perform, strike
-from orchestration import PLAYERS, seating, accents, responses
-from street_band import BANDS, SCORE, compose, position
+from orchestration import PLAYERS, seating, accents
+from street_band import BANDS, SCORE, compose
+from meter import clock
+import pop
 
 
 # Synth voices are reserved for electronic parts, a whistle, bellows and air.
@@ -26,25 +30,36 @@ def synth(inst, pitch, nominal):
     tail = {'pad':.36,'glass':.23,'musicbox':.38,'choir':.26,'pluck':.19,
             'metal':.17,'orbit':.14,'bamboo':.11}.get(inst,.079)
     t = time(gate+tail)
+    # At the top of the range the driven waveform can fold its upper
+    # partials back below Nyquist. Shape the drive at 3x, then decimate.
+    if inst=='rave':
+        t=np.arange(len(t)*3)/(RATE*3)
     p = TAU*f*t
     if inst in ('musicbox','glass'):
         if inst=='musicbox':
             x = mode(t,f,.53,[(1,1,1),(2.006,.24,.37),(5.42,.20,.14),(9.18,.06,.27)])
         else:
             x = mode(t,f,.34,[(1,1,1),(2.74,.15,.42),(5.402,.29,.36),(1.005,.43,.63)])
-        x += .066*noise(t,700,6700,rng)*np.exp(-t/.007)
+        x += .036*noise(t,700,6700,rng)*np.exp(-t/.007)
         x *= 1-np.exp(-t/.002)
     elif inst in ('whistle','bamboo'):
-        breath = noise(t,1100,6700,rng)
-        depth = .006 if inst=='bamboo' else .009
-        drift = depth*np.minimum(t/.28,1)*np.sin(TAU*(4.9+pitch%4*.21)*t)
-        u = np.cumsum(1+drift-.044*np.exp(-t/.032))*TAU*f/RATE
-        if inst=='bamboo':
-            x = np.sin(u)+.31*np.sin(2*u)+.14*np.sin(3*u)
-            x += .108*breath*(.45+np.exp(-t/.045))
+        # The edge tone and the membrane share the same air column. A
+        # brief puff starts the note, then the harmonics carry it. A
+        # constant broadband layer sounds like tape hiss on held notes.
+        bamboo=inst=='bamboo'
+        depth=.006 if bamboo else .008
+        drift=depth*np.clip((t-.096)/.23,0,1)*np.sin(TAU*(4.9+pitch%4*.21)*t)
+        u=np.cumsum(1+drift-(.017 if bamboo else .025)*np.exp(-t/.021))*TAU*f/RATE
+        transient=np.exp(-t/.032)
+        if bamboo:
+            flutter=.027*np.sin(TAU*4.37*t+.6)*np.minimum(t/.23,1)
+            x=np.sin(u)+(.305+flutter+.045*transient)*np.sin(2*u)
+            x+=(.133+flutter+.038*transient)*np.sin(3*u)
+            x+=(.03+.018*transient)*np.sin(4*u+.25)
         else:
-            x = np.sin(u)+.053*np.sin(2*u)+.021*breath
-        x *= env(t,.014,.17,.73)
+            x=np.sin(u)+.053*np.sin(2*u)
+        x+=(.011 if bamboo else .007)*transient*noise(t,860,3760,rng)
+        x*=env(t,.014,.17,.73)
     elif inst=='accordion':
         # Three ranks with a slow musette beat. Short button noise stays dry.
         x = np.zeros_like(t)
@@ -85,8 +100,8 @@ def synth(inst, pitch, nominal):
         if inst=='fm':
             x = np.sin(p+(.23+1.27*np.exp(-t/.09))*np.sin(2.003*p))
         elif inst=='metal':
-            x = np.sin(p+.79*np.exp(-t/.092)*np.sin(3.506*p))
-            x += .32*np.sin(p*2.003+.6*np.sin(p*1.503))*np.exp(-t/.106)
+            x = np.sin(p+.48*np.exp(-t/.074)*np.sin(3.005*p))
+            x += .22*np.sin(p*2.003+.38*np.sin(p*2.001))*np.exp(-t/.108)
         else:
             x = np.sin(p+2.13*np.exp(-t/.049)*np.sin(p))
             x += .43*np.sin(p*1.006+.2)+.12*np.sin(2*p)
@@ -101,36 +116,69 @@ def synth(inst, pitch, nominal):
             p += .68*(1-np.exp(-t/.011))
         for k in range(1,min(15,int(9600/f))+1):
             if inst=='square' and k%2==0:continue
-            a = 1/k
+            a = 1/k**(1.84 if inst=='orbit' else 1.42 if inst in ('rave','square','bit','pulse') else 1.2)
             if inst=='pulse':a *= np.sin(.26*np.pi*k)
             if inst=='bit':a *= np.sin((.41+.16*np.sin(23*t))*np.pi*k)
             x += a*np.sin(p*k)
-            if inst in ('saw','orbit','rave'):
-                x += a*.52*np.sin(p*k*1.007+.62)
-                x += a*.43*np.sin(p*k*.994-.82)
+            if inst in ('saw','rave','orbit'):
+                x += a*.33*np.sin(p*k*1.003+.62)
+                x += a*.29*np.sin(p*k*.997-.82)
                 if inst=='orbit':
-                    x += a*.34*np.sin(p*k*.988+.17)+a*.28*np.sin(p*k*1.012+1.02)
+                    x += a*.22*np.sin(p*k*1.002+.37)
                 if inst=='rave':x += a*.32*np.sin(p*k*.5)
         if inst=='rave':
             x = np.tanh(1.73*x)
-        x *= env(t,.003,.148,.49)
+        x *= env(t,.012 if inst=='orbit' else .004,.168,.53)
     x *= np.cos(np.clip((t-gate)/tail,0,1)*np.pi/2)**2
+    if inst=='rave':
+        x=signal.resample_poly(x,1,3)
+    x[0]=x[-1]=0
     return level(x)
 
 
 @lru_cache(maxsize=136)
 def amp(name,key,nominal,take):
-    # Parallel direct and cabinet paths. Drive the low strings harder than
+    # Blend direct and cabinet paths. Drive the low strings harder than
     # the top string and preserve the pick transient in both cases.
-    inst = ('bright','hardpick')[take%2]
+    inst = 'electric' if name=='drive' else ('bright','hardpick')[take%2]
     string = perform(inst,key,nominal/1000,damp=name=='power' and nominal<178)
     dry = filter_audio(string,112,'highpass')
-    driven = np.tanh(dry*(1.18 if name=='drive' else 1.71)+.082)-np.tanh(.082)
+    hot = signal.resample_poly(dry,3,1)
+    driven = np.tanh(hot*(1.18 if name=='drive' else 1.71)+.082)-np.tanh(.082)
+    driven = signal.resample_poly(driven,1,3)
     cone = filter_audio(driven,(105,4200 if name=='drive' else 3250),'bandpass',3)
-    return level(cone+.23*dry)
+    return level(feather(cone+.23*dry,.004))
+
+
+@lru_cache(maxsize=100)
+def stack(root,fifth,nominal,right,mute,up):
+    """One pick across the strings into one amplifier. A second player
+    on the other side uses different takes, picking delay and cabinet.
+    """
+    desk='hardpick' if right else 'bright'
+    length=nominal/1000
+    strings=[(root,1.),(fifth,.84),(root+12,.43 if mute else .68)]
+    if up:strings.reverse()
+    step=.0027 if right else .0039
+    raw=time(length+.21)*0
+    for i,(pitch,weight) in enumerate(strings):
+        note=perform(desk,pitch,length,damp=mute,take=int(up)+int(right))
+        start=round(i*step*RATE)
+        part=raw[start:start+len(note)]
+        part+=weight*note[:len(part)]
+    # An amp adds harmonics of the whole grip. Rolling off the sub before
+    # clipping keeps the bass player clear, not just the high strings.
+    raw=filter_audio(raw,105 if right else 94,'highpass')
+    hot=signal.resample_poly(raw,3,1)
+    bias=.08 if right else -.11
+    hot=np.tanh(hot*(1.05 if mute else 1.49)+bias)-np.tanh(bias)
+    cab=filter_audio(signal.resample_poly(hot,1,3),(105,4130 if right else 3680),'bandpass',3)
+    if mute:cab*=np.exp(-np.arange(len(cab))/(RATE*.084))
+    return level(feather(cab+.073*raw,.006))
 
 
 def voice(name,key,seconds,accent,take,damp=False):
+    if name in pop.TONES:return pop.tone(name,key,round(seconds*1000))
     if name in PITCHED:
         return perform(name,key,seconds,accent,damp,take)
     if name in PATCHES:
@@ -138,37 +186,6 @@ def voice(name,key,seconds,accent,take,damp=False):
     if name in ('drive','power'):
         return amp(name,key,round(seconds*1000),take%2)
     return synth(name,key,round(seconds*1000))
-
-
-def bend(x,cents,duration,tail=False):
-    """Slide into pitch, or relax it just before a phrase ends."""
-    span=min(round(duration*RATE),len(x)//2)
-    pos=np.arange(span)
-    speed=2**(cents/1200*(1-pos/span)**2)
-    # End at the exact original sample so there is no discontinuity.
-    read=span-np.cumsum(speed[::-1])[::-1]
-    ret=x.copy()
-    buf=ret[::-1] if tail else ret
-    buf[:span]=np.interp(read,pos,buf[:span],left=0)
-    buf[:96]*=np.linspace(0,1,96)
-    return ret
-
-
-def inflect(x,player,key,prev,gate,j,off):
-    if gate<.24:
-        return x
-    if player=='erhu' and prev is not None and 2<=key-prev<=7 and off in (0,4,8):
-        return bend(x,-116,.093)
-    if player in ('tenor','alto','saxello','harmonica') and gate>.48:
-        if j%4==3:
-            return bend(x,-68,.116,True)
-        if not j%2 and off<=4:
-            return bend(x,-56,.068)
-    if player in ('drive','bright') and gate>.47 and j%2:
-        return bend(x,-142,.106)
-    if player in ('tranh','violin') and gate>.54 and not j%2:
-        return bend(x,-51,.061)
-    return x
 
 
 def swell(voice,key,gate):
@@ -181,8 +198,22 @@ def swell(voice,key,gate):
     return x
 
 
+def feather(x, seconds):
+    # Electronic drum envelopes and the cabinet filter can still have
+    # energy at the cut. Keep the attack, settle the last few milliseconds.
+    y=x.copy()
+    fade=min(round(seconds*RATE),len(y)//4)
+    y[-fade:]*=np.cos(np.linspace(0,np.pi*.5,fade))**2
+    y[:16]*=np.sin(np.linspace(0,np.pi*.5,16))**2
+    return y
+
+
 @lru_cache(maxsize=168)
 def kit(name,inst,rr):
+    return feather(_hit(name,inst,rr),.009)
+
+
+def _hit(name,inst,rr):
     if inst in HITS:
         return strike(inst,rr)
     rng=np.random.default_rng(53+rr)
@@ -230,7 +261,11 @@ def kit(name,inst,rr):
             x=np.sin(TAU*((128 if inst=='tom' else 84)*t-.38*np.exp(-34*t)))*env(t,.001,.074)
         else:
             t=time(.28)
-            x=noise(t,6750+rr*430,15100,rng)*env(t,.001,.024 if inst=='hat' else .071)
+            x=noise(t,5900+rr*430,13900,rng)*env(t,.0006,.023 if inst=='hat' else .071)
+            # A shorter, quieter metal body keeps closed hats audible
+            # through a small speaker with very little top octave.
+            x+=.30*noise(t,2150+rr*270,5600,rng)*env(t,.0007,.014)
+            x+=.14*mode(t,1870+83*rr,.012,[(1,.8,1),(1.66,.73,.7),(2.39,.62,.51)])
             if name=='steel':
                 x+=.53*np.sin(5110*TAU*t)*env(t,.001,.013)
         return level(x)
@@ -264,6 +299,7 @@ STAGES = {
     'tape':      (.75,.183,.107,.78,.87,.00,9100),
 }
 TRIM = {
+    'unison':.87, 'reedpop':.89, 'hollow':1.03, 'vowel':.98, 'satin':.93,
     'pulse':.82,'square':.76,'rave':.73,'orbit':.81,'bit':.78,'saw':.81,
     'power':.81,'drive':.85,'metal':.89,'accordion':.89,'choir':.92,
     'whistle':.89,'bamboo':.96,'sttrumpet':.84,'sthorn':.89,'stalto':.9,
@@ -275,24 +311,25 @@ TRIM = {
 # keep the punch of the fast songs without swallowing their shorter notes.
 #                 lead, rhythm section, drums, bass
 FADERS = {
+    'menu3':   (-1., .6,.45,.4), 'silent':(1.1, .7, -.9, .2),
     'watch':   (-.8, 1.2, 1.6, 1.1), 'reserve':(-1.0, .5,1.5, .7),
-    'dot':     (1.6,  .1, -.5, -.8), 'sunset': (  0., .9, .1, .0),
-    'switch':  ( .5, 1.3, -.4,  .1), 'stripes':( 1.1,-.3,-.5, .5),
-    'bus17':   (1.3,  .0, -.4, -.5), 'album':  ( -.4, .4,1.3, .0),
+    'dot':     (.4,  .1, -.8, .0), 'sunset': (  0., .9, .1, .0),
+    'switch':  (1.,  .8, -.2, .4), 'stripes':( 1.1,-.3,-.5, .5),
+    'bus17':   ( .2, 1.2,  .3, .1), 'album':  ( -.4,1.3, .3,1.4),
     'chalk':   (1.5, -.6, -.7, -.6), 'tabs':   ( 1.9, .0,-.9,-.2),
-    'paw':     (-.8,  .0, 1.0,  .2), 'orbit':  (  .0,1.5, .0, .7),
+    'paw':     (-.8,  .0, 1.0,  .2), 'orbit':  ( 1.45,-1.5, -.45, .55),
     'glider':  (-.9, 1.3, 1.7, 1.3), 'margin': ( 1.5, .0,-.7,-.4),
     'outtake': (2.1,  .3, -.4,-1.0), 'lesson': (  .6,-.8, .1, .0),
-    'drawer':  (-1., 1.6, 2.7, 1.6), 'voucher':( -.5, .0, .7, .4),
+    'drawer':  (-2.5, 2.6, 3., 2.5), 'voucher':( -.5, .0, .7, .4),
     'rewind':  (-.4, 1.2, 1.4,  .5), 'crease': (  .7, .0,-.3, .5),
-    'silent':  ( .7,  .9, -.7,  .5), 'invite': (  .4, .8,-.6, .1),
-    'dropzone':( .8,  .0, -.3,  .4), 'grip':   (  .6, .2, .0, .0),
+    'invite': ( 1.3, .4,-.8, .0),
+    'dropzone':( 1.4, .0, -.5, .0), 'grip':   (  .6, .2, .0, .0),
 }
 
 # Peaking bands for the instruments that compete with each other most.
 CURVES = {
     'watch': [(6100,.67,-2.2),(245,.92,.8)],
-    'steam': [(2790,.62,2.05)], 'sugar': [(1690,.85,1.2)],
+    'steam': [(2790,.62,.86)], 'sugar': [(1640,.86,.7),(3550,.76,-1.4)],
     'reserve': [(400,.77,-1.3),(3710,.51,1.95)],
     'bus17': [(201,.84,-2.1),(1800,.64,2.85),(6170,.7,1.8)],
     'dot': [(265,.68,-1.4),(2160,.69,1.6)],
@@ -314,47 +351,80 @@ def instrument_mix(name):
     song=SCORE[name]
     b=BANDS[song.style]
     plan,events=compose(name)
-    step=15/song.bpm
-    n=round(len(plan)*16*step*RATE)
+    meter=clock(name)
+    n=round(len(plan)*meter.seconds*RATE)
     buses={k:np.zeros((n,2),dtype='float32') for k in ('bass','drums','comp','lead','answer','pad')}
     rand=np.random.default_rng(1492+song.bpm)
     rr={}
-    previous={}
+    frets={}
+    if name=='bus17':
+        for event in events:
+            if event.voice=='power':frets.setdefault(event.tick,[]).append(event.pitch)
+    last_note=None
+    last_bass=None
     kicks=[]
     def put(bus,start,x,gain,pan):
         out=buses[bus][start:start+len(x)]
         for i,w in enumerate((-pan,pan)):
             out[:,i]+=x[:len(out)]*(gain*((1+w)*.5)**.5)
     for e,player,key,section in seating(name,plan,events):
-        at=position(e.tick,b.swing)
-        start=round((at*step+e.lag)*RATE)
+        at=meter.time(e.tick)
+        start=round((at+e.lag)*RATE)
         rr[player]=take=rr.get(player,-1)+1
-        gain=e.level*rand.uniform(.955,1.045)
+        gain=e.level*rand.uniform(.965,1.035)
+        gain*=dynamics(name,'drums' if e.part=='beat' else e.part,e.tick)
         if e.part=='beat':
             x=kit(b.kit,player,take%2)
+            if name in pop.KITS:
+                x=pop.band_hit(name,player,take%2,x)
             if e.voice=='kick':
                 kicks.append(start)
             put('drums',start,x,gain,e.pan)
             continue
-        gate=step*(position(e.tick+e.gate,b.swing)-at)
+        gate=meter.time(e.tick+e.gate)-at
         off=e.tick%16
         j=plan[e.tick//16][1]
-        attack=(.65 if off==0 else .48 if not off%4 else .26)
+        attack=(.65 if off in meter.marks[::meter.beats] else .48 if off in meter.marks else .26)
         attack+=.11 if section in 'BF' else -.15 if section in 'ID' else 0.
         if j%4==3 and off>=8:attack-=.13
         damp=(e.part=='comp' and gate<.146 and player in ('guitar','electric','strum','clav'))
         if e.part=='pad':
             attack=.24
             gain*=.72 if player in ('section','viola','choir','horn') else .85
+        if player=='power' and name=='bus17':
+            root,fifth=frets[e.tick]
+            if key!=root:continue
+            mute=section in 'AV' or section=='I' and j>=2
+            for right in (False,True):
+                part=stack(root,fifth,round(gate*1000),right,mute,off%4==2)
+                delay=.009 if right else 0
+                put('comp',start+round(RATE*delay),part,gain*(1.39 if right else 1.58),
+                    .71 if right else -.69)
+            continue
         x=voice(player,key,gate,attack,take,damp)
         gain*=TRIM.get(player,1.)
+        if name=='sunset' and e.part=='lead' and player=='electric':gain*=1.26
+        if name=='drizzle' and e.part=='bass':gain*=1.12
+        if name=='sugar' and player=='bamboo':gain*=1.06
+        if name=='grip' and e.part=='lead' and player=='pizz' and gate>.77:
+            # The pluck dies away under the long press. A quiet bowed
+            # unison connects the finger to the end of the breath.
+            held=perform('viola',key,gate)
+            held*=np.sin(np.minimum(1,np.arange(len(held))/(.22*RATE))*np.pi/2)**2
+            put('lead',start,held,gain*.49,-.16)
+        if name=='sugar' and e.part=='lead' and player=='folkharp':
+            gain*=1.10 if j==2 else 1.24
+        if name=='orbit' and e.part=='comp' and player=='pad':gain*=.73
         pan=e.pan
         if e.part=='lead':
-            x=inflect(x,player,key,previous.get(player),gate,j,off)
-            previous[player]=key
-            if name in ('reverse','rewind') and start and not j and not off:
+            legato=last_note and last_note.voice==player and e.tick-last_note.tick-last_note.gate<.54
+            x=line_shape(x,player,gate,j,off,legato,key-last_note.pitch if legato else 0)
+            if player in pop.TONES and legato:
+                x=pop.connect(x,player,key-last_note.pitch,gate,section in 'BF')
+            last_note=e
+            if name in ('reverse','rewind') and section=='B' and start and not j and not off:
                 timbre='vibes' if name=='reverse' else 'electric'
-                pickup=swell(timbre,key,step*(6 if section=='B' else 4))
+                pickup=swell(timbre,key,meter.seconds*(.375 if section=='B' else .25))
                 put('answer',start-len(pickup),pickup,.052,-.47)
             # Ease off on a pickup, and carry through the high point of a phrase.
             gain*=(.965,1.,1.065,1.008)[j%4]
@@ -366,36 +436,48 @@ def instrument_mix(name):
             gain*=.94 if section in 'BF' else 1.
         elif e.part=='answer':
             pan*=1.23
-            gain*=1.08
+            gain*=.94
+        if name in pop.KITS and e.part=='bass':
+            if player in ('wirebass','sub808','logbass') and last_bass and e.tick-last_bass.tick<=6:
+                x=pop.connect(x,player,key-last_bass.pitch,gate,False)
+            last_bass=e
+        if name in pop.KITS and e.part=='lead':
+            if player in ('unison','dew','vowel','reedpop','hollow','bellpop'):
+                # The two detuned desks answer laterally. The centre
+                # stays dry and a little louder than either side.
+                for h,other in enumerate(pop.double(player,key,round(gate*1000))):
+                    put('lead',start+round((.009+.008*h)*RATE),other,
+                        gain*(.219 if section in 'BF' else .132),.83 if h else -.83)
+                gain*=.86
+            elif player in ('electric','guitar','strum') and name in ('bleachers','dawn','glider'):
+                twin=perform('bright' if player=='electric' else 'electric',key,gate,take=take)
+                put('lead',start+657,twin,gain*.34,.56)
+                pan=-.15
         put(e.part,start,x,gain,pan)
         if name=='outtake' and e.part=='lead' and player in ('trumpet','sttrumpet'):
             # The tenor trombone sits behind the trumpet on the punched
             # offbeats. Both stop before the next sung phrase.
             if off%4==2 or (section=='F' and off==0):
                 lower=perform('stbone',key-12,min(.155,gate),take=take)
-                put('answer',start+187,lower,gain*.51,-.37)
-        if name=='bus17' and e.part=='comp' and player=='power':
-            double=amp('power',key,round(gate*930),1-take%2)
-            put('comp',start+round(RATE*.012),double,gain*.52,.62)
+                put('answer',start+187,lower,gain*.32,-.37)
     for tick,player,gain,pan in accents(name,plan):
-        start=round(position(tick,b.swing)*step*RATE)
+        start=round(meter.time(tick)*RATE)
         rr[player]=take=rr.get(player,-1)+1
-        put('drums',start,strike(player,take),gain,pan)
-    for tick,player,key,span,gain,pan in responses(name,plan):
-        at=position(tick,b.swing)
-        start=round(at*step*RATE)
-        gate=step*(position(tick+span,b.swing)-at)
-        x=voice(player,key,gate,.34,tick%4)
-        put('answer',start,x,gain,pan)
+        put('drums',start,strike(player,take),gain*dynamics(name,'drums',tick)*.83,pan)
     for part,gain in zip(('lead','comp','drums','bass'),FADERS.get(name,())):
         buses[part]*=10**(gain/20)
+    if name in pop.KITS:
+        indices=[i for i,(s,j,_) in enumerate(plan) if s in 'BF' and not j]
+        pop.ornaments(name,plan,meter,put)
+        pop.drop(buses,kicks,meter,name,indices)
+    assert len(plan)==4*len(blocks(name))
     return buses,kicks
 
 
 def combine(name,buses,kicks):
     scene=PLAYERS[name].room
     decay,wet,echo,drums,bass,depth,cutoff=STAGES[scene]
-    step=15/SCORE[name].bpm
+    step=15/clock(name).bpm
     lead=buses['lead']
     n=len(lead)
     band=buses['comp']+buses['pad']+buses['answer']
@@ -412,7 +494,20 @@ def combine(name,buses,kicks):
     for i in (0,1):
         delay=round(RATE*step*(3+3*i))
         copy=filter_audio(lead[:-delay,1-i],(310,4300),'bandpass')
-        band[delay:,i]+=copy*echo*(1 if i==0 else .63)
+        band[delay:,i]+=copy*(echo*.54)*(1 if i==0 else .63)
+    if name in pop.KITS:
+        # A single stereo throw at a phrase end. The right return falls on
+        # the dotted eighth, the filtered left response on its next repeat.
+        phrase=clock(name).seconds
+        for index in range(4,len(blocks(name))*4,4):
+            if name in ('lesson','bleachers','chalk','dawn') and index%8:continue
+            a=round(RATE*(index*phrase-step*6))
+            b=round(RATE*(index*phrase-step))
+            gate=np.sin(np.linspace(0,np.pi,b-a))**.67
+            dry=filter_audio(lead[a:b].mean(axis=1)*gate,(420,4120),'bandpass')
+            for pan,delay,level in [(1,3,.23),(0,6,.135)]:
+                at=a+round(step*delay*RATE)
+                band[at:at+len(dry),pan]+=dry*level
     if scene=='tape':
         for i in (0,1):
             band[:,i]=filter_audio(band[:,i],4180)
@@ -420,10 +515,10 @@ def combine(name,buses,kicks):
         band=np.tanh(1.36*band)/1.30
     # A damped send with no wrap into the first beat. Leave the bass and
     # kick dry, and pull the pad behind the soloist.
-    send=lead+band*.82+buses['pad']*.41+buses['drums']*.18
+    send=lead+band*.82+buses['pad']*.21+buses['drums']*.18
     for i in (0,1):
         send[:,i]=filter_audio(send[:,i],(174,6800),'bandpass')
-    tail=room(np.pad(send,((0,round(RATE*decay)),(0,0))),wet,decay)[:n]-send
+    tail=room(np.pad(send,((0,round(RATE*decay)),(0,0))),wet*.88,decay)[:n]-send
     bed=band+tail
     low=buses['bass']*bass
     # A quiet, midrange parallel bass path for small speakers. Keep sub
@@ -432,7 +527,7 @@ def combine(name,buses,kicks):
         extra=np.tanh(low[:,0]*14+.19)-np.tanh(.19)
         extra=filter_audio(extra,(178,1420),'bandpass')
         low+=extra[:,None]*(.035 if scene in ('rock','arcade','club','space') else .023)
-    if depth:
+    if depth and name not in pop.KITS:
         dip=np.zeros(n,dtype='float32')
         t=time(min(step*1.72,.24))
         release=np.exp(-t/.081)*(1-np.exp(-t/.002))*np.minimum(1,(t[-1]-t)/.028)
@@ -441,6 +536,13 @@ def combine(name,buses,kicks):
             np.maximum(region,release[:len(region)],out=region)
         bed*=(1-depth*dip[:,None])
         low*=(1-depth*1.23*dip[:,None])
+    if name in pop.KITS:
+        # Settle the midrange around the lead. Tight percussion and a
+        # separate mid-bass read as a pair even on a small loudspeaker.
+        equalize(bed,[(355,.87,-1.4),(2450,.82,-1.05)],loop=False)
+        equalize(buses['drums'],[(80,.77,1.1),(2050,.81,1.2)],loop=False)
+        drums*=1.13
+        low*=1.17
     mix=lead+bed+low+buses['drums']*drums
     if name in CURVES:
         equalize(mix,CURVES[name],loop=False)
@@ -450,7 +552,9 @@ def combine(name,buses,kicks):
     mix[:,1]-=side
     for i in (0,1):
         mix[:,i]=filter_audio(filter_audio(mix[:,i],31,'highpass'),cutoff)
-    mix=np.tanh(1.23*mix)
+    # Preserve the quiet pickup and let the last chorus open up.
+    shape(mix,name)
+    mix=np.tanh(1.17*mix)
     mix[:128]*=np.linspace(0,1,128)[:,None]
     fade=round(min(.34,step*1.8)*RATE)
     mix[-fade:]*=np.cos(np.linspace(0,np.pi*.5,fade))[:,None]**2

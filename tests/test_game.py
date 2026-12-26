@@ -414,7 +414,7 @@ class GameTests(unittest.TestCase):
         hit('[data-back]')
         self.p.click('.rh-nav [data-tab=book]')
         self.p.click('[data-collection=shorts]')
-        self.assertEqual(self.p.locator('#rhHome [data-short]').count(),20)
+        self.assertEqual(self.p.locator('#rhHome [data-short]').count(),23)
         self.assertTrue(self.js("state.life.figureForms.ama==='four'&&state.journal.figurine==='ama'"))
         self.p.reload()
         self.wait_ready()
@@ -496,7 +496,7 @@ class GameTests(unittest.TestCase):
             el=>WCBeat.songDifficulty[el.dataset.song]==='挑战')"""))
         p.click('[data-listen=orbit]')
         p.click('[data-act=shuffle]')
-        self.assertNotEqual(p.locator('.rh-order h2').inner_text(),'耳机里的失重区')
+        self.assertNotEqual(p.locator('.rh-order h2').inner_text(),'失重派对')
         self.assertIn('挑战',p.locator('.rh-ticket .rh-difficulty').inner_text())
         p.click('.rh-ticket [data-tab=tunes]')
         self.assertEqual(p.locator('[data-rank=挑战]').get_attribute('aria-pressed'),'true')
@@ -509,6 +509,61 @@ class GameTests(unittest.TestCase):
         self.assertIn('旧曲 S',p.locator('.rh-ticket').inner_text())
         self.assertEqual(self.js('state.cash'),0)
         self.assertEqual(self.errors,[])
+
+    def test_rhythm_courtyard_and_archived_scenes(self):
+        # A pre-01470 clear. The player can catch up from the last entry.
+        self.rhythm_run("steps")
+        self.js("""()=>{
+          WCRhythm.back();
+          const d=JSON.parse(localStorage.pcbs2_rhythm_v1),r=d.r;
+          r.cursor=42;delete r.story70;
+          const missing=new Set(['wrist','lowangle',...WCCourtyard.order]);
+          r.read=Object.fromEntries(WCRhythmBook.extras.filter(([,k])=>!missing.has(k)).map(([,k])=>[k,1]));
+          d.state.journal.completed.night={choice:1};
+          d.state.life.figures={wangcai:true,ama:true};
+          d.state.life.catTogether=true;
+          d.state.cash=951;
+          localStorage.pcbs2_rhythm_v1=JSON.stringify(d);
+        }""")
+        self.p.click('#tRhythm')
+        self.p.click('.rh-nav [data-tab=book]')
+        self.assertIn('快了七分钟', self.p.locator('[data-fill]').inner_text())
+        self.assertEqual(self.p.locator('[data-replay]').count(),42)
+        self.p.click('[data-side=curtain]')
+        seen = self.js("""async()=>{
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          async function read(){
+            const scenes=new Set();
+            for(let n=0;n<350;n++){
+              const box=document.querySelector('#plotEvent');
+              if(!box)return [...scenes];
+              if(box.style.opacity==='0'){await pause(45);continue;}
+              scenes.add(box.dataset.story);
+              const who=document.querySelector('#galWho').textContent;
+              if(['惠晴','茶水狐'].includes(who))await document.querySelector('#galAv img').decode();
+              box.click();await pause(8);
+            }
+            throw Error('无法结束剧情 '+[...scenes]);
+          }
+          const arc=await read();
+          for(const key of ['c1d5','c1d6']){
+            document.querySelector('[data-replay="'+key+'"]').click();await read();
+          }
+          if(document.querySelector('[data-fill]'))throw Error('手记遗漏');
+          document.querySelector('[data-collection=shorts]').click();
+          const keys=[...document.querySelectorAll('#rhHome [data-short]')].map(el=>el.dataset.short);
+          for(const k of keys){
+            document.querySelector('[data-short="'+k+'"]').click();
+            const scenes=await read();
+            if(scenes.length!==(k.startsWith('from_')?2:1))throw Error('打不开番外 '+k);
+          }
+          return [arc,keys.length];
+        }""")
+        self.assertEqual(seen,[['rhythm_shadow_before','rhythm_shadow_after','rhythm_tea_ride',
+                                'rhythm_yard','rhythm_curtain'],23])
+        self.p.click('.rh-nav [data-tab=shelf]')
+        self.assertEqual(self.p.locator('#rhHome [data-photo]').count(),2)
+        self.assertEqual(self.js('[state.cash,JSON.parse(localStorage.pcbs2_rhythm_v1).r.cursor]'),[951,42])
 
     def test_rhythm_shuffle_rounds(self):
         self.rhythm_run('steps')
@@ -770,6 +825,18 @@ class GameTests(unittest.TestCase):
     def test_rhythm_calibration_and_pause_with_held_note(self):
         self.assertTrue(self.rhythm_run('clock'))
         self.assertEqual(self.js((ROOT / "tests/rhythm-clock.js").read_text()), 3600)
+
+    def test_rhythm_gestures_both_controls(self):
+        self.p.set_viewport_size({"width": 390, "height": 844})
+        self.rhythm_run("steps")
+        src = (ROOT / "tests/rhythm-input.js").read_text()
+        touch = self.js(src, {})
+        self.p.set_viewport_size({"width": 1366, "height": 768})
+        keys = self.js(src, {"keyboard": True})
+        self.assertEqual(touch, keys)
+        self.assertEqual(keys["count"], 16)
+        for gesture in ["flick", "lift", "slide", "catch"]:
+            self.assertGreater(keys["stats"][gesture], 0)
 
     def test_rhythm_entire_story_unlocks(self):
         self.p.set_viewport_size({"width": 1366, "height": 768})
@@ -1336,7 +1403,8 @@ class GameTests(unittest.TestCase):
         script = json.loads(subprocess.check_output(["node", ROOT / "tools/rhythm-lines.mjs"]))
         active = {r["id"] for r in script if r["voiced"] == r["id"]}
         self.assertFalse(set(unmatched) - active)
-        self.assertEqual(len(script), 733)
+        self.assertEqual(len(script), 785)
+        self.assertEqual(sum(r["who"] in ("惠晴", "茶水狐") for r in script), 24)
         self.assertEqual(sum(bool(r["voiced"]) for r in script), 205 + len(active))
         # A reused role or an identical sentence in another scene cannot claim a recording.
         actual = self.js("WC_VOICES.filter(c=>c.id.startsWith('soft_')).map(c=>[c.id,c.scope,c.who,c.text])")
@@ -2816,7 +2884,7 @@ class GameTests(unittest.TestCase):
         self.js("restoreSave(autoSaveData())")
         self.p.locator("#wcMpFab").click()
         self.p.wait_for_function("WCAudio.status.score==='cafe'")
-        self.assertEqual(self.p.locator("#wcMpChoices [aria-pressed=true]").inner_text(),"猫压着我手机了")
+        self.assertEqual(self.p.locator("#wcMpChoices [aria-pressed=true]").inner_text(),"猫步慢三秒")
         self.js("newGame(true)")
         self.assertTrue(self.js("!MusicPlayer.state.open&&!mNav.classList.contains('has-record')&&WCAudio.shopTrack==='shop'"))
 

@@ -40,9 +40,12 @@ async ()=>{
     for(let count=0;count<300&&!$('.rh-curtain[hidden]');count++)await step();
     check($('.rh-curtain[hidden]')&&starts.length,'乐谱未启动');
     const page=WCBeat.sheet('title',3,0,8);
-    const notes=page.notes.flatMap(n=>[[n.at,true,n.hand],[n.end+.04,false,n.hand]]);
+    const notes=page.notes.flatMap(n=>{
+      const code=n.kind==='flick'?(n.hand?'KeyJ':'KeyF'):(n.hand?'KeyK':'KeyD');
+      return [[n.at,true,code],[n.end+(n.kind==='lift'?0:.04),false,code]];
+    });
     let begin=107+WCBeat.bar+.07+.02+.12, resumed=false;
-    for(const [t,on,hand] of notes.sort(([x],[y])=>x-y)){
+    for(const [t,on,code] of notes.sort(([x],[y])=>x-y)){
       if(t>1.05&&!resumed){
         clock=begin+1.13;
         window.dispatchEvent(new Event('blur'));
@@ -57,7 +60,7 @@ async ()=>{
         resumed=true;
       }
       clock=begin+t;
-      key(hand?'KeyK':'KeyD',on);
+      key(code,on);
     }
     clock=begin+page.duration+.5;
     await step();await step();

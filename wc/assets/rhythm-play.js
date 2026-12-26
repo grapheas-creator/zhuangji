@@ -62,7 +62,10 @@ window.WCBeatStage=(()=>{
         const end=start+page.duration-from;
         master.gain.setValueAtTime(1,Math.max(end-.36,start+.012));
         master.gain.linearRampToValueAtTime(.0001,Math.max(end,start+.016));
-        for(let j=0;j<4;j++)tick(start-lead+j*page.beat,j===3?1220:810,.19,.078);
+        for(let j=0;j<page.count;j++){
+          const tone=j===page.count-1?1220:j%page.beats===0?970:810;
+          tick(start-lead+j*page.beat,tone,.19,.078);
+        }
         for(const p of clips){
           if(p.at+p.length<=from)continue;
           const node=ctx.createBufferSource(),skip=Math.max(0,from-p.at);
@@ -78,7 +81,7 @@ window.WCBeatStage=(()=>{
     return {prepare,launch,stop,tick,hit:(h,high)=>tick(current(),h?1110:825,high?.11:.066)};
   }
 
-  const text={perfect:'PERFECT',good:'GREAT',ok:'GOOD',held:'按住',miss:'MISS',empty:'跟着亮线点'};
+  const text={perfect:'PERFECT',good:'GREAT',ok:'GOOD',held:'按住',miss:'MISS',empty:'空按'};
   const keys={KeyD:0,KeyF:0,ArrowLeft:0,KeyK:1,KeyJ:1,ArrowRight:1};
   function start(host,job,page,prefs,handlers){
     const calm=reducedMotion(), level=page.level, mode=page.mode;
@@ -87,7 +90,6 @@ window.WCBeatStage=(()=>{
     root.id='rhStage';root.dataset.level=level;
     const pc=document.body.classList.contains('desktop');
     const paw='<svg aria-hidden="true" viewBox="0 0 28 24" fill="currentColor"><path d="M4 18c0-3 6-9 10-9s10 6 10 9c0 7-7 3-10 3s-10 4-10-3Z"/><ellipse cx="4" cy="10" rx="3" ry="4"/><ellipse cx="10" cy="5" rx="3" ry="4"/><ellipse cx="18" cy="5" rx="3" ry="4"/><ellipse cx="24" cy="10" rx="3" ry="4"/></svg>';
-    const help=level?pc?'D 左轨　K 右轨　长音按住':'左右分开点，长音按住':pc?'D 或 K 跟拍，空格也能打':'音符碰到亮线时，点任意一边';
     root.innerHTML=`<div class="rh-pic"></div>
       <div class="rh-status">
         <div class="rh-score"><small>${mode.name}　·　${WCBeat.songs[page.song].title||WCAudio.tracks[page.song]}</small>
@@ -99,9 +101,9 @@ window.WCBeatStage=(()=>{
       <div class="rh-grade" hidden></div>
       <div class="rh-field">
         <canvas aria-hidden="true"></canvas>
-        <div class="rh-count"><b></b><span>${help}</span></div>
-        <div class="rh-keys"><button aria-label="左轨 D">${pc?'<i>D</i>':paw}<span>左</span></button>
-          <button aria-label="右轨 K">${pc?'<i>K</i>':paw}<span>右</span></button></div>
+        <div class="rh-count"><b></b><span></span></div>
+        <div class="rh-keys"><button aria-label="左轨 D">${pc?level?'<i>D　↑ F</i>':'<i>D</i>':paw}<span>左</span></button>
+          <button aria-label="右轨 K">${pc?level?'<i>K　↑ J</i>':'<i>K</i>':paw}<span>右</span></button></div>
       </div>
       <div class="rh-curtain"><div class="rh-prompt"><small>${WCBeat.songs[page.song].title||WCAudio.tracks[page.song]}</small>
         <strong>准备乐谱中…</strong><span></span>
@@ -131,7 +133,7 @@ window.WCBeatStage=(()=>{
       rejoin=false;
       pads.forEach((el,h)=>{
         el.classList.remove('rejoin');
-        if(beat.keys[h]&&!pressed[h])beat.up(h,chartTime(0));
+        if(beat.keys[h]&&!pressed[h])beat.up(h,chartTime(0),true);
       });
     }
     function onHit(note,k,s){
@@ -161,7 +163,7 @@ window.WCBeatStage=(()=>{
         art.show(frames[index]);
       }
       progress.style.transform='scaleX('+(time/page.duration)+')';
-      art.draw((bar-phase*span)/span,t);
+      art.draw((bar-phase*span)/span,t,page.beat);
     }
     function draw(){
       if(!playing())return;
@@ -170,7 +172,7 @@ window.WCBeatStage=(()=>{
       if(lead<0){
         counter.hidden=false;
         const count=Math.ceil(-lead/page.beat);
-        const label=count>4?'♪':String(count);
+        const label=count>page.count?'♪':String(count);
         if(counter.firstElementChild.textContent!==label){
           counter.firstElementChild.textContent=label;
           if(!calm)counter.firstElementChild.animate?.([{scale:'1.3'},{scale:'1'}],{duration:190});
@@ -193,24 +195,55 @@ window.WCBeatStage=(()=>{
       raf=requestAnimationFrame(draw);
     }
     function down(hand,id,e){
-      if(!playing()||pointers.has(id))return;
+      if(!playing()||pointers.has(id)||pressed[hand])return;
       const lead=eventLead(e);
       if(lead>=0)resumeHolds();
       if(from&&lead<-.23&&!beat.keys[hand])return;
-      pointers.set(id,hand);
-      if(pressed[hand])return;
+      const key=typeof id==='string',upstroke=level>0&&(id==='KeyF'||id==='KeyJ');
+      const pt={hand,x:e.clientX,y:e.clientY,key};
+      pointers.set(id,pt);
       pressed[hand]=true;pads[hand].classList.add('down');
-      if(!beat.keys[hand])beat.down(hand,chartTime(lead));
+      if(beat.keys[hand]){
+        if(upstroke&&beat.keys[hand].kind==='flick')beat.flick(hand,chartTime(Math.max(0,lead)));
+        return;
+      }
+      const here=chartTime(lead);
+      if(key&&!upstroke&&beat.keys[1-hand]?.kind==='catch'&&
+         [...pointers.values()].some(p=>p.key&&p.hand!==hand)){
+        pt.link=beat.keys[1-hand];
+        beat.cross(1-hand,here);
+      }else beat.down(hand,here,upstroke);
+    }
+    // Keep pointer ownership with the original lane. A second thumb tapping
+    // the destination cannot stand in for moving the first finger across.
+    function move(e){
+      const pt=pointers.get(e.pointerId);
+      if(!pt||!playing())return;
+      const lead=eventLead(e),h=pt.hand,note=beat.keys[h];
+      if(!note||rejoin&&lead<0)return;
+      const box=lanes.getBoundingClientRect();
+      const dx=e.clientX-pt.x,dy=pt.y-e.clientY;
+      if(note.kind==='flick'&&dy>Math.max(16,Math.min(34,box.height*.057))&&dy>Math.abs(dx)*.9){
+        beat.flick(h,chartTime(lead));
+      }else if(note.kind==='catch'){
+        const toward=h?-1:1,side=toward*(e.clientX-box.left-box.width/2);
+        // A small deadband prevents touch jitter along the centre divider.
+        if(side>=4&&dx*toward>=Math.min(32,box.width*.075))beat.cross(h,chartTime(lead));
+        else if(side<-4&&note.state==='arrived')beat.cross(h,chartTime(lead),false);
+      }
     }
     function up(id,e){
-      const h=pointers.get(id);
-      if(h==null)return;
+      const pt=pointers.get(id);
+      if(!pt)return;
+      if(e.type==='pointerup')move(e);
+      const h=pt.hand;
       pointers.delete(id);
-      if([...pointers.values()].includes(h))return;
       pressed[h]=false;pads[h].classList.remove('down');
       if(!playing())return;
       const lead=eventLead(e);
-      if(!rejoin||lead>=0)beat.up(h,chartTime(lead));
+      if(rejoin&&lead<0)return;
+      if(pt.link&&pt.link===beat.keys[1-h])beat.cross(1-h,chartTime(lead),false);
+      beat.up(h,chartTime(lead),e.type==='pointercancel'||e.type==='lostpointercapture');
     }
     function release(){
       pointers.clear();pressed.fill(false);
@@ -219,14 +252,20 @@ window.WCBeatStage=(()=>{
     function halt(error=''){
       if(!alive())return;
       if(playing()){
-        saved=Math.min(page.duration,from+Math.max(0,clock()));
+        const lead=clock();
+        saved=Math.min(page.duration,from+Math.max(0,lead));
+        const at=chartTime(saved-from);
+        // Pausing during the count-in must not judge the first note early.
+        if(lead>=0)beat.advance(at);
+        // Returning to a slide starts on its original lane.
+        for(let h=0;h<2;h++)if(beat.keys[h]?.kind==='catch')beat.cross(h,at,false);
         rejoin=beat.keys.some(Boolean);
         song.stop();cancelAnimationFrame(raf);release();
       }
       phase='paused';
       screen.hidden=false;pause.disabled=true;
       $('.rh-prompt strong').textContent=error?'还没开始':'已暂停';
-      $('.rh-prompt span').textContent=error||(rejoin?'长音还没结束。倒数时重新按住亮起的轨道。':'进度保留，继续时会先数四拍。');
+      $('.rh-prompt span').textContent=error||(rejoin?(beat.keys.some(n=>n?.hold)?'长音未结束，倒数时按住亮起的轨道。':'倒数时按住亮起的轨道。'):'');
       $('.rh-prompt div').hidden=false;
       $('.rh-go').hidden=!!error;
       $('.rh-reset').textContent=error?'重新加载':'重新开始';
@@ -242,7 +281,7 @@ window.WCBeatStage=(()=>{
       }
       if(document.hidden){halt();return;}
       from=saved;
-      counter.lastElementChild.textContent=rejoin?'按住亮起的轨道，等倒数结束':help;
+      counter.lastElementChild.textContent=rejoin?'按住亮起的轨道':'';
       pads.forEach((el,h)=>el.classList.toggle('rejoin',rejoin&&!!beat.keys[h]));
       clock=song.launch(from);
       phase='live';
@@ -277,6 +316,7 @@ window.WCBeatStage=(()=>{
       if(lanes.setPointerCapture&&e.isTrusted)lanes.setPointerCapture(e.pointerId);
       down(Number(e.clientX-box.left>=box.width/2),e.pointerId,e);
     });
+    on(lanes,'pointermove',move);
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])on(lanes,ev,e=>up(e.pointerId,e));
     on(root,'contextmenu',e=>e.preventDefault());
     on(window,'keydown',e=>{

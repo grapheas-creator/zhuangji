@@ -47,7 +47,7 @@ window.WCBeatField=(canvas,page,game,speed,calm)=>{
       const f=1-(beat*page.beat-t)/travel;
       if(f<0||f>1)continue;
       const low=y(f);
-      stroke(x(-.5,low),low,x(.5,low),low,beat%4?'#eecbff30':'#ffe8d56b',unit*(beat%4?1:1.8));
+      stroke(x(-.5,low),low,x(.5,low),low,beat%page.beats?'#eecbff30':'#ffe8d56b',unit*(beat%page.beats?1:1.8));
     }
     for(let h=0;h<2;h++){
       const s=h?1:-1,color=colors[h], edge=x(s*.5,line),top=x(s*.5,0);
@@ -80,21 +80,99 @@ window.WCBeatField=(canvas,page,game,speed,calm)=>{
     stroke(m,0,m,line,'#ffffff44',1.2*unit);
     stroke(l-8*unit,line,r+8*unit,line,'#fff8e5',1.7*unit);
   }
+  function gem(cx,cy,r,fill,edge){
+    poly([cx-r,cy,cx,cy-r,cx+r,cy,cx,cy+r],fill,edge,2*unit);
+  }
+  // The two heads advance on the same clock, even while a finger travels
+  // sideways. A sliding ribbon, a hard release and a flick differ in shape
+  // as well as colour.
+  function bridge(n,t){
+    if(n.kind!=='catch'||n.state==='done')return;
+    const start=1-(n.sourceAt-t)/travel,end=1-(n.at-t)/travel;
+    if(start<=0||end>=1)return;
+    const factor=n.hand?1:-1,dir=factor*.25;
+    const near=clamp((start-1)/(start-end)),far=clamp(start/(start-end));
+    const point=p=>{
+      const yy=y(clamp(start+(end-start)*p));
+      return [x(dir*(2*p-1),yy),yy];
+    };
+    const [x1,y1]=point(near),[x2,y2]=point(far);
+    const grad=c.createLinearGradient(x1,y1,x2,y2);
+    grad.addColorStop(0,'#37c9cd');
+    grad.addColorStop(.5,'#97ffe6');
+    grad.addColorStop(1,'#42bfe6');
+    const z=unit*(.54+.46*clamp(start));
+    c.save();
+    c.globalAlpha=clamp(start*5);
+    c.lineCap='round';
+    stroke(x1,y1,x2,y2,'#172748',20*z);
+    stroke(x1,y1,x2,y2,'#e7fffc',17*z);
+    stroke(x1,y1,x2,y2,grad,13*z);
+    c.lineJoin='round';
+    for(let i=0;i<6;i++){
+      const pos=(i+(calm?.5:((t*4)%1+1)%1))/6;
+      if(pos<near+.05||pos>far-.06)continue;
+      const [xx,yy]=point(pos);
+      c.save();
+      c.translate(xx,yy);c.rotate(Math.atan2(y2-y1,x2-x1));
+      c.beginPath();c.moveTo(-2*z,-4*z);c.lineTo(2*z,0);c.lineTo(-2*z,4*z);
+      c.lineWidth=2.5*z;c.strokeStyle='#14787a';c.stroke();
+      c.restore();
+    }
+    if(start>=1){
+      gem(x1,y1,14*z,n.state==='arrived'?'#fff1ac':'#8ff5e3','#faffee');
+      gem(x1,y1,7*z,'#15747f','#faffee');
+    }
+    c.restore();
+  }
+  function motionHead(n,cx,low,w,z){
+    const up=n.kind==='flick',end=n.kind==='catch';
+    const colors=up?['#ffa957','#fe4569','#af203c']:['#99ffee','#16c9c0','#045360'];
+    const [top,bottom,ink]=colors;
+    facet(cx,low+4*z,w,24*z,ink,ink,z);
+    facet(cx,low,w,24*z,fade(low-12*z,low+12*z,top,bottom),'#fffde6',2*z);
+    if(end){
+      gem(cx,low,14*z,'#effffc',ink);
+      gem(cx,low,8*z,bottom,'#effffc');
+    }else{
+      c.save();c.translate(cx,low);
+      if(!up)c.rotate((n.hand?-1:1)*Math.PI/2);
+      for(const d of [-9,1]){
+        const b=z*d;
+        poly([-16*z,b+7*z,0,b-6*z,16*z,b+7*z,16*z,b,0,b-13*z,-16*z,b],
+          '#fffde7',ink,1.4*z);
+      }
+      c.restore();
+    }
+  }
   function note(n,t){
     if(n.state==='done')return;
-    const h=n.hand, side=h?.25:-.25, color=colors[h];
+    const h=n.hand, side=h?.25:-.25, lift=n.kind==='lift',color=lift?'#b381ff':colors[h];
     const f=Math.min(1.04,1-(n.at-t)/travel);
     if(f<0)return;
     const low=n.state==='held'?line:y(f),cx=x(side,low);
     const scale=.47+.53*f, w=W*.36*scale, z=unit*scale;
     c.save();c.globalAlpha=clamp(f*7);
+    if(n.kind==='flick'||n.kind==='slide'||n.kind==='catch'){
+      motionHead(n,cx,low,w,z);
+      c.restore();
+      return;
+    }
     if(n.hold){
       const tail=y(clamp(1-(n.end-t)/travel));
       const beam=n.state==='held'?'#fffbd9':color;
       poly([x(side-.116,tail),tail,x(side+.116,tail),tail,x(side+.116,low),low,x(side-.116,low),low],
         fade(tail,Math.max(low,tail+.1),beam+'40',color+'92',beam+'ca'),light[h],z*1.7);
       for(const k of [-.068,.068])stroke(x(side+k,tail),tail,x(side+k,low),low,'#fff8dcca',1.3*z);
-      if(tail>1)facet(x(side,tail),tail,(x(.2,tail)-W*.5)*1.5,11*z,light[h],color,1.7*z);
+      if(tail>1){
+        const xx=x(side,tail),ww=(x(.2,tail)-W*.5)*1.5;
+        if(lift){
+          facet(xx,tail,ww,15*z,'#8f4cdf','#ffe2ff',2*z);
+          gem(xx,tail,14*z,'#773ab2','#fff7fe');
+          gem(xx,tail,7*z,'#543581','#ead9ff');
+        }else facet(xx,tail,ww,11*z,light[h],color,1.7*z);
+      }
+      if(lift&&n.state==='held'){c.restore();return;}
     }
     if(n.both&&!h){
       stroke(cx,low,W-cx,low,'#ffcf67',6*z);
@@ -108,10 +186,8 @@ window.WCBeatField=(canvas,page,game,speed,calm)=>{
     stroke(cx-w*.39,low-4*z,cx+w*.39,low-4*z,'#fff',2*z);
     const core=n.both?'#d37941':h?'#188597':'#d4467b';
     if(n.hold){
-      for(const d of [-5,2]){
-        const yy=low+d*z;
-        poly([cx-9*z,yy+2*z,cx,yy-4*z,cx+9*z,yy+2*z,cx+9*z,yy+5*z,cx,yy-z,cx-9*z,yy+5*z],core);
-      }
+      if(lift)gem(cx,low,10*z,'#7744ab','#faf0ff');
+      else for(const d of [-4,4])stroke(cx+d*z,low-5*z,cx+d*z,low+5*z,core,4*z);
     }else{
       for(let i=-1;i<=1;i++){
         const xx=cx+i*9*z,yy=low+(i===0?-3:0)*z;
@@ -131,6 +207,10 @@ window.WCBeatField=(canvas,page,game,speed,calm)=>{
     c.clearRect(0,0,W,H);track(t,now,held);
     let end=game.first;
     while(end<game.notes.length&&game.notes[end].at<=t+travel)end++;
+    if(page.level===3){
+      // Include a tail still above the vanishing point if its head is visible.
+      for(let i=game.first;i<=end&&i<game.notes.length;i++)bridge(game.notes[i],t);
+    }
     for(let i=end-1;i>=game.first;i--)note(game.notes[i],t);
     for(let i=sparks.length-1;i>=0;i--){
       const s=sparks[i],life=(now-s.born)/.4;

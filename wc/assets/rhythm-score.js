@@ -2,17 +2,19 @@
 window.WCBeat=(()=>{
   'use strict';
   const levels=[
-    {name:'旺财',help:'跟着左右轻点，点哪边都算',windows:[95,165,240],travel:1.86,rate:1},
-    {name:'墨桀',help:'左右换手，长音按到尾',windows:[72,124,174],travel:1.58,rate:1.12},
-    {name:'某菇',help:'双押、切分与单手长按',windows:[52,96,136],travel:1.39,rate:1.28},
-    {name:'486',help:'密集连打与交替双押',windows:[36,68,100],travel:1.18,rate:1.5}
+    {name:'旺财',windows:[95,165,240],travel:1.86,rate:1},
+    {name:'墨桀',windows:[63,108,154],travel:1.52,rate:1.12},
+    {name:'某菇',windows:[45,81,115],travel:1.32,rate:1.28},
+    {name:'486',windows:[30,57,85],travel:1.1,rate:1.5}
   ];
   const beat=WCRhythmMaps.step*4, bar=beat*4;
   const songs=WCRhythmMaps.songs;
   function timing(song){
     const track=songs[song], bpm=track.bpm||60/beat;
-    const step=track.bpm?15/bpm:WCRhythmMaps.step;
-    return {bpm,step,beat:step*4,bar:step*16};
+    // 一段谱仍用 16 个位置存储。圆舞曲的一段是两小节，复拍子以附点四分音符为一拍。
+    const pulse=60/bpm, count=track.grid?track.grid[16]/480:4;
+    return {bpm,beat:pulse,count,bar:pulse*count,step:pulse*count/16,
+      beats:track.beats||4,meter:track.meter||'4/4',genre:track.genre||''};
   }
   // 按完整乐曲的节奏、乐句变化和持续时间评定。同曲的节选和四档共用。
   const songDifficulty=Object.freeze({
@@ -30,23 +32,34 @@ window.WCBeat=(()=>{
     const mode=levels[level], track=songs[song];
     if(!mode||!track||!Number.isInteger(from)||!Number.isInteger(bars)||
       from<0||bars<1||from+bars>track.bars)throw new Error('谱面段落无效');
-    const {step,beat,bar,bpm}=timing(song), swing=track.swing||0;
+    const clock=timing(song), {bar,beat,step}=clock, {grid,swing=0}=track;
     // 与离线演奏共用同一个摇摆网格。长按尾部也要按实际拍位换算。
-    const time=t=>(t+Math.min(t%4,4-t%4)*swing)*step;
-    const notes=[];
+    const time=t=>grid?Math.floor(t/16)*bar+grid[t%16]*beat/480:
+      (t+Math.min(t%4,4-t%4)*swing)*step;
+    const notes=[],moves=new Map();
+    for(const m of track.moves[level])moves.set(m>>2,m&3);
     for(const v of track.notes[level]){
       const tick=Math.floor(v/32)-16*from;
       if(tick<0||tick>=bars*16)continue;
       const at=time(tick), hand=v>>4&1, hold=v&15;
       const both=notes.length&&notes.at(-1).at===at;
       if(both)notes.at(-1).both=true;
-      notes.push({at,hand,end:time(tick+hold),hold:hold>0,both:!!both});
+      const move=moves.get(v>>4);
+      let kind=move?['','flick','lift','slide'][move]:hold?'hold':'tap';
+      if(notes.at(-1)?.kind==='slide'){
+        // 滑轨的头尾是同一乐句里相邻的两个拍位，截取章节也成对保留。
+        kind='catch';
+        notes.at(-1).end=at;
+      }
+      const n={at,hand,end:time(tick+hold),hold:hold>0,both:!!both,kind};
+      if(kind==='catch')n.sourceAt=notes.at(-1).at;
+      notes.push(n);
     }
     const duration=bars*bar;
-    return {notes,song,level,mode,from,bars,beat,bar,bpm,start:from*bar,duration,
+    return {notes,song,level,mode,from,bars,...clock,start:from*bar,duration,
       percussion:level>=track.percussionFrom};
   }
-  const goal=(n,level)=>Math.ceil(n*[20,50,65,80][level]/100);
+  const goal=(n,level)=>Math.ceil(n*[20,54,70,85][level]/100);
   // 旧曲每 2.4 秒 300，变速曲按相同的每秒报酬结算。
   const ceiling=page=>Math.round(125*page.duration*page.mode.rate);
   function tally(page,stats){
@@ -83,67 +96,107 @@ window.WCBeat=(()=>{
     const stats={perfect:0,good:0,ok:0,miss:0,combo:0,best:0,extra:0};
     const keys=[null,null], [a,b,c]=page.mode.windows;
     let first=0,finished=false;
-    function mark(note,grade){
+    const grade=dt=>dt<=a+1e-6?'perfect':dt<=b+1e-6?'good':dt<=c+1e-6?'ok':'miss';
+    function mark(note,result){
       if(note.state==='done')return;
-      if(keys[note.hand]===note)keys[note.hand]=null;
+      const key=note.kind==='catch'?1-note.hand:note.hand;
+      if(keys[key]===note)keys[key]=null;
       note.state='done';
-      stats[grade]++;
-      stats.combo=grade==='miss'?0:stats.combo+1;
+      stats[result]++;
+      stats.combo=result==='miss'?0:stats.combo+1;
       stats.best=Math.max(stats.best,stats.combo);
       while(notes[first]?.state==='done')first++;
-      feedback(note,grade,stats);
+      feedback(note,result,stats);
     }
     function advance(now){
       if(finished)return;
       for(let i=first;i<notes.length;i++){
         const n=notes[i];
         if(n.at>now)break;
-        if(n.state==='open'&&(now-n.at)*1000>c+1e-6)mark(n,'miss');
-        else if(n.state==='held'&&now>=n.end)mark(n,n.grade);
+        if(n.state==='done')continue;
+        if(n.state==='open'||n.state==='crossing'){
+          if((now-n.at)*1000>c+1e-6)mark(n,'miss');
+        }else if(n.state==='flicking'){
+          if(now-n.began>.165)mark(n,'miss');
+        }else if(n.state==='arrived')mark(n,'perfect');
+        else if(n.kind==='lift'){
+          if((now-n.end)*1000>c+1e-6)mark(n,'miss');
+        }else if(now>=n.end)mark(n,n.grade);
       }
     }
-    function down(hand,now){
+    function stray(hand,now){
+      if(now>=0&&first<notes.length){
+        stats.extra++;
+        if(stats.extra>Math.ceil(notes.length*.08))stats.combo=0;
+        feedback({hand},'empty',stats);
+      }
+      return false;
+    }
+    // An upward stroke is timed at touchdown. A stationary tap cannot finish it.
+    function flick(hand,now){
+      advance(now);
+      const n=keys[hand];
+      if(n?.state!=='flicking'||now<n.began)return false;
+      mark(n,n.grade);
+      return true;
+    }
+    // The second head of a slide is only reachable from the original finger.
+    // Reaching the next lane early is fine if the player stays until the beat.
+    function cross(hand,now,inside=true){
+      advance(now);
+      const dest=keys[hand];
+      if(dest?.kind!=='catch')return false;
+      if(now<dest.at)dest.state=inside?'arrived':'crossing';
+      else if(inside)mark(dest,grade((now-dest.at)*1000));
+      return true;
+    }
+    function down(hand,now,upstroke=false){
       if(finished)return false;
       advance(now);
       if(keys[hand])return false;
-      let best=null,diff=c+1e-6;
+      let best=null,diff=c+1e-6,index=-1;
       for(let i=first;i<notes.length;i++){
         const n=notes[i];
         if(n.at>now+c/1000+1e-7)break;
-        if(n.state!=='open'||page.level>0&&n.hand!==hand)continue;
+        if(n.state!=='open'||n.kind==='catch'||page.level>0&&n.hand!==hand)continue;
         const dt=Math.abs((now-n.at)*1000);
-        if(dt<=diff){diff=dt;best=n;}
+        if(dt<=diff){diff=dt;best=n;index=i;}
       }
-      if(!best){
-        if(now>=0&&first<notes.length){
-          stats.extra++;
-          if(stats.extra>Math.ceil(notes.length*.08))stats.combo=0;
-          feedback({hand},'empty',stats);
-        }
-        return false;
-      }
-      best.grade=diff<=a+1e-6?'perfect':diff<=b+1e-6?'good':'ok';
-      if(!best.hold)mark(best,best.grade);
-      else{
+      if(!best||upstroke&&best.kind!=='flick')return stray(hand,now);
+      best.grade=grade(diff);
+      best.diff=diff;
+      if(best.kind==='flick'&&!upstroke){
+        best.state='flicking';
+        best.began=now;
+        keys[hand]=best;
+      }else if(best.kind==='slide'){
+        const dest=notes[index+1];
+        dest.state='crossing';
+        keys[hand]=dest;
+        mark(best,best.grade);
+      }else if(best.hold){
         best.state='held';
         keys[hand]=best;
         feedback(best,'held',stats);
-      }
+      }else mark(best,best.grade);
       return true;
     }
-    function up(hand,now){
+    function up(hand,now,cancel=false){
       if(finished)return;
       advance(now);
       const n=keys[hand];
       if(!n)return;
+      if(cancel||n.state==='flicking'||n.state==='crossing')return mark(n,'miss');
+      if(n.state==='arrived')return mark(n,grade((n.at-now)*1000));
       const left=(n.end-now)*1000;
-      mark(n,left<=a+1e-6?n.grade:left<=c+1e-6?'ok':'miss');
+      if(n.kind==='lift')mark(n,grade(Math.max(Math.abs(left),n.diff)));
+      else mark(n,left<=a+1e-6?n.grade:left<=c+1e-6?'ok':'miss');
     }
     function finish(){
       advance(Infinity);finished=true;
       return tally(page,stats);
     }
-    return {advance,down,up,finish,notes,stats,keys,get first(){return first;}};
+    return {advance,down,up,flick,cross,finish,notes,stats,keys,get first(){return first;}};
   }
   return {levels,songs,songDifficulty,beat,bar,timing,sheet,goal,ceiling,tally,create,suggestOffset};
 })();

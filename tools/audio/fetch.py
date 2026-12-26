@@ -12,6 +12,26 @@ LIBRARIES = json.loads(Path(__file__).with_name('sources.json').read_text())
 ENSEMBLES = json.loads(Path(__file__).with_name('ensemble.json').read_text())
 
 
+# Approve licences and dry takes before adding a source to the render
+# cache. The fingerprints deliberately cover paths and revisions as well
+# as file hashes. Candidate auditions do not go through the downloader.
+REVIEWED = {
+    'sources.json': '474c1aa9c4fbcd40e93c33e2e927981262742e19dd638787281c53e840ddc9d4',
+    'ensemble.json': 'f977a6d09d245086d1b908b1618b2c24c30d7333e6275b4be5233df413311141',
+}
+
+
+def approved_inputs():
+    for name,fingerprint in REVIEWED.items():
+        if hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()!=fingerprint:
+            raise ValueError(f'{name}: review source licence and isolated takes before fetching')
+    catalogue=[*inputs(),*ensemble_inputs()]
+    names={name for name,_,_ in catalogue}
+    if len(catalogue)!=len(names) or any(Path(n).name!=n for n in names):
+        raise ValueError('Invalid recording path or duplicate recording')
+    return catalogue
+
+
 def ensemble_inputs():
     """Isolated CC0 notes and drum hits. They are used only at render time."""
     for repo, info in ENSEMBLES.items():
@@ -49,6 +69,5 @@ def get(item):
 if __name__ == '__main__':
     CACHE.mkdir(parents=True,exist_ok=True)
     with ThreadPoolExecutor(5) as pool:
-        list(pool.map(get,inputs()))
-        list(pool.map(get,ensemble_inputs()))
+        list(pool.map(get,approved_inputs()))
     print('All recordings verified in',CACHE)

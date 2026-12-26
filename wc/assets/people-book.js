@@ -70,8 +70,8 @@ window.PeopleBook=(()=>{
   function bind(root,s){
     for(const btn of root.querySelectorAll('[data-photo]'))btn.onclick=()=>view(s,btn.dataset.photo);
   }
-  function view(s,id){
-    const all=unlocked(s.journal);
+  function view(s,id,extra={}){
+    const all=[...unlocked(s.journal),...Object.keys(extra)],titles={...photos,...extra};
     let idx=all.indexOf(id);
     if(idx<0||s!==state||document.getElementById('photoView'))return;
     const el=document.createElement('div');
@@ -88,8 +88,8 @@ window.PeopleBook=(()=>{
     const render=()=>{
       const key=all[idx];
       img.src=picture(key);
-      img.alt=photos[key];
-      el.querySelector('b').textContent=photos[key]+'　'+(idx+1)+' / '+all.length;
+      img.alt=titles[key];
+      el.querySelector('b').textContent=titles[key]+'　'+(idx+1)+' / '+all.length;
       use.textContent=s.journal.wallpaper===key?'恢复默认桌面':'设为店内电脑桌面';
     };
     const move=n=>{idx=(idx+n+all.length)%all.length;render();};
@@ -108,8 +108,9 @@ window.PeopleBook=(()=>{
       start=null;
     },{passive:true});
     el.querySelector('.photo-full').onclick=()=>el.classList.toggle('immersive');
+    if(window.WCRhythm?.active)use.hidden=true;
     use.onclick=()=>{
-      if(s!==state||!el.isConnected)return;
+      if(s!==state||!el.isConnected||window.WCRhythm?.active)return;
       const key=all[idx],b=s.journal;
       if(b.wallpaper===key)delete b.wallpaper;
       else b.wallpaper=key;
@@ -121,7 +122,7 @@ window.PeopleBook=(()=>{
   function reward(ep){
     const keys=photoKeys(ep);
     const figure=window.WCFigure?.releaseNote(state,ep.key);
-    const note=ep.key==='encore'?'店内配乐收录了《最后一排》。在「记录 → 人物 → 某菇」可以重看短片《再来两遍》。':figure||'';
+    const note=ep.key==='encore'?'店内配乐收录了《散场以后》。在「记录 → 人物 → 某菇」可以重看短片《再来两遍》。':figure||'';
     modal('照片已收好',`<div class="friend-kept"><div class="friend-photos">${keys.map(thumb).join('')}</div>
       <p>${note}在「记录 · 人物」里可以重温剧情、换电脑桌面。</p></div>`);
     bind(document.getElementById('mBody'),state);

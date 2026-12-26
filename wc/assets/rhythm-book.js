@@ -60,18 +60,24 @@ window.WCRhythmBook=(()=>{
     ['c1d3','day3end','门上第一行'],
     ['still','chat_hanjingli','昨晚那半张传单','before'],
     ['still','police1','那串序列号'],
+    ['c1d5','wrist',WCRhythmStories.c1d5.title,'embedded'],
     ['g5','mojie6','面要凉了'],
+    ['c1d6','lowangle',WCRhythmStories.c1d6.title,'embedded'],
     ['c2d1','meet_chenmo','借个插座'],
     ['c2d2','mojie9','存钱罐'],
     ['poster','chat_zhouqin','周姨的微信'],
     ['poster','meet_zhouqin','视频电话'],
     ['c2d5','mojie12','老规矩'],
     ['c3d2','policeBulk','活动室的旧电脑'],
+    ['c3d3','shadow',WCRhythmStories.c3d3.title,'embedded'],
     ['c3d3','mojie15','借条的背面'],
+    ['c3d4','tea_ride','肇事瓜子'],
     ['album','mojie17','夜宵'],
     ['c3d5','mojie21','转租'],
+    ['c3d6','yard','水还没开'],
     ['auditorium','mojie24','隔街都看得见'],
-    ['quiet','mojie30','那把椅子']
+    ['quiet','mojie30','那把椅子'],
+    ['night','curtain','第二个躬']
   ];
   function history(key){
     return WCPeople.find(key)||WCScreening.episodes.find(x=>x.key===key);
@@ -163,8 +169,9 @@ window.WCRhythmBook=(()=>{
       };
       interlude('before');
       // 第 1 话来信已经带了微信。重复播放会响两次提示音。
-      add('before',next=>script(job,'before',choice,next),extra.find(x=>x[3]==='embedded')?.[1]);
-      add('after',next=>script(job,'after',choice,next));
+      const embedded=extra.find(x=>x[3]==='embedded')?.[1];
+      add('before',next=>script(job,'before',choice,next),job.main?.scope?null:embedded);
+      add('after',next=>script(job,'after',choice,next),job.main?.scope);
       if(letter&&completed[letter]){
         const ep=WCPeople.find(letter);
         if(ep)add('letter',next=>part(ep,'after',completed[letter].choice||0,next));
@@ -195,6 +202,15 @@ window.WCRhythmBook=(()=>{
       const lines=[...CHAT_SCENES[id].lines,
         ['nar','刚放下手机，墨桀也发来一张照片。楼梯口，周姨怀里的鞋盒换成了台旧电脑。我赶紧把凳子上的书挪开。']];
       return playChatScene(id,done,{...options,lines});
+    }
+    const chapter=extras.find(([job,id,,at])=>key===id&&at==='embedded'&&WCRhythmStories[job]?.scope===key);
+    if(chapter){
+      const job={key:chapter[0],main:WCRhythmStories[chapter[0]]};
+      return sequence({entry:done=>script(job,'before',0,done),exit:done=>script(job,'after',0,done)});
+    }
+    if(WCCourtyard.order.includes(key)){
+      const p=WCCourtyard.page(key,state.journal.completed.night?.choice||0);
+      return playTempPlot(p.lines,next,p.options);
     }
     if(key==='reopen'){
       sequence({
@@ -250,8 +266,8 @@ window.WCRhythmBook=(()=>{
     const s=job.main;
     if(job.key==='c1d1'&&which==='before')return firstMessage(s,next);
     if(job.key==='c1d2'&&which==='after')return playPlotEvent('chenmoPickup',next);
-    playTempPlot(s[which],next,{voiceScene:'rhythm_'+job.key+'_'+which,
-      shots:s[which+'Shots'],musicAt:[[0,job.key==='g5'?'night':'story']]});
+    playTempPlot(s[which],next,{voiceScene:'rhythm_'+(s.scope||job.key)+'_'+which,
+      shots:s[which+'Shots'],musicAt:[[0,s.music||(job.key==='g5'?'night':'story')]]});
   }
   return {jobs,side,part,script,extras,history,page,prompt,voice,unread,sequence};
 })();

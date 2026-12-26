@@ -14,8 +14,14 @@ function trace(page,delta=0,options={}){
     if(options.skip?.(i))continue;
     const hand=options.flipped?1-n.hand:n.hand;
     const t=n.at+delta;
+    if(n.kind==='catch')continue;
     keys.push([t,hand,'down']);
-    keys.push([n.hold&&!options.early?Math.max(t,n.end+Math.min(0,delta)):t+.032,hand,'up']);
+    if(n.kind==='flick'&&!options.early)keys.push([t+.026,hand,'flick']);
+    if(n.kind==='slide'&&!options.early&&!options.skip?.(i+1)){
+      keys.push([n.end+delta,hand,'cross']);
+    }
+    const end=n.hold||n.kind==='slide'?n.end+delta:t+.032;
+    keys.push([options.early?t+.032:end+(n.kind==='slide'?.02:0),hand,'up']);
   }
   keys.sort((a,b)=>a[0]-b[0]||(a[2]==='up'?-1:1));
   const down=new Set();
@@ -23,7 +29,7 @@ function trace(page,delta=0,options={}){
     if(act==='down'){
       assert(!down.has(h),'同一时刻同一手有两个按键');
       down.add(h);
-    }else down.delete(h);
+    }else if(act==='up')down.delete(h);
     game[act](h,at);
   }
   const result=game.finish();
@@ -52,6 +58,9 @@ for(const [song,track] of Object.entries(B.songs)){
     }else{
       assert(trace(page,0,{early:true}).miss>0);
       assert.equal(page.notes.some(note=>note.both),level>=2);
+    }
+    for(const [type,tier] of [['flick',1],['lift',2],['slide',3],['catch',3]]){
+      assert.equal(page.notes.some(n=>n.kind===type),level>=tier,song+' '+level+' '+type);
     }
     const [a,b]=page.mode.windows;
     assert.equal(trace(page,-a/1000).perfect,n);
@@ -110,14 +119,16 @@ const firstStreet={key:'c1d4',song:'invite'},freeStreet={key:'song_invite',song:
 assert.equal(scoreKey(firstStreet,0),'c1d4_0_invite');
 assert.equal(scoreKey(freeStreet,0),'song_invite_0');
 for(let level=1;level<4;level++){
-  assert.equal(scoreKey({key:'song_title',song:'title'},level),'song_title_'+level+'_v2');
-  assert.equal(scoreKey(firstStreet,level),'c1d4_'+level+'_invite_v3');
-  assert.equal(scoreKey(freeStreet,level),'song_invite_'+level+'_v3');
+  assert.equal(scoreKey({key:'song_title',song:'title'},level),'song_title_'+level+'_v4');
+  assert.equal(scoreKey(firstStreet,level),'c1d4_'+level+'_invite_v4');
+  assert.equal(scoreKey(freeStreet,level),'song_invite_'+level+'_v4');
   const best={c1d4_0:{grade:'B'},['c1d4_'+level+'_invite']:{grade:'A'}};
   const detail=()=>window.WCRhythmUI.details({...firstStreet,index:4,from:0,bars:12},{level,best},false);
   assert(detail().includes('旧谱 A'));
+  best['c1d4_'+level+'_invite_v3']={grade:'S'};
+  assert(detail().includes('旧谱 S'));
   best[scoreKey(firstStreet,level)]={grade:'S'};
-  assert(detail().includes('最佳 S')&&!detail().includes('旧谱 A'));
+  assert(detail().includes('最佳 S')&&!detail().includes('旧谱'));
 }
 for(const [,key,song,start,bars] of cuts){
   const rating=B.songDifficulty[song];
@@ -127,9 +138,73 @@ for(const [,key,song,start,bars] of cuts){
       {level:i,best:{}},false);
     assert(html.includes('data-difficulty="'+rating+'"'),key);
     assert.deepEqual([...html.matchAll(/<i>(◆+)<\/i>/g)].map(m=>m[1]),['◆','◆◆','◆◆◆','◆◆◆◆']);
-    assert(!html.includes('Lv.'),key);
+    assert(!/Lv\.|个音符|亮线|轻点|点按|按住|击打/.test(html),key);
+    assert(html.includes(page.bpm+' BPM')&&html.includes(page.meter));
     assert.equal(page.percussion,(song==='night'&&i>0)||(['report','story'].includes(song)&&i>1));
     assert.equal(trace(page).grade,'AP',key);
-    assert.equal(B.goal(100,i),[20,50,65,80][i]);
+    assert.equal(B.goal(100,i),[20,54,70,85][i]);
   }
+}
+
+// Only the original finger may finish a stroke. Test bad input as well as
+// perfect traces, including crossing early and failing to stay on the lane.
+function unit(kind){
+  for(const key in B.songs){
+    const page=B.sheet(key,3);
+    const i=page.notes.findIndex(n=>n.kind===kind);
+    if(i<0)continue;
+    const notes=page.notes.slice(i,i+(kind==='slide'?2:1));
+    const {at,hand,end}=notes[0];
+    const game=B.create({...page,notes});
+    game.down(hand,at);
+    return {game,at,hand,end};
+  }
+  throw new Error('找不到动作 '+kind);
+}
+for(const which of ['touch','late','other','cancel','hit']){
+  const {game,at,hand}=unit('flick');
+  if(which==='late')game.flick(hand,at+.18);
+  if(which==='other')game.flick(1-hand,at+.055);
+  if(which==='hit')game.flick(hand,at+.055);
+  game.up(hand,at+.19,which==='cancel');
+  assert.equal(game.finish().perfect,Number(which==='hit'));
+}
+for(const dt of [-.18,-.052,.012,.06,.14,Infinity]){
+  const {game,end,hand}=unit('lift');
+  if(isFinite(dt))game.up(hand,end+dt);
+  const result=game.finish();
+  assert.equal(result.perfect,Number(Math.abs(dt)<=.03));
+  assert.equal(result.miss,Number(Math.abs(dt)>.085));
+}
+for(const which of ['gap','two','late','cross','stay','cancel','back']){
+  const {game,at,end,hand}=unit('slide');
+  if(which==='gap')game.up(hand,at+.02);
+  if(which==='two')game.down(1-hand,end);
+  if(which==='late')game.cross(hand,end+.135);
+  if(which==='cross')game.cross(hand,end);
+  if(['stay','back','cancel'].includes(which))game.cross(hand,at+.04);
+  if(which==='back')game.cross(hand,at+.07,false);
+  if(which==='cancel')game.up(hand,at+.08,true);
+  game.up(hand,end+.04);
+  const result=game.finish();
+  assert.equal(result.perfect,which==='cross'||which==='stay'?2:1);
+  assert.equal(result.hits+result.miss,2);
+}
+// The public player, game labels and difficulty filters have one catalogue.
+const fs=require('node:fs'),vm=require('node:vm');
+const listing=vm.runInNewContext(fs.readFileSync(require.resolve('../music/tracks.js'),'utf8')+'\nsongs');
+const mixer=fs.readFileSync(require.resolve('../wc/assets/audio.js'),'utf8');
+assert.equal(listing.length,42);
+assert.equal(new Set(listing.map(r=>r.bpm)).size,listing.length);
+assert.equal(new Set(listing.map(r=>r.title)).size,listing.length);
+for(const [i,r] of listing.entries()){
+  const song=r.id,p=B.sheet(song);
+  assert.equal(cuts[i][2],song);
+  assert.equal(r.rank,B.songDifficulty[song]);
+  assert.equal(r.meter,p.meter);
+  assert.equal(r.style,p.genre);
+  assert.equal(r.bpm,p.bpm);
+  assert(Math.abs(r.duration-p.duration)<.001);
+  if(B.songs[song].title)assert.equal(r.title,B.songs[song].title);
+  else assert(mixer.includes(song+":'"+r.title+"'"));
 }

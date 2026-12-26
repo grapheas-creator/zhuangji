@@ -198,10 +198,12 @@ def effects():
 
     # The preview is two bars of the actual shop hook. Carry its measured
     # level through to the music fader instead of normalising as an effect.
+    from meter import clock
+    bar=clock('shop').seconds
     with sf.SoundFile(ROOT/'shop.ogg') as f:
         assert f.samplerate==RATE
-        f.seek(round(28*2.4*RATE))
-        hook = f.read(round(4.8*RATE)).mean(axis=1)
+        f.seek(round(28*bar*RATE))
+        hook = f.read(round(2*bar*RATE)).mean(axis=1)
     hook[:480] *= np.linspace(0,1,480)
     hook[-7200:] *= np.linspace(1,0,7200)
     clips, offsets = [], {}

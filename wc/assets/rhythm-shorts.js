@@ -272,6 +272,9 @@ window.WCRhythmShorts=(()=>{
         '不是阿妈：《饭后十分钟》。'
       ],shots:{0:empty,1:tease,3:empty,5:empty,7:empty,8:empty,9:awk,12:listen}},
   ];
+  for(const [archive,s] of Object.entries(WCRhythmArchive)){
+    stories.push({archive,after:archive,key:'from_'+archive,title:s.title,who:s.who});
+  }
   function unlocked(r,jobs,game){
     const both=game&&WCFriends.together(game);
     const known=new Set(jobs.slice(0,r.cursor).map(j=>j.key));
@@ -283,6 +286,10 @@ window.WCRhythmShorts=(()=>{
       options:{voiceScene:'rhythm_short_'+item.key,shots:item.shots,musicAt:[[0,item.song]]}};
   }
   function read(item,next){
+    if(item.archive){
+      const job={key:item.archive,main:WCRhythmArchive[item.archive]};
+      return WCRhythmBook.script(job,'before',0,()=>WCRhythmBook.script(job,'after',0,next));
+    }
     const route=state.journal.completed[item.after]?.choice||0;
     const p=page(item,route);
     return playTempPlot(p.lines,next,p.options);

@@ -4,14 +4,13 @@ The frozen manifest gives the concert key, measured pitch offset in cents,
 original filename and Git blob for each isolated instrument note or drum hit.
 The client only gets the stereo render.
 """
-from fractions import Fraction
 from functools import lru_cache
 
 import numpy as np
 from scipy import signal, ndimage
 import soundfile as sf
 
-from engine import RATE, hz, filter_audio
+from engine import RATE, hz, filter_audio, COLOUR, balance_colour, _resample
 from fetch import ENSEMBLES, CACHE
 
 
@@ -26,7 +25,7 @@ for library in ENSEMBLES.values():
 # for longer durations. Never speed a long bow envelope into a short stab.
 SHORT = {
     'violin':'stviolin','section':'spicc','viola':'spicviola','cello':'spiccello',
-    'erhu':'sterhu','bassoon':'stbassoon','clarinet':'stclar','oboe':'stoboe',
+    'bassoon':'stbassoon','clarinet':'stclar','oboe':'stoboe',
     'flute':'stflute','trombone':'stbone','horn':'sthorn','tuba':'sttuba',
     'trumpet':'sttrumpet','tenor':'tenorst',
 }
@@ -48,17 +47,8 @@ TRIM = {
     'kalimba':1.02, 'mbira':1.03, 'trombone':.93, 'harmonica':.91,
 }
 BRIGHT = {'upright':'uprightb','marimba':'marimbah','vibes':'vibesh','strum':'strumb',
-          'electric':'hardpick','alto':'stalto'}
+          'electric':'hardpick'}
 SHORTS = set(SHORT.values())
-
-
-def _resample(x, scale):
-    if abs(scale-1)<.0001:
-        return x
-    # Band-limited pitch conversion also removes harmonics which would alias
-    # when using the top of a sample zone.
-    frac = Fraction(float(scale)).limit_denominator(640)
-    return signal.resample_poly(x,frac.numerator,frac.denominator).astype('float32')
 
 
 @lru_cache(maxsize=84)
@@ -69,6 +59,11 @@ def _source(name, key):
         if np.std(mono) < .44*np.std(data):
             mono = data[:,0]
         x = _resample(mono, RATE/src.samplerate)
+    return align(name,key,x)
+
+
+def align(name,key,x):
+    """Align a dry take at 48 kHz. Shared by audition and final rendering."""
     # Pick the body of a slow swell but keep the stick/pick noise of a
     # percussive note. Use a short RMS envelope so room hiss cannot start it.
     env = np.sqrt(np.maximum(0,ndimage.uniform_filter1d(x[:RATE]**2,144)))
@@ -86,6 +81,12 @@ def _source(name, key):
     if name in PITCHED:
         # A scrape of bow or contact noise can precede the pitched sound.
         onset = max(onset,np.argmax(env>.43)-int(RATE*.018))
+    if name=='erhu':
+        # Recorded bow directions have different lengths of resin noise at
+        # the front. Start on the stable part of this particular take (ms).
+        mark={62:365,64:171,65:141,66:208,67:152,69:351,70:300,71:164,
+              72:260,74:213,76:210,77:216}
+        onset=round(mark[key]*RATE/1000)
     return x[max(0,int(onset)):].copy()
 
 
@@ -109,6 +110,32 @@ def source_key(name,key,alternate=False):
     return closest[0]
 
 
+def bow_body(x,key):
+    """Keep the recorded string & resonator. Bring the fundamental back
+    where the microphone picked up mostly H2 or H4 on the inner string."""
+    f=hz(key)
+    block=x[:round(RATE*.35)]
+    spec=np.abs(np.fft.rfft(block*np.hanning(len(block)),32768))**2
+    bins=np.fft.rfftfreq(32768,1/RATE)/f
+    energy=np.array([spec[np.abs(bins-i)<.18].sum() for i in range(1,6)])
+    ratios=10*np.log10(np.maximum(1e-9,energy/energy.max()))
+    # Narrow bell filters at the offending partials, not broadband gain.
+    boost=np.clip(-2-ratios[0],0,10)
+    targets=np.array((0.,-2.,-6.,-9.,-13.))
+    gains=np.clip((targets-(ratios-ratios[0]-boost))*.87,-11.,2.)
+    gains[0]=boost
+    sections=[]
+    for h,gain in enumerate(gains,1):
+        if abs(gain)<.35:continue
+        w=2*np.pi*f*h/RATE
+        k=10**(gain/40.)
+        a=np.sin(w)/9
+        r=-2*np.cos(w)
+        sections.append(np.array([1+a*k,r,1-a*k,1+a/k,r,1-a/k])/(1+a/k))
+    if sections:x=signal.sosfilt(sections,x)
+    return filter_audio(x,5700,order=2).astype('float32')
+
+
 @lru_cache(maxsize=272)
 def keyed(name, key, alternate=False):
     source = source_key(name,key,alternate)
@@ -129,6 +156,14 @@ def keyed(name, key, alternate=False):
         rms = np.sqrt(np.maximum(0,ndimage.uniform_filter1d(x**2,6000)))
         ref = np.percentile(rms[:RATE],75)
         x *= (ref/np.maximum(rms,max(.00001,ref*.46)))**.62
+    if name=='erhu':
+        x=bow_body(x,key)
+    if name=='vibes' and source<=60:
+        # The lowest bar has a strong, very inharmonic mode near 10.7f.
+        # Preserve its tuned octave and the fourth partial, not the whistle.
+        x=filter_audio(x,hz(key)*5.25,order=6).astype('float32')
+    if name in COLOUR:
+        x=balance_colour(x,name,key)
     attack = .019 if name in BOW or name=='wine' else .006 if name in SUSTAIN else .001
     a = min(len(x),round(RATE*attack))
     x[:a] *= np.sin(np.linspace(0,np.pi*.5,a))**2
@@ -137,10 +172,10 @@ def keyed(name, key, alternate=False):
 
 def articulation(name,key,gate,accent):
     patch = name
-    if name in SHORT and gate < (.30 if name in BOW else .204):
+    if name in SHORT and gate < (.142 if name in BOW else .145):
         patch = SHORT[name]
-        if patch=='stflute' and key<66:patch=name
-    elif name in BRIGHT and accent>.56:
+        if patch=='stflute' and key<=70:patch=name
+    elif name in BRIGHT and accent>.79 and abs(source_key(BRIGHT[name],key)-key)<=4:
         patch = BRIGHT[name]
     if name=='pizz' and key<54:
         patch = 'pizzlow'
@@ -152,10 +187,12 @@ def articulation(name,key,gate,accent):
 def perform(name, key, gate, accent=0., damp=False, take=0):
     """Concert pitches in, a mono performance with a free release tail out."""
     patch = articulation(name,key,gate,accent)
-    alternate = take%4 in (1,2) and (patch in SHORTS or patch in PLUCK or
+    alternate = take%4 in (1,2) and (patch in SHORTS or patch in ('strum','hardpick') or
                                       patch in {'pizz','pizzlow','upright','marimba'})
     x = keyed(patch,int(key),alternate)
-    if damp:
+    if name=='erhu':
+        release=.049
+    elif damp:
         release = .041
     elif patch in SHORTS:
         release = .065

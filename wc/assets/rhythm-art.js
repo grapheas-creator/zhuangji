@@ -212,7 +212,7 @@ window.WCRhythmArt=(()=>{
       if(pic.complete&&pic.naturalWidth)ready();
       else pic.addEventListener('load',ready,{once:true});
     }
-    function draw(progress,beatTime){
+    function draw(progress,beatTime,beat=.6){
       if(!key||!c||calm&&last>=0)return;
       const now=performance.now()/1000;
       if(last>0&&now-last<.026)return;
@@ -222,10 +222,10 @@ window.WCRhythmArt=(()=>{
       c.setTransform(canvas.width/1536,0,0,canvas.height/1024,0,0);
       c.globalAlpha=1;
       const musicTime=beatTime==null?t:Math.max(0,beatTime);
-      const pulse=Math.pow(1-musicTime%.6/.6,3),strength=clamp(1-(now-kick)*2.6);
+      const pulse=Math.pow(1-musicTime%beat/beat,3),strength=clamp(1-(now-kick)*2.6);
       if(frame.on)fan(c,picture(key),t,pulse,calm);
       if(calm)return;
-      const twist=(Math.sin(musicTime*twopi/1.2-1.4)+1)*.5;
+      const twist=(Math.sin(musicTime*twopi/(beat*2)-1.4)+1)*.5;
       const reach=key==='screw'?twist:progress==null?
         (.5-.5*Math.cos(t*twopi/4.8)):clamp((progress-.5)*3.4);
       const press=reach>.77?1:reach>.2?.5:0;

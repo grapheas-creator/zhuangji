@@ -54,14 +54,23 @@ for(const job of book.jobs()){
   const section='第'+(job.index+1)+'话';
   for(const phase of ['before','after']){
     if(ep)for(const choice of [0,1])capture(section,ep,phase,choice);
-    else add(section,title,key,phase,null,main[phase],{voiceScene:key==='c1d2'&&phase==='after'?'chenmoPickup':'rhythm_'+key+'_'+phase});
+    else add(section,title,key,phase,null,main[phase],{voiceScene:key==='c1d2'&&phase==='after'?'chenmoPickup':'rhythm_'+(main.scope||key)+'_'+phase});
   }
   if(letter)for(const choice of [0,1])capture('来信',people.find(letter),'after',choice);
 }
 capture('手办铺',people.figureIntro,'after',0);
-for(const item of shorts.stories)for(const choice of [0,1]){
-  const p=shorts.page(item,choice);
-  add('街坊番外',item.title,item.key,'short',choice,p.lines,p.options);
+for(const item of shorts.stories){
+  if(item.archive){
+    for(const phase of ['before','after']){
+      const s=ctx.WCRhythmArchive[item.archive];
+      add('街坊番外',item.title,item.archive,phase,null,s[phase],{voiceScene:'rhythm_'+item.archive+'_'+phase});
+    }
+    continue;
+  }
+  for(const choice of [0,1]){
+    const p=shorts.page(item,choice);
+    add('街坊番外',item.title,item.key,'short',choice,p.lines,p.options);
+  }
 }
 // 手记包含旧剧情的动态调用，按软核分支枚举，避免带入经营专属台词。
 const mobile=read('misc-mobile-dialog.js');
@@ -71,7 +80,8 @@ for(const [a,b] of [['const lockLine=', 'const steps='],['let _tmpPlotSeq=0;','f
                      ['function showCaseResult(after)','/* ---- B站：'],
                      ['function playVideoStory(withChenmo,done)','function openVideoStory('],
                      ['A.readCafe=showCase;','/* 换件、清灰、装系统']])run(piece(a,b));
-for(const [,key,title] of book.extras){
+for(const [job,key,title,phase] of book.extras){
+  if(phase==='embedded'&&ctx.WCRhythmStories[job]?.scope)continue;
   ctx.playChatScene=(id,next,options={})=>{
     const sc=ctx.CHAT_SCENES[id];
     const messages=(options.lines||sc.lines).map(([side,text])=>side==='nar'?text:

@@ -1,4 +1,4 @@
-"""Two original field-recording effects, each three bars at 100 BPM."""
+"""Two original seven-second field-recording effects over the first phrase."""
 import numpy as np
 from engine import RATE, TAU, encode, env, mix, mode, noise, room, time
 

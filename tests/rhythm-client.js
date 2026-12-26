@@ -50,12 +50,14 @@ async ({route=0,caseName='journey'})=>{
       ensure(WCAudio.status.theme==='rhythm'&&!WCAudio.status.score,'原背景音乐没有让出声道');
       const events=[];
       if(!options.none)for(const n of page.notes){
-        events.push([n.at,'keydown',n.hand],[n.end+.04,'keyup',n.hand]);
+        const code=n.kind==='flick'?(n.hand?'KeyJ':'KeyF'):(n.hand?'KeyK':'KeyD');
+        const release=n.end+(n.kind==='lift'?0:n.kind==='slide'?.025:.04);
+        events.push([n.at,'keydown',code],[release,'keyup',code]);
       }
       events.sort((a,b)=>a[0]-b[0]);
-      for(const [t,type,h] of events){
+      for(const [t,type,code] of events){
         at(t);
-        window.dispatchEvent(new KeyboardEvent(type,{code:h?'KeyK':'KeyD',bubbles:true}));
+        window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
       }
       at(page.duration+.5);
       await frame();await frame();
@@ -253,7 +255,8 @@ async ({route=0,caseName='journey'})=>{
   }
   const milestones=['opening','chat_chenmo_d1','rhythm_c1d1_after','robberyCase','policeCaseVisit','chat_chenmo','cafe','case','reopen','mojie2',
       'chat_chenmo_gpu','rhythm_c1d2_before','chenmoPickup','videoIntro','postFilm','lockShop','rhythm_c1d3_before','legendOffer','day3end','chat_hanjingli',
-      'police1','mojie6','meet_chenmo','mojie9','chat_zhouqin','meet_zhouqin','mojie12','policeBulk','mojie15','mojie17','mojie21','rhythm_c3d6_after','mojie24','mojie30'];
+      'police1','rhythm_wrist_before','rhythm_wrist_after','mojie6','rhythm_lowangle_before','rhythm_lowangle_after','meet_chenmo','mojie9','chat_zhouqin','meet_zhouqin','mojie12','policeBulk',
+      'rhythm_shadow_before','rhythm_shadow_after','mojie15','rhythm_tea_ride','mojie17','mojie21','rhythm_c3d6_after','rhythm_yard','mojie24','mojie30','rhythm_curtain'];
   ensure(milestones.join()===scenes.filter(id=>milestones.includes(id)).join(),'主线顺序 '+scenes);
   ensure(WCRhythmBook.extras.every(([,id])=>save().r.read[id]),'手记遗漏');
   click('[data-tab=book]');
@@ -268,6 +271,11 @@ async ({route=0,caseName='journey'})=>{
   ensure(y>100&&$('.rh-scroll').scrollTop===y,'返回时丢失手记位置');
   click('[data-tab=shelf]');
   need('[data-act=figure]:enabled');need('[data-act=film]');
+  for(const id of ['teaRide','curtain']){
+    click('[data-photo="'+id+'"]');
+    ensure(need('#photoView img').src===WCPeople.picture(id)&&need('#photoView .photo-use').hidden,'茶院相册');
+    click('#photoView .photo-back');
+  }
   click('[data-tab=tunes]');
   ensure(document.querySelectorAll('[data-song]').length===42,'曲目');
   click('[data-tab=orders]');

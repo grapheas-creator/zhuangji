@@ -1,4 +1,4 @@
-"""Play the street scores into an event list shared by the mix and four note charts."""
+"""Rhythmic choreography and instrument cues for the commission pieces."""
 from dataclasses import dataclass
 from street_scores import SCORE
 from street_sections import PAGES, DUETS, CHANGES
@@ -205,7 +205,12 @@ def change_players(section,j):
             section=='V' and j<4 or section=='F' and j in (2,3,6))
 
 
-def compose(song):
+def chart_guide(song):
+    """Frozen attack, sustain and fingering cues used to author the four charts.
+
+    The reference pitches affect hand choice. Do not substitute the concert
+    score here: a new solo must not invalidate players' saved performances.
+    """
     s=SCORE[song]
     home=BANDS[s.style]
     other=Band(home.kit,*CHANGES[s.style],home.swing)
@@ -364,3 +369,9 @@ def compose(song):
             put(0,'bloom',0,1,.052,-.27,'beat')
     plan=[(section,j,idx) for section,j,idx,d,line,inst in plan]
     return plan,events
+
+
+def compose(song):
+    """Score the band to the choreography, retaining every playable attack."""
+    from playing import street
+    return street(song)

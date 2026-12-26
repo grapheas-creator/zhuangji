@@ -1,9 +1,11 @@
 """Offline sampler, stereo image and mastering for the client soundtrack."""
 import soundfile as sf
 from fetch import CACHE, inputs
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 import math
+import os
 import re
 import subprocess
 
@@ -115,11 +117,23 @@ def encode(song, name, target=None, *, bitrate=None):
         gain = min(target-loudness, -3.5-peak)
         song *= 10**(gain/20)
         print(name, 'LUFS',round(loudness+gain,1),'dBTP',round(peak+gain,1),flush=True)
+    # Optional, for the download album. Export the gain-matched master
+    # directly so that making an MP3 never transcodes already lossy Opus.
+    masters = os.getenv('WC_MASTERS')
+    master = masters and song.ndim == 2 and not name.startswith(('beat-', 'encore-'))
+    if master:
+        target_dir = Path(masters)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        sf.write(target_dir/(name+'.wav'), song, RATE, subtype='FLOAT')
     path = ROOT/(name+'.ogg')
     bitrate=bitrate or ('88k' if song.ndim==2 else '64k')
     ffmpeg(song, ['-c:a','libopus','-b:a',bitrate,'-vbr','on',
                   '-metadata','comment='+GUITAR_CREDIT,
                   '-flags:a','+bitexact','-fflags','+bitexact',str(path)])
+    if master:
+        dest = target_dir/path.name
+        if dest.resolve() != path.resolve():
+            dest.write_bytes(path.read_bytes())
     print(name,round(len(song)/RATE,3),'s',path.stat().st_size,'bytes',flush=True)
 
 
@@ -138,6 +152,15 @@ for filename,_,_ in inputs():
     elif filename.startswith('Piano'):
         key = pitch(filename.split('_')[-2])+12
         PATCHES['felt' if 'vl1' in filename else 'piano'][key] = filename
+
+
+def _resample(x, scale):
+    if abs(scale-1)<.0001:
+        return x
+    # Band-limited pitch conversion also removes harmonics which would alias
+    # when using the top of a sample zone.
+    frac = Fraction(float(scale)).limit_denominator(640)
+    return signal.resample_poly(x,frac.numerator,frac.denominator).astype('float32')
 
 
 def shift(x, ratio):
@@ -159,11 +182,46 @@ def sample(file):
     return x
 
 
+# Match the brightness of neighbouring recorded notes. A high shelf
+# preserves the pitch and attack. Keep the natural rise up the keyboard.
+COLOUR = {
+    'tenor': -15., 'alto':-12.5, 'clarinet':-16., 'violin':-9.8, 'erhu':-11.3,
+    'viola':-10., 'cello':-12., 'trumpet':-10., 'oboe':-10., 'saxello':-11.5,
+    'electric':-10.4, 'soprano':-11., 'harmonica':-13., 'flute':-16.,
+    'recorder':-15., 'section':-10., 'muted':-11., 'bassoon':-13.,
+    'vibes':-16., 'pizz':-16.5, 'kalimba':-22., 'mbira':-17.,
+    'tranh':-15., 'guitar':-11., 'felt':-31., 'stclar':-16., 'stflute':-16.,
+}
+
+
+def balance_colour(x,name,key):
+    a=x[:round(RATE*.27)]
+    energy=np.sum(a*a)
+    high=filter_audio(a,(1300,5200),'bandpass',3)
+    contrast=10*np.log10(max(1.e-10,np.sum(high*high)/max(energy,1.e-10)))
+    target=COLOUR[name]+np.clip(.19*(key-66),-2.,2.)
+    if name=='felt':
+        target+=np.clip(.46*(key-64),-4.,5.)
+    if name in ('kalimba','mbira','guitar'):
+        target+=np.clip(.20*(key-68),-1.,2.)
+    db=float(np.clip(.92*(target-contrast),-11.,7. if name in ('clarinet','kalimba','felt','vibes') else 4.5))
+    if abs(db)<.35:return x
+    # RBJ high shelf at 1150 Hz. The steepest shifts are for the very
+    # bright upper register of the sampled tenor sax and violin.
+    a=10**(db/40)
+    w=2*np.pi*1150/RATE
+    c=np.cos(w)
+    r=2*np.sqrt(a)*np.sin(w)/np.sqrt(2.)
+    b=[a*((a+1)+(a-1)*c+r),-2*a*((a-1)+(a+1)*c),a*((a+1)+(a-1)*c-r)]
+    den=[(a+1)-(a-1)*c+r,2*((a-1)-(a+1)*c),(a+1)-(a-1)*c-r]
+    return signal.lfilter(b,den,x).astype('float32')
+
+
 @lru_cache(maxsize=114)
 def note(inst, key):
     patch = PATCHES[inst]
     source = min(patch,key=lambda k:abs(k-key))
-    x = shift(sample(patch[source]),2**((key-source)/12))
+    x = _resample(sample(patch[source]),2**((source-key)/12))
     lo,hi = {'guitar':(139,9200),'bass':(33,4500),'tine':(91,7800),
              'rhodes':(88,5750),'piano':(58,7800),'felt':(51,4600)}[inst]
     if inst in ('felt','piano'):
@@ -171,6 +229,8 @@ def note(inst, key):
         # Remove it below the fundamental, especially on the top octave.
         lo = max(lo,hz(key)*.61)
     x = filter_audio(x,(lo,hi),'bandpass')
+    if inst in ('guitar','felt'):
+        x=balance_colour(x,inst,key)
     x[:54] *= np.linspace(0,1,54)
     rms = np.mean(x[:14400]**2)**.5
     # Keep the individual attack and decay, even when switching velocity layers.
@@ -210,4 +270,8 @@ def drum(sound, velocity, rr):
         t = np.arange(len(y))/RATE
         y /= max(abs(y))
         y += .73 * np.sin(TAU*(57*t+.49*(1-np.exp(-99*t)))) * env(t,.002,.093)
+    # Cross-stick and the pedal mic can begin mid-wave. Only taper the
+    # first quarter millisecond so the rim remains exactly on the beat.
+    y[:12] *= np.sin(np.linspace(0,np.pi*.5,12))**2
+    y[-288:] *= np.cos(np.linspace(0,np.pi*.5,288))**2
     return (y/max(np.mean(y[:5800]**2)**.5,np.max(abs(y))*.12)).astype('float32')

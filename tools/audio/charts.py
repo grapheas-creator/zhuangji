@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from arrangement import PIECES, STEP
+from meter import clock
 from beat_parts import PARTS
 import street_charts
 
@@ -38,7 +39,7 @@ BEGINNER = {
 }
 
 PERFORMANCES = {
-    # 店门口的风。主歌轮换领奏，答句换手，副歌把切分串起来。
+    # 风铃偏爱晴天。主歌轮换领奏，答句换手，副歌把切分串起来。
     'pickup': (
         '08/4ce 46c/08e 08e/4a 0+a/6c',
         '0+8e/24c 248c/06a 04a/068e 46ae/08c',
@@ -103,7 +104,7 @@ PERFORMANCES = {
         '0247ace/0468be 037ae/02468c 0468be/0247ac 0+7ce/2468ac 0468be/0247ac 02468ac/037ce 0247ac/0468be 2468ad/0+7ce '
         '037ac/02468ce 0247ace/0468be 02468ac/037ce 0+7ce/2468ac 0247ac/0468be 037ce/02468ac 0247ace/0468bd 028+/04+',
     ),
-    # 凌晨两点十七分。心跳与闸门声保持在低音区，敲边声在两轨间传递。
+    # 雨幕下的两点十七分。心跳与闸门声保持在低音区，敲边声在两轨间传递。
     'shutters': (
         '0+8/6c 48e/26c 08c/46e 6a/0+8c 08c/46a 46a/08c 04a/68e 38c/06a '
         '0+8e/6c 48c/06a 08c/46e 0/8+',
@@ -128,7 +129,7 @@ PERFORMANCES = {
         '0+8b/246ae 036ac/048e 047be/0268c 048c/26ae 06b/048ce 268c/037ae 028e/047ac 0+8c/246a',
         '0+8be/2468ac 037ae/02468ce 0247ac/0468be 0468ac/0247ce 02468ace/046b 02468ce/037ae 0468be/0247ac 0247ac/0+8ce',
     ),
-    # 零号票。脚步由小到大，镜头切换时从两边同时入拍。
+    # 零号入场券。脚步由小到大，镜头切换时从两边同时入拍。
     'seats': (
         '04a/28c 08e/46c 0+8/6c 48b/06e 48c/06a 04a/68c 06b/48e 08+/4e',
         '046ad/028ce 04ac/268e 0+8c/246ae 048be/06c 26ac/048e 06b/048ace 048ce/26b 0+8c/246e',
@@ -144,7 +145,7 @@ PERFORMANCES = {
         '028ce/046ad 048c/268ae 26ac/048e 246ae/0+8c 046ae/028c 04ac/268e 048ce/0268a 0+8+/246c',
         '048ce/02468ad 02468ace/048c 0468ac/0248ce 2468ac/0+8ce 02468ac/0468ce 0468ac/0248ce 02468ace/048c 0+8+/246ac',
     ),
-    # 再来两遍。独奏先留白，入场后八分音符换手，谢幕时用十六分音符作回声。
+    # 散场以后。独奏先留白，入场后八分音符换手，谢幕时用十六分音符作回声。
     'sleeve': (
         '08c/4a 0+8/ae 0+/8c 24a/08e 38c/06e 048/26ae 06b/48e 04a/68c',
         '048b/0+ac 08be/0+ac 0+8b/0+8c 036ac/048e 036bd/048ce 048ce/036b 06b/048ace 048be/036c',
@@ -185,7 +186,7 @@ def arrange(words, tier):
     return codes[::-1]
 
 
-def build(song, sections):
+def build(song, sections, verbose=True):
     tracks = [[], [], [], []]
     for name, bars in sections:
         # Keep the original fingering under the title's new four-bar ending.
@@ -195,8 +196,8 @@ def build(song, sections):
             assert len(words) == len(bars), name
             track.extend(words)
     charts = [arrange(words, tier) for tier, words in enumerate(tracks)]
-    print(f'{song:7} {len(tracks[0])*16*STEP:5.1f}s', *(len(seq) for seq in charts))
-    data = dict(bars=len(tracks[0]), notes=charts)
+    if verbose:print(f'{song:7} {len(tracks[0])*clock(song).seconds:5.1f}s', *(len(seq) for seq in charts))
+    data = dict(bars=len(tracks[0]), notes=charts, **clock(song).export(song))
     if song in PARTS:
         data['percussionFrom'] = PARTS[song][0]
     return data
@@ -205,7 +206,9 @@ def build(song, sections):
 if __name__ == '__main__':
     data = dict(step=STEP, songs={k:build(k, v) for k, v in PIECES.items()})
     data['songs'].update(street_charts.all_songs())
-    out = ('// 由 tools/audio/charts.py 导出。每个数为拍位 × 32 + 轨道 × 16 + 长度。\n'
+    from technique import playable
+    data['songs']={k:playable(k,v) for k,v in data['songs'].items()}
+    out = ('// 由 tools/audio/charts.py 导出。每个数为拍位 × 32 + 轨道 × 16 + 长度。moves 为拍位 × 8 + 轨道 × 4 + 1 上甩 / 2 松手 / 3 滑轨。\n'
            'window.WCRhythmMaps='+json.dumps(data, separators=(',', ':'))+';\n')
     if '--check' in sys.argv:
         if out != DEST.read_text():

@@ -5,7 +5,9 @@ the performed (shuffled) time. No holds span chapter cuts.
 """
 from collections import defaultdict
 
-from street_band import SCORE, BANDS, compose, position
+from meter import clock
+
+from street_band import SCORE, BANDS, chart_guide, position
 
 
 # The first release closed on beat two except for the half-time and rain
@@ -135,13 +137,13 @@ def chart(name, plan, groups, tier):
 
 def build(name):
     s=SCORE[name]
-    plan,events=compose(name)
+    plan,events=chart_guide(name)
     groups=[defaultdict(list) for _ in plan]
     for e in events:
         groups[e.tick//16][e.tick%16].append(e)
     charts=[chart(name,plan,groups,l) for l in range(4)]
     hook=next(i for i,(section,_,_) in enumerate(plan) if section=='B')
-    return dict(title=s.title,bpm=s.bpm,swing=BANDS[s.style].swing,rank=s.rank,hook=hook,
+    return dict(title=s.title,**clock(name).export(name),rank=s.rank,hook=hook,
                 art=s.art,chapter=s.chapter,bars=len(plan),notes=charts)
 
 

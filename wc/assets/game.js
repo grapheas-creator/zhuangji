@@ -4,7 +4,7 @@
 /* ================= 基础 ================= */
 const APP_VER='v0.12.0';
 /* 小更新只 +1 这个构建号（5 位，自动补零）；大改才动 APP_VER 并把它归零为 00001 */
-const APP_BUILD='01469';
+const APP_BUILD='01470';
 const motionSystem=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motionChoice='system';
 try{motionChoice=localStorage.getItem('wcMotion')||'system';}catch{}
@@ -2667,6 +2667,8 @@ const SpriteVid=(function(){
 })();
 
 const SPRITES={
+  '惠晴':{default:WCAssets.url('assets/rhythm/huiqing.webp'),quiet:WCAssets.url('assets/rhythm/huiqing-quiet.webp')},
+  '茶水狐':{default:WCAssets.url('assets/rhythm/teafox.webp'),sorry:WCAssets.url('assets/rhythm/teafox-sorry.webp')},
   '刘警官':{default:WCAssets.url('assets/officer-liu.webp')},
   '某菇':{default:WCAssets.url('assets/people-mogu.webp')},
   '不是阿妈':{
@@ -2708,6 +2710,7 @@ const PLOT_SPRITE_WC={mojie6:'work',mojie9:'work',mojie15:'serious',mojie17:'ser
 /* 竖版剧情背景（手机）：同一家店，无人版，9:16 */
 const PLOT_CG_PORTRAIT=__IMG21;
 const CHAR_AVATAR={'我':__IMG22,
+  '惠晴':WCAssets.url('assets/rhythm/huiqing-face.webp'),'茶水狐':WCAssets.url('assets/rhythm/teafox-face.webp'),
   '不是阿妈':WCAssets.url('assets/ama-avatar.webp'),
   '某菇':SPRITES['某菇'].default,
   '爸爸':PLOT_ARTS.gramo,
@@ -3120,6 +3123,9 @@ function playPlotEvent(evId,onDone,ending=[]){
       actor='ama';pose=poseOverride||'default';src=SPRITES[who][pose];
     }else if(who==='某菇'){
       actor='mogu';src=SPRITES[who].default;
+    }else if(who==='惠晴'||who==='茶水狐'){
+      actor=who==='惠晴'?'huiqing':'teafox';pose=poseOverride||'default';
+      src=SPRITES[who][pose]||SPRITES[who].default;
     }else if(who==='陈默'||who==='周芹'||who==='刘警官'){
       actor=who==='陈默'?'chenmo':who==='周芹'?'zhouqin':'officer';
       src=SPRITES[who]?.default;
@@ -3263,6 +3269,10 @@ function playPlotEvent(evId,onDone,ending=[]){
     const {line,art,actor,pose}=frames[number];
     if(cg.getAttribute('src')!==art)cg.src=art;
     const photo=art===PLOT_ARTS.ledger?'ledger':art===PLOT_ARTS.robbery?'robbery':WCPeople.gallery.get(art);
+    if(photo!==scene.dataset.photo){
+      if(photo==='curtain'||photo==='teaRide')scene.style.setProperty('--wings','url("'+art+'")');
+      else scene.style.removeProperty('--wings');
+    }
     scene.dataset.photo=photo||'';
     scene.classList.toggle('is-photo',!!photo||WCScreening.episodes.some(ep=>ep.cover===art));
     view.hidden=!scene.classList.contains('is-photo');
@@ -9855,8 +9865,8 @@ function openSettings(replayGuide=false){
       <span role="status" id="setUpdMsg"></span>
     </div>
     <details class="audio-credits"><summary>配乐与音源</summary>
-      <b>店门口的风</b>　营业时播放<br>
-      <b>猫压着我手机了</b>　不是阿妈的出场曲
+      <b>风铃偏爱晴天</b>　营业时播放<br>
+      <b>猫步慢三秒</b>　不是阿妈的出场曲
       <p>木吉他来自 University of Iowa，收录于 Nicholaus P. Brosowsky 的
       tonejs-instruments，已剪辑、变调及混音。<br>
       github.com/nbrosowsky/tonejs-instruments<br>
@@ -10717,6 +10727,7 @@ function canAutoUpdate(){
   const badge=document.getElementById('runModeBadge');
   if(!badge)return;
   const BUILD_NOTES={
+    '01470':['42 首乐曲重写旋律、和声和节奏。试试《心跳漏两拍》《六点，隔窗见》和《十七路，不散场》。选曲时能看到曲目难度、拍号和 BPM。','旺财档保留原落点。墨桀加上甩，某菇加定时松手，486 加跨轨滑。操作见节奏设置。旧谱成绩保留，后三档重新记分。','第 6、8、18 话换上新故事。茶水狐在街角闯了祸，惠晴的马戏团却有了转机。新收录两张纪念照。老玩家可在「回忆」按顺序补看，原来的三篇移到街坊番外。'],
     '01469':['节奏物语的 42 首曲子重新配器和混音。听听《糖人的第四面》的二胡、《六点的玻璃》的萨克斯，还有《十七路进站》的电吉他。','给前奏、间奏和尾奏添了不同的乐器应答。四档谱面和判定不变，原有成绩、解锁和存档都保留。'],
     '01468':['《开门之前》有了自己的钢琴开场和尾奏。连同《店门口的风》《猫压着我手机了》和 34 首委托曲，共改编 37 首。','曲目页的「随机一首」会在当前筛选里轮一遍再重复，切换演奏难度不重置。','旺财档的按法和成绩不变。34 首委托曲的另三档跟随新编曲调整，原来的成绩标为「旧谱」。'],
     '01467':['节奏物语新增 34 首原创曲和 136 张谱面，42 话各有一首曲子。已通关的章节直接解锁对应整曲。','曲目页点封面试听，点曲名进入演奏。可以按曲目难度筛选，也可以随机挑一首。','倒数、判定和长按跟随每首曲子的节拍。换曲前的成绩保留为旧曲记录。'],

@@ -14,19 +14,20 @@ import numpy as np
 import soundfile as sf
 from scipy import signal
 
-from engine import ROOT, pitch
+from engine import ROOT
 from arrangement import PIECES
 from street_band import compose, SCORE
 
 
 def written():
-    for name,sections in PIECES.items():
-        bars=[]
-        for section,rows in sections:
-            for chord,line in rows:
-                events=[part.split(':') for part in line.split()]
-                bars.append(tuple((int(t),pitch(p),int(g)) for t,p,g in events))
-        yield name,bars
+    from render import performance
+    for name in PIECES:
+        n,_,events=performance(name)
+        bars=[[] for _ in range(n)]
+        for event in events:
+            if event.part=='lead':
+                bars[event.tick//16].append((event.tick%16,event.pitch,round(event.gate,1)))
+        yield name,[tuple(sorted(b)) for b in bars]
     for name in SCORE:
         plan,events=compose(name)
         bars=[[] for _ in plan]
@@ -53,6 +54,36 @@ def recurring(catalogue,n,melody=True):
                 locations[p if melody else tuple(t for t,_ in p)].append((name,i))
     return [(a,i,b,j) for entries in locations.values() for (a,i),(b,j)
             in combinations(entries,2) if a!=b or j-i>=n]
+
+
+# A refrain may come back in its own song. An unmarked four-bar copy
+# between different songs is worth a review. Record the actual entry points
+# (zero based) of deliberate thematic returns so an unrelated copy elsewhere
+# still fails the audit. The finale answers the title on guitar in G.
+RETURNS = {frozenset({('title',0),('dawn',20)})}
+
+
+def check_reprises(catalogue):
+    shared={frozenset({(a,i),(b,j)}) for a,i,b,j in recurring(catalogue,4) if a!=b}
+    if shared != RETURNS:
+        raise ValueError('Unexpected or missing cross-song reprise', shared ^ RETURNS)
+
+    def motif(name,start,n):
+        return [(16*i+t,p) for i,b in enumerate(catalogue[name][start:start+2])
+                for t,p,_ in b][:n]
+
+    # The three-second shot on the wall really is the opening in concert
+    # pitch. The clock in Dad's story transposes, keeping its six syllables.
+    assert motif('projection',0,5)==motif('title',0,5)
+    def contour(name,start,n):
+        notes=motif(name,start,n)
+        assert len(notes)==n
+        return [(t,p-notes[0][1]) for t,p in notes]
+    hands=contour('drawer',0,6)
+    assert hands==contour('dawn',12,6)
+    # The cassette plays the same six pitches with a blues lilt.
+    assert contour('rewind',4,6)==[(t,p) for t,(_,p) in zip((0,7,9,16,19,20),hands)]
+    assert contour('ticket',0,5)==contour('projection',4,5)
 
 
 def report(catalogue):
@@ -143,7 +174,7 @@ if __name__=='__main__':
     for kind,stat in audit.items():
         print(kind,{k:v for k,v in stat.items() if k!='by_song'})
     for a,i,b,j in recurring(catalogue,4)[:12]:
-        print('matching four-bar lead',a,i+1,b,j+1)
+        print('refrain' if a==b else 'shared four-bar lead',a,i+1,b,j+1)
     if not args.scores_only:
         audit['audio']=decoded(catalogue,args.audio)
         for k,entries in audit['audio'].items():

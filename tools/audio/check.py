@@ -8,7 +8,8 @@ import soundfile as sf
 from scipy import signal
 
 from engine import RATE, ROOT
-from arrangement import BPM, PIECES, STEP
+from arrangement import PIECES
+from meter import clock
 from beat_parts import PARTS
 from street_band import SCORE, length
 
@@ -29,7 +30,7 @@ def tempo(audio):
     onsets = np.maximum(0,np.diff(np.log(.04+spectra),axis=0)).mean(axis=1)
     onsets -= onsets.mean()
     ac = signal.correlate(onsets,onsets,method='fft')[len(onsets)-1:]
-    speeds = np.arange(65,170,.1)
+    speeds = np.arange(65,186,.1)
     strength = sum(np.interp(12000/speeds*i,np.arange(len(ac)),ac/ac[0])/(.5+i*.22)
                    for i in [1,2,3,4,6,8])
     return round(float(speeds[np.argmax(strength)]),1)
@@ -62,7 +63,7 @@ def check_parts(path, data, index):
 def check_music(name, parts, index):
     x = assert_audio(ROOT/(name+'.ogg'),2)
     bars = sum(len(section) for _,section in parts)
-    assert len(x)==round(RATE*STEP*16*bars), name
+    assert len(x)==round(RATE*clock(name).seconds*bars), name
     edge = max(abs(x[0]-x[-1]))
     regular = np.quantile(abs(np.diff(x,axis=0)),.999)
     assert edge<regular and edge<.04,(name,edge)
@@ -77,7 +78,7 @@ def check_music(name, parts, index):
         assert x.shape==beat.shape and np.max(abs(x+beat))<.94,name
         x=x+beat
     measured = tempo(x)
-    assert abs(measured-BPM)<.5, (name,measured)
+    assert abs(measured-clock(name).bpm)<.5, (name,measured)
     info.append(f'{measured} BPM')
     print(*info,flush=True)
 
@@ -86,15 +87,15 @@ def check_street(name, song, index):
     path=ROOT/(name+'.ogg')
     x=assert_audio(path,2)
     bars=sum(map(length,song.form))
-    assert len(x)==round(RATE*240*bars/song.bpm), name
+    assert len(x)==round(RATE*clock(name).seconds*bars), name
     assert np.mean(x.mean(axis=1)**2)>.53*np.mean(x*x),name
     assert np.max(abs(x[[0,-1]]))<.015, name
     check_parts(path,x,index)
     # Estimate the tempo again from the decoded file. A swung tune
     # can register in half or double time.
     measured=tempo(x)
-    assert min(abs(measured*k-song.bpm) for k in (.5,1,2))<.5,(name,measured)
-    print(name,bars,'bars',round(len(x)/RATE,2),'s',song.bpm,'BPM, measured',measured,flush=True)
+    assert min(abs(measured*k-clock(name).bpm) for k in (.5,1,2))<.5,(name,measured)
+    print(name,bars,'bars',round(len(x)/RATE,2),'s',clock(name).metre,clock(name).bpm,'BPM, measured',measured,flush=True)
 
 
 def check_cues():
@@ -113,7 +114,7 @@ def check_cues():
         assert .045<np.max(abs(clip))<ceiling, name
         if name=='preview':
             # Guard against shipping an old mix in the shop preview bank.
-            shop=sf.read(ROOT/'shop.ogg',start=round(28*2.4*RATE),
+            shop=sf.read(ROOT/'shop.ogg',start=round(28*clock('shop').seconds*RATE),
                          frames=len(clip),dtype='float32')[0].mean(axis=1)
             trim=slice(480,-7200)
             assert np.corrcoef(shop[trim],clip[trim])[0,1]>.98,'shop preview'

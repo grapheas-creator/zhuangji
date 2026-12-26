@@ -117,11 +117,11 @@
   }
   // 营业时可以换曲，场景仍是 shop，剧情接管和唱片暂停都按场景判断。
   const baseTracks=Object.freeze({
-    shop:'店门口的风',cafe:'猫压着我手机了',title:'开门之前',
-    story:'柜台边的闲话',night:'凌晨两点十七分',report:'等一个电话'
+    shop:'风铃偏爱晴天',cafe:'猫步慢三秒',title:'把清晨拧亮',
+    story:'桥东来信',night:'雨幕下的两点十七分',report:'听见春天'
   });
-  const filmTracks=Object.freeze({...baseTracks,ticket:'零号票'});
-  const plus=tracks=>Object.freeze({...tracks,encore:'最后一排'});
+  const filmTracks=Object.freeze({...baseTracks,ticket:'零号入场券'});
+  const plus=tracks=>Object.freeze({...tracks,encore:'散场以后'});
   const encoreTracks=plus(baseTracks),allTracks=plus(filmTracks);
   let shopTrack='shop',shopTracks=baseTracks,audition='';
   function setShopTrack(name,film=!!shopTracks.ticket,encore=!!shopTracks.encore){

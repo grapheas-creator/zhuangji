@@ -3,7 +3,11 @@ from collections import Counter
 
 import numpy as np
 
-from engine import RATE
+import re
+
+from engine import RATE, PATCHES, played, drum
+from fetch import LIBRARIES, approved_inputs
+from sample_review import audit, findings
 from instruments import HITS, PITCHED, keyed, strike
 
 
@@ -12,7 +16,10 @@ def check(name,key,sound,percussive):
         raise ValueError((name,key,'Empty or invalid source'))
     head=sound[:RATE//3]
     peak=np.max(np.abs(head))
-    if peak<.1 or np.sqrt(np.mean(head[:5000]**2))<.38:
+    # The short closed hat decays in 10 ms. A 104 ms RMS test on it
+    # measures mostly silence after the stick has already lifted.
+    window=1200 if name=='hh_closed' else 5000
+    if peak<.1 or np.sqrt(np.mean(head[:window]**2))<.38:
         raise ValueError((name,key,'Audible attack missing'))
     # The attack of a bow is softer and a little slower than a drumstick.
     mark=.23 if percussive else .31
@@ -23,6 +30,9 @@ def check(name,key,sound,percussive):
 
 
 if __name__=='__main__':
+    approved_inputs()
+    rows=audit()
+    if findings(rows):raise SystemExit(1)
     counts=Counter()
     for melodic,bank in [(True,PITCHED),(False,HITS)]:
         onsets=[]
@@ -33,4 +43,16 @@ if __name__=='__main__':
                 counts[name]+=1
         print('Pitched' if melodic else 'Percussion',len(onsets),
               'sources, max attack',round(max(onsets)*1000,1),'ms')
-    print('Checked',sum(counts.values()),'isolated recordings including alternate articulations')
+    for patch,keys in PATCHES.items():
+        for key in keys:
+            check(patch,key,played(patch,key,.65),False)
+            counts[patch]+=1
+    mics=LIBRARIES['sfzinstruments/virtuosity_drums']['files']
+    for mic in mics:
+        counts['kit']+=1
+        if not mic.startswith('oh_'):continue
+        take=re.fullmatch(r'oh_(.+)_vl(\d+)(?:_rr(\d+))?\.flac',mic)
+        name=take[1]
+        check(name,mic,drum(name,int(take[2]),int(take[3] or 1)),True)
+    assert len(rows)==sum(counts.values())
+    print('Checked',len(rows),'dry recordings, including all drum microphones')
