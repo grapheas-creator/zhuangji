@@ -81,7 +81,12 @@ async function createStore({dir,base,initial,build,fetcher}){
       try{
         const res=await fetcher(url+file,{method:'GET',cache:'no-store',redirect:'error',
           credentials:'omit',signal:ctl.signal})
-        if(!res.ok||Number(res.headers.get('content-length'))>limit)throw Error('response unavailable')
+        // Fetch decodes the response stream but may retain the wire size.
+        // A gzip wrapper can make an already compressed Opus track larger.
+        const encoding=res.headers.get('content-encoding')?.trim()
+        const encoded=/^(gzip|br|deflate|zstd)$/i.test(encoding||'')
+        if(!res.ok||(!encoded&&Number(res.headers.get('content-length'))>limit))
+          throw Error('response unavailable')
         const chunks=[]
         let received=0
         for await(const buf of res.body){

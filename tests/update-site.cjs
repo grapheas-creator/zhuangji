@@ -19,7 +19,7 @@ async function simulate(build,damage){
   const parts=new Map(target.files.filter(([p,,h])=>base.get(p)!==h).map(([,n,h])=>[h,n]))
   const bytes=[...parts.values()].reduce((n,a)=>n+a,0)
   const dir=join(work,build+(damage?'-retry':'-direct'))
-  let requests=[],fault=damage
+  let requests=[],fault=damage,overflow=0,overread=0
   const fetcher=async (url,opts)=>{
     requests.push(url)
     assert.equal(opts.redirect,'error')
@@ -28,6 +28,16 @@ async function simulate(build,damage){
     const name=url.slice(primary.length)
     if(fault==='signature')return new Response(unsigned)
     if(fault==='part'&&name.endsWith('.bin'))return new Response(Buffer.from('broken'))
+    if(fault==='overflow'&&name.endsWith('.bin')){
+      const limit=parts.get(name.slice('parts/'.length,-4))
+      assert.ok(limit)
+      overflow++
+      return {ok:true,headers:new Headers({'content-encoding':'gzip','content-length':'31'}),
+        body:(async function*(){
+          yield Buffer.alloc(limit+1)
+          overread++
+        })()}
+    }
     return new Response(fs.readFileSync(join(site,name)))
   }
   const start=()=>createStore({dir,base:dir,initial,build,fetcher})
@@ -41,6 +51,12 @@ async function simulate(build,damage){
   assert.deepEqual(await store.update('check'),{state:'available',version:target.version,bytes})
   if(damage){
     assert.equal((await store.update('download')).state,'error')
+    assert.equal(fs.existsSync(join(dir,'content-v1/current.json')),false)
+    assert.equal(store.current.version,build)
+    fault='overflow'
+    assert.equal((await store.update('download')).state,'error')
+    assert.ok(overflow>0)
+    assert.equal(overread,0)
     assert.equal(fs.existsSync(join(dir,'content-v1/current.json')),false)
     assert.equal(store.current.version,build)
     fault=null
@@ -74,13 +90,19 @@ async function delayedMirror(build,stale,mode='healthy'){
     if(url===primary+'stable.json')return new Response(old)
     if(mode==='offline')throw Error('unavailable')
     if(mode==='unsigned')return new Response(unsigned)
-    if(url.startsWith(origin))return new Response(fs.readFileSync(join(site,url.slice(origin.length))))
+    if(url.startsWith(origin)){
+      const data=fs.readFileSync(join(site,url.slice(origin.length)))
+      // Model the decoded bytes and original wire headers returned by fetch.
+      if(mode==='gzip'&&url.endsWith('.bin'))
+        return new Response(data,{headers:{'content-encoding':'gzip','content-length':String(data.length+203)}})
+      return new Response(data)
+    }
     throw Error('unexpected source')
   }
   const store=await createStore({dir,base:dir,initial,build,fetcher})
   const result=await store.update('check')
   assert.deepEqual(visits.slice(0,2),[primary+'stable.json',origin+'stable.json'])
-  if(mode!=='healthy'){
+  if(mode==='offline'||mode==='unsigned'){
     assert.deepEqual(result,{state:'latest',version:build})
     assert.equal(store.current.version,build)
     return
@@ -98,7 +120,7 @@ async function main(){
   await simulate(older[0],'signature')
   const build=older.at(-1)
   await delayedMirror(build,build)
-  await delayedMirror(build,older[0])
+  await delayedMirror(build,older[0],'gzip')
   await delayedMirror(build,older[0],'offline')
   await delayedMirror(build,build,'unsigned')
 }
